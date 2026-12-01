@@ -2,7 +2,9 @@
 Create realistic accurate classes for hoopland that you can upload and use right away! Control every aspect of player generation for easy class creation!
 
 The main screen includes links to the Hoop Land Discord channel and Buy Me a Coffee.
-Roster generation is not yet available; its main-screen button is marked Coming Soon.
+The team generator currently previews teams already imported into the shared
+library. Automatic real-team discovery and game-ready team downloads are not
+yet available.
 
 Real-player looks use supplied roster references, imported appearances and
 community-approved edits. Features without a reference use neutral placeholders,
@@ -117,7 +119,10 @@ are copied from Dropbox (PNG, JPEG, GIF or WebP; up to 5 MiB each) to hosted
 storage. Unsupported or inaccessible images fail that team's import and are
 reported for retry. Upload only files and images you have permission to share.
 Imports and team-library API data are shared and unmoderated, not private.
-The roster generator is not yet implemented and does not yet use this library.
+**Team Generator** searches an entered league and season for imported team
+names and previews the selected team's roster, logo and court overlay. It
+reports missing images and their dimensions; it does not resize or upload
+images. Imported rosters are not verified as opening- or closing-day snapshots.
 
 Supported player appearance fields, attributes, tendencies, age, dimensions,
 position, years, number, country and hometown also continue to be sent to the
