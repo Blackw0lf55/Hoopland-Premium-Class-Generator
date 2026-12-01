@@ -167,7 +167,9 @@ continues to require independently sourced draft or freshman records.
 The class preview lists position, name, jersey number, archetype and stars:
 white shows potential and gold overlays current ability. Real players use a
 matched college jersey number when available; otherwise a generated number is
-used and retained in the export. Generation notes are available under the
+used and retained in the export. Generated numbers favor 0–30 for guards
+(including G/F), 10–50 for forwards (including F/C), and 20–99 for centers;
+5% fall outside the applicable range. Generation notes are available under the
 collapsed **Generation notes** control. The appearance preview shows that jersey number.
 Opening a player shows the appearance editor
 first; the bottom button switches between appearances and attributes.

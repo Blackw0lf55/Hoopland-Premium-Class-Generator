@@ -8390,6 +8390,18 @@ function starterSkills(classType, gender, currentStars, attributes) {
   return [{id: weightedPick(choices), xp: 0, level: 1, equipped: true}];
 }
 
+function generateJerseyNumber(position) {
+  if (!Number.isInteger(position) || position < 0 || position > 8) {
+    throw new Error("Cannot generate a jersey number for an invalid position.");
+  }
+  const [min,max] = position <= 3 ? [0,30] : position <= 7 ? [10,50] : [20,99];
+  if (rng() < 0.05) {
+    const number = randomInteger(0,98 - (max - min));
+    return number < min ? number : number + (max - min + 1);
+  }
+  return randomInteger(min,max);
+}
+
 function collectAppearanceImports(data, gender) {
   if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("Expected a Hoop Land JSON object.");
   const collections = [];
@@ -9288,7 +9300,7 @@ else {
       position,
 
     jersey:
-      /^\d{1,2}$/.test(String(sourcePlayer?.jersey ?? "")) ? String(sourcePlayer.jersey) : String(randomInteger(0,99)),
+      /^\d{1,2}$/.test(String(sourcePlayer?.jersey ?? "")) ? String(sourcePlayer.jersey) : String(generateJerseyNumber(position)),
 
     arc:
       archetype.arc,
@@ -10491,7 +10503,7 @@ function makeHoopLandPlayer(
 
 
     num:
-      /^\d{1,2}$/.test(String(player.jersey ?? "")) ? Number(player.jersey) : randomInteger(0,99),
+      /^\d{1,2}$/.test(String(player.jersey ?? "")) ? Number(player.jersey) : generateJerseyNumber(player.pos),
 
     gender:
       Number(

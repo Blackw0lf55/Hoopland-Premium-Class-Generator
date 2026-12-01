@@ -93,6 +93,30 @@ test("appearance generation receives the class year and keeps real-player placeh
   assert.equal(generate("0",true,1975).hair,"0001");
 });
 
+test("generated jersey numbers favor position ranges with rare outside values", () => {
+  const code=html.slice(html.indexOf("function generateJerseyNumber("),html.indexOf("function collectAppearanceImports("));
+  const api=vm.runInNewContext(`
+    let seed=123456;
+    const rng=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+    function randomInteger(min,max){return min+Math.floor(rng()*(max-min+1))}
+    ${code}
+    generateJerseyNumber`);
+  for (let position=0;position<=8;position++) {
+    const [min,max]=position<=3?[0,30]:position<=7?[10,50]:[20,99];
+    let outside=0;
+    const seen=new Set();
+    for(let i=0;i<20000;i++){
+      const number=api(position);
+      assert.ok(Number.isInteger(number)&&number>=0&&number<=99);
+      if(number<min||number>max)outside++;
+      seen.add(number);
+    }
+    assert.ok(outside>850&&outside<1150,`position ${position}: ${outside} exceptions`);
+    assert.equal(seen.size,100,`position ${position} must allow all numbers`);
+  }
+  assert.throws(()=>api(9),/invalid position/);
+});
+
 test("draft starter skills reflect ability, exclude women's dunk skill and retain game export structure", async () => {
   const code=html.slice(html.indexOf("function starterSkills("),html.indexOf("function makePlayer("));
   const context=vm.createContext({rng:()=>0,weightedPick:items=>items[items.length-1][0]});
@@ -112,7 +136,7 @@ test("draft starter skills reflect ability, exclude women's dunk skill and retai
   const grayscale=html.slice(html.indexOf("function grayscalePlayerAppearance("),html.indexOf("function validSharedRating("));
   const exportPlayer=vm.runInNewContext(grayscale+"\n"+exportCode+"\nmakeHoopLandPlayer",{
     window:{__HOOPLAND_RESOLVE_LOCATION:()=>({home:"",loc:{x:1,y:2}})},
-    randomInteger:()=>1,document:{getElementById:()=>({value:"0"})},makeEmptyStatLine:()=>({}),
+    generateJerseyNumber:position=>position===4?45:1,document:{getElementById:()=>({value:"0"})},makeEmptyStatLine:()=>({}),
     colorLum:hex=>.299*parseInt(hex.slice(0,2),16)+.587*parseInt(hex.slice(2,4),16)+.114*parseInt(hex.slice(4,6),16)
   });
   const skills=[{id:"CLA",xp:0,level:1,equipped:true}];
@@ -120,6 +144,7 @@ test("draft starter skills reflect ability, exclude women's dunk skill and retai
     appearance:{skinC:"AD795C",eyeC:"090502",browC:"202020",hair:"0001",hairC:"202020",fHair:"0000",fHairC:"202020",accessories:[]},
     attributes:{},physical:{STR:10,SPD:10,STA:10},tendencies:{},skills};
   assert.deepEqual(JSON.parse(JSON.stringify(exportPlayer(p,0).skills)),skills);
+  assert.equal(exportPlayer(p,0).num,45);
   p.jersey="12";
   assert.equal(exportPlayer(p,0).num,12);
   p.jersey="00";
