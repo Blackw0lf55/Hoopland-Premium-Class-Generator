@@ -4,6 +4,28 @@ const fs=require("node:fs");
 const path=require("node:path");
 const vm=require("node:vm");
 const {webcrypto}=require("node:crypto");
+const {deflateSync}=require("node:zlib");
+
+function png(width,height,color=0) {
+  const chunk=(type,data)=>{
+    const name=Buffer.from(type), size=Buffer.alloc(4), checksum=Buffer.alloc(4);
+    size.writeUInt32BE(data.length);
+    let crc=0xffffffff;
+    for (const byte of Buffer.concat([name,data])) {
+      crc^=byte;
+      for (let bit=0;bit<8;bit++) crc=(crc>>>1)^((crc&1)?0xedb88320:0);
+    }
+    checksum.writeUInt32BE((crc^0xffffffff)>>>0);
+    return Buffer.concat([size,name,data,checksum]);
+  };
+  const header=Buffer.alloc(13);
+  header.writeUInt32BE(width,0);header.writeUInt32BE(height,4);
+  header[8]=8;header[9]=6;
+  const pixels=Buffer.alloc((width*4+1)*height,color);
+  for(let row=0;row<height;row++) pixels[row*(width*4+1)]=0;
+  return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk("IHDR",header),
+    chunk("IDAT",deflateSync(pixels)),chunk("IEND",Buffer.alloc(0))]);
+}
 
 function namespace(Class) {
   const objects=new Map();
@@ -118,6 +140,90 @@ test("concurrent distinct images cannot exceed the shared bucket cap",async()=>{
     assert.deepEqual(results.map(r=>r.status).sort(),[200,422]);
     assert.match((await results.find(r=>r.status===422).json()).error,/limit reached/);
   } finally {global.fetch=originalFetch;global.crypto=originalCrypto;}
+});
+
+test("direct logo uploads require a valid 256×256 PNG and retain the original pixels",async()=>{
+  const {default:worker}=await import("../location-worker.js");
+  const originalCrypto=global.crypto;
+  global.crypto=webcrypto;
+  try {
+    const env={TEAM_IMAGES:bucket(),TEAM_IMAGE_LIMIT_BYTES:"1000000"};
+    const post=(body,origin="https://example.test")=>worker.fetch(new Request("https://example.test/api/team-image",{
+      method:"POST",headers:{origin,"content-type":"image/png"},body}),env);
+    const valid=png(256,256);
+    const uploaded=await (await post(valid)).json();
+    assert.equal(uploaded.ok,true);
+    const image=await worker.fetch(new Request(uploaded.url),env);
+    assert.deepEqual(Buffer.from(await image.arrayBuffer()),valid);
+    assert.match((await (await post(png(255,256))).json()).error,/256×256/);
+    const corrupt=Buffer.from(valid);
+    corrupt[corrupt.length-1]^=1;
+    assert.match((await (await post(corrupt)).json()).error,/checksum/);
+    assert.equal((await post(valid,"https://other.example")).status,403);
+  } finally {global.crypto=originalCrypto;}
+});
+
+test("approved logos are first-writer wins, scoped by team, style, year, gender and level",async()=>{
+  const {default:worker,TeamLibrary}=await import("../location-worker.js");
+  const originalCrypto=global.crypto;
+  global.crypto=webcrypto;
+  try {
+    const env={TEAM_LIBRARY:namespace(TeamLibrary),TEAM_IMAGES:bucket(),TEAM_IMAGE_LIMIT_BYTES:"1000000"};
+    const base="https://example.test";
+    const collection="NBA 1995-1996",team="Chicago Bulls";
+    const teamURL=base+"/api/team-library?"+new URLSearchParams({collection,team});
+    const teamResponse=await worker.fetch(new Request(teamURL,{method:"PUT",headers:{origin:base,"content-type":"application/json"},
+      body:JSON.stringify({city:"Chicago",name:"Bulls",roster:[]})}),env);
+    assert.equal(teamResponse.status,200);
+    const upload=async bytes=>(await (await worker.fetch(new Request(base+"/api/team-image",{
+      method:"POST",headers:{origin:base,"content-type":"image/png"},body:bytes}),env)).json()).url;
+    const first=await upload(png(256,256)), second=await upload(png(256,256,1));
+    const url=(season="NBA 1995",gender="male",level="pro")=>base+"/api/team-logo?"+
+      new URLSearchParams({collection:season,team,gender,level});
+    const put=(image,style="pixel")=>worker.fetch(new Request(url(collection),{
+      method:"PUT",headers:{origin:base,"content-type":"application/json"},
+      body:JSON.stringify({style,logoURL:image,attribution:"Creator"})}),env);
+    const [one,two]=await Promise.all([put(first),put(second)]);
+    const saved=await Promise.all([one.json(),two.json()]);
+    assert.equal(saved.filter(item=>item.created).length,1);
+    assert.equal(saved[0].logo.logoURL,saved[1].logo.logoURL);
+    const get=async address=>(await (await worker.fetch(new Request(address),env)).json()).logos;
+    assert.equal((await get(url())).pixel.logoURL,saved[0].logo.logoURL);
+    assert.deepEqual(await get(url("NBA 1996","male","pro")),{});
+    assert.deepEqual(await get(url("NBA 1995","female","pro")),{});
+    assert.deepEqual(await get(url("NBA 1995","male","college")),{});
+    assert.equal((await put(second,"realistic")).status,200);
+    assert.equal((await get(url())).realistic.logoURL,second);
+    const invalid=await put("https://other.example/logo.png");
+    assert.equal(invalid.status,400);
+  } finally {global.crypto=originalCrypto;}
+});
+
+test("logos can be registered before a roster and remain isolated by season and identity",async()=>{
+  const {default:worker,TeamLibrary}=await import("../location-worker.js");
+  const originalCrypto=global.crypto;
+  global.crypto=webcrypto;
+  try {
+    const env={TEAM_LIBRARY:namespace(TeamLibrary),TEAM_IMAGES:bucket(),TEAM_IMAGE_LIMIT_BYTES:"10000000"};
+    const base="https://example.test";
+    const upload=async bytes=>worker.fetch(new Request(base+"/api/team-image",{
+      method:"POST",headers:{origin:base,"content-type":"image/png"},body:bytes}),env);
+    const logo=await (await upload(png(256,256))).json();
+    const url=(collection="NBA 1995-96",gender="male",level="pro")=>base+"/api/team-logo?"+
+      new URLSearchParams({collection,team:"Chicago Bulls",gender,level});
+    const put=(data,origin=base)=>worker.fetch(new Request(url(),{
+      method:"PUT",headers:{origin,"content-type":"application/json"},body:JSON.stringify(data)}),env);
+    const data={logoURL:logo.url,style:"pixel",attribution:"Logo artist"};
+    assert.equal((await put({...data,attribution:""})).status,400);
+    assert.equal((await put(data,"https://other.example")).status,403);
+    const saved=await (await put(data)).json();
+    assert.equal(saved.created,true);
+    const get=async address=>(await (await worker.fetch(new Request(address),env)).json());
+    assert.equal((await get(url("NBA 1995"))).logos.pixel.logoURL,logo.url);
+    assert.deepEqual((await get(url("NBA 1996"))).logos,{});
+    assert.deepEqual((await get(url("NBA 1995","female"))).logos,{});
+    assert.deepEqual((await get(url("NBA 1995","male","college"))).logos,{});
+  } finally {global.crypto=originalCrypto;}
 });
 
 test("import interface sends complete team data and reports image failures",async()=>{

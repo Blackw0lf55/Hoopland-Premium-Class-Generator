@@ -104,7 +104,26 @@ export function mergeTeam(previous, incoming) {
 export class TeamLibrary {
   constructor(state) { this.state=state; }
   async fetch(request) {
-    const key = new URL(request.url).searchParams.get("team");
+    const params = new URL(request.url).searchParams;
+    const logoKey = params.get("logo");
+    if (logoKey) {
+      if (request.method === "GET")
+        return Response.json({ok:true,logos:await this.state.storage.get("logo:"+logoKey) || {}},{headers});
+      if (request.method !== "PUT") return fail("Method not allowed.",405);
+      const {style,logo}=await request.json();
+      let saved,created=false;
+      await this.state.storage.transaction(async txn=>{
+        const logos=await txn.get("logo:"+logoKey) || {};
+        if (!logos[style]) {
+          logos[style]=logo;
+          await txn.put("logo:"+logoKey,logos);
+          created=true;
+        }
+        saved=logos[style];
+      });
+      return Response.json({ok:true,logo:saved,created},{headers});
+    }
+    const key = params.get("team");
     if (request.method === "GET" && !key)
       return Response.json({ok:true,teams:await this.state.storage.get("index") || []},{headers});
     if (!key) return fail("Team name is required.");
@@ -172,6 +191,37 @@ export async function handleTeamLibrary(request,env) {
   return object.fetch(target,{method:"PUT",headers:{"content-type":"application/json"},body:JSON.stringify(data)});
 }
 
+export async function handleTeamLogo(request,env) {
+  if (!env.TEAM_LIBRARY) return fail("Team library is unavailable.",503);
+  const url=new URL(request.url), library=parseLibraryName(url.searchParams.get("collection"));
+  const team=normalized(url.searchParams.get("team"));
+  const gender=url.searchParams.get("gender"), level=url.searchParams.get("level");
+  if (!library || !team || team.length>160 || !["male","female"].includes(gender) || !["pro","college"].includes(level))
+    return fail("Invalid team logo identity.");
+  if (!["GET","PUT"].includes(request.method)) return fail("Method not allowed.",405);
+  const object=env.TEAM_LIBRARY.get(env.TEAM_LIBRARY.idFromName(JSON.stringify(["logo",library.league,library.year,gender,level])));
+  const target="https://team.internal/?"+new URLSearchParams({logo:team});
+  if (request.method==="GET") return object.fetch(target,{method:"GET"});
+  if (request.headers.get("origin")!==url.origin) return fail("Invalid request origin.",403);
+  let data;
+  try { data=await jsonBody(request,4096); } catch { return fail("Invalid logo request."); }
+  if (!isObject(data) || !["pixel","realistic"].includes(data.style) ||
+      typeof data.logoURL!=="string" || typeof data.attribution!=="string" ||
+      !data.attribution.trim() || data.attribution.length>500) return fail("Invalid logo data.");
+  let image;
+  try { image=new URL(data.logoURL); } catch { return fail("Logo must be hosted by this generator."); }
+  const match=image.pathname.match(/^\/api\/team-image\/([a-f0-9]{64})$/);
+  if (image.origin!==url.origin || !match || image.search || image.hash)
+    return fail("Logo must be hosted by this generator.");
+  if (!env.TEAM_IMAGES) return fail("Team image storage is unavailable.",503);
+  const stored=await env.TEAM_IMAGES.get("images/"+match[1]);
+  if (!stored) return fail("A hosted logo is missing.");
+  try { await validateLogoPng(await readLimited(new Response(stored.body),1024*1024)); }
+  catch (error) { return fail(`Invalid hosted logo: ${error.message}`,422); }
+  const payload={style:data.style,logo:{logoURL:image.href,attribution:data.attribution.trim()}};
+  return object.fetch(target,{method:"PUT",headers:{"content-type":"application/json"},body:JSON.stringify(payload)});
+}
+
 function safeDropboxUrl(value) {
   let url;
   try { url=new URL(value); } catch { return null; }
@@ -187,6 +237,72 @@ function imageType(bytes) {
   if (bytes.length>=12 && new TextDecoder().decode(bytes.slice(0,4))==="RIFF" &&
       new TextDecoder().decode(bytes.slice(8,12))==="WEBP") return "image/webp";
   return null;
+}
+
+async function validateLogoPng(bytes) {
+  if (imageType(bytes)!=="image/png" || bytes.length<45) throw new Error("A valid 256×256 PNG is required.");
+  const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  const parts=[];
+  let offset=8, width=0, height=0, channels=0, sawEnd=false, sawData=false, dataEnded=false, sawPalette=false;
+  const crc32=chunk=>{
+    let crc=0xffffffff;
+    for (const byte of chunk) {
+      crc^=byte;
+      for (let bit=0;bit<8;bit++) crc=(crc>>>1)^((crc&1)?0xedb88320:0);
+    }
+    return (crc^0xffffffff)>>>0;
+  };
+  while (offset+12<=bytes.length) {
+    const length=view.getUint32(offset);
+    if (length>bytes.length-offset-12) throw new Error("Invalid PNG chunk.");
+    const type=new TextDecoder().decode(bytes.subarray(offset+4,offset+8));
+    const data=bytes.subarray(offset+8,offset+8+length);
+    if (!/^[A-Za-z]{2}[A-Z][A-Za-z]$/.test(type)) throw new Error("Invalid PNG chunk type.");
+    if (crc32(bytes.subarray(offset+4,offset+8+length))!==view.getUint32(offset+8+length))
+      throw new Error("Invalid PNG checksum.");
+    if (offset===8) {
+      if (type!=="IHDR" || length!==13) throw new Error("Invalid PNG header.");
+      width=view.getUint32(offset+8); height=view.getUint32(offset+12);
+      const color=bytes[offset+17];
+      channels=color===6?4:color===2?3:0;
+      if (width!==256 || height!==256) throw new Error("Logo must be exactly 256×256 pixels.");
+      if (bytes[offset+16]!==8 || !channels || bytes[offset+18]!==0 ||
+          bytes[offset+19]!==0 || bytes[offset+20]!==0)
+        throw new Error("Logo must be a non-interlaced 8-bit RGB or RGBA PNG.");
+    } else if (type==="IHDR") throw new Error("Invalid PNG header.");
+    else if (type==="PLTE") {
+      if (sawPalette || sawData || !length || length>768 || length%3) throw new Error("Invalid PNG palette.");
+      sawPalette=true;
+    } else if (type!=="IDAT" && type!=="IEND" && type[0]===type[0].toUpperCase())
+      throw new Error("Unsupported PNG critical chunk.");
+    if (type==="IDAT") {
+      if (dataEnded) throw new Error("Invalid PNG data order.");
+      sawData=true;
+      parts.push(data);
+    } else if (sawData) dataEnded=true;
+    offset+=length+12;
+    if (type==="IEND") {
+      if (length || !sawData || offset!==bytes.length) throw new Error("Invalid PNG ending.");
+      sawEnd=true;
+      break;
+    }
+  }
+  if (!sawEnd) throw new Error("Incomplete PNG.");
+  const rowLength=1+width*channels, expected=rowLength*height;
+  const reader=new Blob(parts).stream().pipeThrough(new DecompressionStream("deflate")).getReader();
+  let total=0;
+  try {
+    while (true) {
+      const {value,done}=await reader.read();
+      if (done) break;
+      if (total+value.length>expected) throw new Error("PNG image data is too large.");
+      for (let i=0;i<value.length;i++) {
+        if ((total+i)%rowLength===0 && value[i]>4) throw new Error("Invalid PNG row filter.");
+      }
+      total+=value.length;
+    }
+  } finally { await reader.cancel(); }
+  if (total!==expected) throw new Error("Incomplete PNG image data.");
 }
 
 async function fetchImage(source) {
@@ -241,11 +357,18 @@ export async function handleTeamImage(request,env) {
   if (request.headers.get("origin") !== url.origin) return fail("Invalid request origin.",403);
   const limit=Number(env.TEAM_IMAGE_LIMIT_BYTES);
   if (!Number.isSafeInteger(limit) || limit<=0) return fail("Image storage limit is not configured.",503);
-  let source;
-  try { source=await jsonBody(request,4096); } catch { return fail("Invalid image request."); }
-  if (!isObject(source) || typeof source.url !== "string" || source.url.length>2048) return fail("Invalid image URL.");
   try {
-    const {bytes,type}=await fetchImage(source.url);
+    let bytes,type;
+    if ((request.headers.get("content-type") || "").split(";")[0]==="image/png") {
+      bytes=await readLimited(request,1024*1024);
+      await validateLogoPng(bytes);
+      type="image/png";
+    } else {
+      const source=await jsonBody(request,4096);
+      if (!isObject(source) || typeof source.url !== "string" || source.url.length>2048)
+        return fail("Invalid image URL.");
+      ({bytes,type}=await fetchImage(source.url));
+    }
     const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),x=>x.toString(16).padStart(2,"0")).join("");
     await reserveImage(env.TEAM_IMAGES,hash,bytes.byteLength,limit);
     await env.TEAM_IMAGES.put("images/"+hash,bytes,{httpMetadata:{contentType:type}});

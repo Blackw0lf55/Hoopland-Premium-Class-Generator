@@ -119,24 +119,61 @@ are copied from Dropbox (PNG, JPEG, GIF or WebP; up to 5 MiB each) to hosted
 storage. Unsupported or inaccessible images fail that team's import and are
 reported for retry. Upload only files and images you have permission to share.
 Choose Pixel or Realistic when importing team logos; both styles can be stored
-for the same team. Previously imported, unlabelled logos are retained but must
-be re-imported with a style before they can be selected.
+for the same team. Previously imported, unlabelled logos can be reviewed and
+used as a source to create a styled logo.
 Imports and team-library API data are shared and unmoderated, not private.
+Alternatively, choose **Team logo** under Import Data to upload an individual
+256×256 PNG, JPEG, GIF or WebP (up to 5 MiB). Enter the league, season,
+full team name, gender, level, logo style and source/creator, review the
+preview, and confirm permission to reproduce, modify and share it. Saving
+converts it to PNG and hosts it. A team roster need not already exist, but
+the league and full team name must match a later roster import for the logo
+to appear in team generation. Pixel and realistic logos are saved separately;
+the first approved logo for each identity and style is retained. The starting
+year identifies the season, so `1995` and `1995-96` share logos. Standalone
+logos do not create roster records or make a team appear in the dropdown.
 **Generate Roster** offers gender and pro/college choices and a matching league
 list, plus a custom league name for other leagues. The league name must match
 the name used during import. The year list follows known league histories;
 custom-league years are unverified. Two-year seasons are labeled like 1995-96 (the
 starting year is used). Both single-year and two-year library collections are searched
-and identified separately when both contain matches. These year choices do not
-guarantee that roster data exists. It searches that league and year for imported
-team names behind the same loading screen as the class generator, then shows
-the year, league and team name with a button using the chosen logo style. If
-that style is unavailable, the logo is left empty and the screen says so.
-The button opens a roster review that works like the
-class review (tap a player to inspect or edit). Team download is not available yet; it does not resize or upload
-images. Imported rosters are not verified as opening- or closing-day snapshots.
+and identified separately when both contain matches. The team dropdown lists
+only imported teams in the selected league and year, not a complete historical
+catalog; imported teams' league, season, gender and level are not independently
+verified. These year choices do not guarantee that roster data exists. After
+selection, the same loading screen as the class generator appears. If the
+requested style is not saved, a stored source logo can be resized to 256×256
+or pixelated on a 32×32 grid and enlarged to 256×256. Review and approve a
+version, or upload your own 256×256 PNG, JPEG, GIF or WebP and label its style.
+Enter source and creator information and confirm permission to reproduce,
+modify and share the logo. Approved images are converted to PNG, stored in the
+shared bucket and reused for that team, league, starting year, gender, level
+and style. The first approved logo for each style is retained, including across
+single-year and two-year collection labels; older imported styled logos remain
+available as a fallback. Users can also continue without a logo.
+The year, league and team name appear with a button using the selected logo;
+the button opens a roster review like the class review. Team download is not
+available yet. Imported rosters are not verified as opening- or closing-day snapshots.
 When team export is implemented, generated roster players must use `league: 0`
 for pro teams and `league: 1` for college teams.
+
+For future external discovery, [Sportradar's NBA historical data](https://developer.sportradar.com/basketball/docs/nba-ig-historical-data)
+provides season-level team/player statistics from 2013 onward, not a complete
+opening-day roster. Its [WNBA API](https://developer.sportradar.com/basketball/reference/wnba-overview)
+also documents seasonal statistics; coverage, API access, and rights to cache
+and redistribute data need verification for each league and use.
+[Basketball-Reference](https://www.basketball-reference.com/teams/CHI/1996.html)
+lists the 1995-96 Bulls, but permission for automated ingestion and redistribution
+has not been verified. Older seasons need an authorized source. For logos, use rights-cleared
+assets with documented source, season, style and license. Each
+[Wikimedia Commons file has its own license](https://attribution.wikimedia.org/attribution-signals/license.html);
+trademark rights can still apply. [SportsLogos.Net](https://www.sportslogos.net/image-usage/)
+requires credit and does not grant rights to the underlying marks. None of these
+external providers is integrated yet.
+[Hoop Land Designs](https://sites.google.com/view/hooplandcourts/home/help) provides
+images for use in Hoop Land; its pages credit individual creators. Permission
+for modified copies shared through this application needs verification for
+each design. Uploaders must provide any required credit and have permission.
 
 Supported player appearance fields, attributes, tendencies, age, dimensions,
 position, years, number, country and hometown also continue to be sent to the
