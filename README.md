@@ -118,6 +118,9 @@ Ambiguous duplicate player names within a team are rejected. Team image links
 are copied from Dropbox (PNG, JPEG, GIF or WebP; up to 5 MiB each) to hosted
 storage. Unsupported or inaccessible images fail that team's import and are
 reported for retry. Upload only files and images you have permission to share.
+Choose Pixel or Realistic when importing team logos; both styles can be stored
+for the same team. Previously imported, unlabelled logos are retained but must
+be re-imported with a style before they can be selected.
 Imports and team-library API data are shared and unmoderated, not private.
 **Generate Roster** offers gender and pro/college choices and a matching league
 list, plus a custom league name for other leagues. The league name must match
@@ -127,8 +130,9 @@ starting year is used). Both single-year and two-year library collections are se
 and identified separately when both contain matches. These year choices do not
 guarantee that roster data exists. It searches that league and year for imported
 team names behind the same loading screen as the class generator, then shows
-the year, league and team name with a button using the team's hosted logo (or
-"View roster" when none). The button opens a roster review that works like the
+the year, league and team name with a button using the chosen logo style. If
+that style is unavailable, the logo is left empty and the screen says so.
+The button opens a roster review that works like the
 class review (tap a player to inspect or edit). Team download is not available yet; it does not resize or upload
 images. Imported rosters are not verified as opening- or closing-day snapshots.
 When team export is implemented, generated roster players must use `league: 0`

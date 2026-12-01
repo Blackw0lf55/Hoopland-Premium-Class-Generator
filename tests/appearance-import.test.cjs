@@ -72,23 +72,28 @@ test("invalid imported roster fields are omitted and reported", async () => {
 });
 
 test("import screen accepts file gender values that differ from the selected gender", async () => {
-  const data={teams:[{roster:[{fn:"First",ln:"Player",gender:0},{fn:"Second",ln:"Player",gender:1}]}]};
+  const data={teams:[{logoURL:"https://www.dropbox.com/logo",roster:[{fn:"First",ln:"Player",gender:0},{fn:"Second",ln:"Player",gender:1}]}]};
   const file={name:"teams.json",size:100,text:async()=>JSON.stringify(data)};
   const elements={
     hlImportSubmit:{addEventListener(type,handler){this.handler=handler;}},
     hlImportBack:{},hlImportStatus:{},hlImportName:{value:"WNBA 2020"},
-    hlImportFile:{files:[file]},hlImportGender:{value:"women"},hlImportLevel:{value:"pro"}
+    hlImportFile:{files:[file]},hlImportGender:{value:"women"},hlImportLevel:{value:"pro"},hlImportLogoStyle:{value:""}
   };
   const calls=[];
   const handler=html.slice(html.indexOf("function initializeAppearanceImport("),html.indexOf("async function importTeamLibrary("));
   vm.runInNewContext(handler+`\ninitializeAppearanceImport();`,{
     document:{getElementById:id=>elements[id]},setTimeout,
-    importTeamLibrary:async (received,collection)=>{calls.push({received,collection});return {saved:1,failed:0,errors:[]};},
+    importTeamLibrary:async (received,collection,progress,style)=>{calls.push({received,collection,style});return {saved:1,failed:0,errors:[]};},
     importAppearanceFile:async (received,gender,type,year)=>{calls.push({received,gender,type,year});return {saved:2,skipped:0,invalid:0,ambiguous:0,discarded:0,failed:0,errors:[]};}
   });
   await elements.hlImportSubmit.handler();
+  assert.match(elements.hlImportStatus.textContent,/Choose the style/);
+  assert.equal(calls.length,0);
+  elements.hlImportLogoStyle.value="realistic";
+  await elements.hlImportSubmit.handler();
   assert.equal(calls.length,2);
   assert.equal(calls[0].collection,"WNBA 2020");
+  assert.equal(calls[0].style,"realistic");
   assert.equal(calls[1].gender,"women");
   assert.equal(calls[1].type,"pro");
   assert.equal(calls[1].year,2020);

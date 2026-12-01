@@ -17,7 +17,8 @@ function setup(fetch) {
   }
   const ids = ["hlTeamLeague", "hlTeamCustomLeague", "hlTeamCustomLeagueSlot", "hlTeamSeason", "hlTeamYearHint",
     "hlTeamMale", "hlTeamFemale", "hlTeamPro", "hlTeamCollege", "hlTeamQuery", "hlTeamSearch", "hlTeamStatus",
-    "hlTeamResults", "hlTeamBack", "hlTeamResultTitle", "hlTeamLogoButton", "hlTeamResultBack"];
+    "hlTeamResults", "hlTeamBack", "hlTeamResultTitle", "hlTeamLogoButton", "hlTeamResultBack",
+    "hlTeamLogoStyle", "hlTeamLogoStatus"];
   const elements = Object.fromEntries(ids.map(id => [id, new Element()]));
   const win = {pages:[], reviews:[],
     hlWithLoading: (button, work) => work(),
@@ -40,12 +41,13 @@ function selectLeague(elements, name, year) {
   elements.hlTeamLeague.value = name;
   elements.hlTeamLeague.events.change();
   elements.hlTeamSeason.value = String(year);
+  elements.hlTeamLogoStyle.value = "pixel";
 }
 
 test("loads a single match, shows year/league/team with a logo button, then opens the roster", async () => {
   const calls = [];
   const url = `https://example.test/api/team-image/${"a".repeat(64)}`;
-  const team = {city:"Chicago", name:"Bulls", logoURL:url, court:{}, roster:[{fn:"Michael",ln:"Jordan"}]};
+  const team = {city:"Chicago", name:"Bulls", logoURL:url, _hlLogoStyles:{pixel:{logoURL:url}}, court:{}, roster:[{fn:"Michael",ln:"Jordan"}]};
   const elements = setup(async request => {
     const params = new URL(request, "https://example.test").searchParams;
     calls.push(Object.fromEntries(params));
@@ -63,7 +65,7 @@ test("loads a single match, shows year/league/team with a logo button, then open
     ["1995-1996", "Any League", "Chicago Bulls"]);
   assert.equal(elements.hlTeamLogoButton.children[0].src, url);
   elements.hlTeamLogoButton.click();
-  assert.deepEqual(elements.win.reviews, [[team, "male", "pro", "CHICAGO BULLS"]]);
+  assert.deepEqual(JSON.parse(JSON.stringify(elements.win.reviews)), [[team, "male", "pro", "CHICAGO BULLS"]]);
 });
 
 test("reports lookup failures and ignores stale searches after the input changes", async () => {
@@ -89,13 +91,51 @@ test("does not load an image outside the hosted team image API", async () => {
   const elements = setup(async request => {
     const params = new URL(request, "https://example.test").searchParams;
     return Response.json(params.has("team")
-      ? {ok:true,team:{city:"Test",name:"Team",roster:[],logoURL:"https://other.example/logo.png"}}
+      ? {ok:true,team:{city:"Test",name:"Team",roster:[],_hlLogoStyles:{pixel:{logoURL:"https://other.example/logo.png"}}}}
       : {ok:true,teams:params.get("collection").includes("-") ? [] : [{city:"Test",name:"Team"}]});
   });
   selectLeague(elements, "NBA", 2020);
   elements.hlTeamQuery.value = "Team";
   await elements.hlTeamSearch.click();
   assert.equal(elements.hlTeamLogoButton.children[0].tag, "span");
+  assert.match(elements.hlTeamLogoStatus.textContent, /No pixel logo/);
+});
+
+test("selected style determines the logo; unlabelled and other styles are not used", async () => {
+  const pixel = `https://example.test/api/team-image/${"a".repeat(64)}`;
+  const realistic = `https://example.test/api/team-image/${"b".repeat(64)}`;
+  const team = {city:"Test",name:"Team",roster:[],logoURL:pixel,_hlLogoStyles:{pixel:{logoURL:pixel},realistic:{logoURL:realistic}}};
+  const elements = setup(async request => {
+    const params = new URL(request,"https://example.test").searchParams;
+    return Response.json(params.has("team") ? {ok:true,team} :
+      {ok:true,teams:params.get("collection").includes("-") ? [] : [{city:"Test",name:"Team"}]});
+  });
+  selectLeague(elements,"NBA",2020);
+  elements.hlTeamQuery.value = "Team";
+  elements.hlTeamLogoStyle.value = "realistic";
+  await elements.hlTeamSearch.click();
+  assert.equal(elements.hlTeamLogoButton.children[0].src,realistic);
+  elements.hlTeamLogoButton.click();
+  assert.equal(elements.win.reviews[0][0].logoURL,realistic);
+  delete team._hlLogoStyles.realistic;
+  await elements.hlTeamSearch.click();
+  assert.equal(elements.hlTeamLogoButton.children[0].textContent,"VIEW ROSTER");
+  assert.match(elements.hlTeamLogoStatus.textContent,/No realistic logo/);
+  elements.hlTeamLogoButton.click();
+  assert.equal(elements.win.reviews[1][0].logoURL,"");
+  delete team._hlLogoStyles;
+  elements.hlTeamLogoStyle.value = "pixel";
+  await elements.hlTeamSearch.click();
+  assert.match(elements.hlTeamLogoStatus.textContent,/No pixel logo/);
+});
+
+test("a logo style must be selected before searching", async () => {
+  const elements = setup(async () => { throw new Error("Unexpected request"); });
+  selectLeague(elements,"NBA",2020);
+  elements.hlTeamQuery.value = "Team";
+  elements.hlTeamLogoStyle.value = "";
+  await elements.hlTeamSearch.click();
+  assert.match(elements.hlTeamStatus.textContent,/Select a logo style/);
 });
 
 test("gender and level filter leagues and constrain year choices", () => {

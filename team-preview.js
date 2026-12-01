@@ -2,6 +2,7 @@
   const $ = id => document.getElementById(id);
   const league = $("hlTeamLeague"), customLeague = $("hlTeamCustomLeague");
   const season = $("hlTeamSeason"), query = $("hlTeamQuery");
+  const logoStyle = $("hlTeamLogoStyle");
   const search = $("hlTeamSearch"), status = $("hlTeamStatus");
   const results = $("hlTeamResults");
   const genders = {male:$("hlTeamMale"), female:$("hlTeamFemale")};
@@ -131,8 +132,11 @@
     const resultTitle = $("hlTeamResultTitle");
     resultTitle.replaceChildren(text("div", years ? years[1] : selection.season),
       text("div", selection.league), text("div", teamName));
-    const logo = hostedImage(team.logoURL);
+    const logo = hostedImage(team._hlLogoStyles?.[selection.logoStyle]?.logoURL);
+    const selectedTeam = {...team,logoURL:logo};
     const button = $("hlTeamLogoButton");
+    const logoStatus = $("hlTeamLogoStatus");
+    logoStatus.textContent = logo ? "" : `No ${selection.logoStyle} logo is available for this team.`;
     button.replaceChildren();
     if (logo) {
       const img = document.createElement("img");
@@ -140,11 +144,17 @@
       img.src = logo;
       img.style.width = "100%";
       img.style.maxWidth = "256px";
+      img.addEventListener("error", () => {
+        if (current !== generation) return;
+        selectedTeam.logoURL = "";
+        button.replaceChildren(text("span", "VIEW ROSTER"));
+        logoStatus.textContent = `The ${selection.logoStyle} logo could not be loaded.`;
+      });
       button.append(img);
     } else {
       button.append(text("span", "VIEW ROSTER"));
     }
-    shown = {team, gender:selection.gender, level:selection.level, title:teamName.toUpperCase()};
+    shown = {team:selectedTeam, gender:selection.gender, level:selection.level, title:teamName.toUpperCase()};
     window.hlShowPage(-4, false);
   }
 
@@ -157,7 +167,11 @@
       status.textContent = "Enter a league, season and team name.";
       return;
     }
-    const selection = {league:selectedLeague, season:selectedSeason, gender, level};
+    if (!["pixel","realistic"].includes(logoStyle.value)) {
+      status.textContent = "Select a logo style.";
+      return;
+    }
+    const selection = {league:selectedLeague, season:selectedSeason, gender, level, logoStyle:logoStyle.value};
     const current = generation;
     try {
       const collections = [`${selectedLeague} ${selectedSeason}`,
@@ -208,6 +222,7 @@
   $("hlTeamResultBack").addEventListener("click", () => window.hlShowPage(-3, true));
   customLeague.addEventListener("input", clear);
   season.addEventListener("change", clear);
+  logoStyle.addEventListener("change", clear);
   query.addEventListener("input", clear);
   $("hlTeamBack").addEventListener("click", clear);
 })();
