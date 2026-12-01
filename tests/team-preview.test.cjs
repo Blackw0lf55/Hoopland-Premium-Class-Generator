@@ -17,9 +17,15 @@ function setup(fetch) {
   }
   const ids = ["hlTeamLeague", "hlTeamCustomLeague", "hlTeamCustomLeagueSlot", "hlTeamSeason", "hlTeamYearHint",
     "hlTeamMale", "hlTeamFemale", "hlTeamPro", "hlTeamCollege", "hlTeamQuery", "hlTeamSearch", "hlTeamStatus",
-    "hlTeamResults", "hlTeamPreview", "hlTeamBack"];
+    "hlTeamResults", "hlTeamBack", "hlTeamResultTitle", "hlTeamLogoButton", "hlTeamResultBack"];
   const elements = Object.fromEntries(ids.map(id => [id, new Element()]));
+  const win = {pages:[], reviews:[],
+    hlWithLoading: (button, work) => work(),
+    hlShowPage(page, back) { this.pages.push([page, back]); },
+    hlOpenTeamReview(...args) { this.reviews.push(args); }};
+  elements.win = win;
   vm.runInNewContext(script, {
+    window: win,
     document: {
       getElementById: id => elements[id],
       createElement: tag => new Element(tag),
@@ -36,33 +42,28 @@ function selectLeague(elements, name, year) {
   elements.hlTeamSeason.value = String(year);
 }
 
-test("searches any league and previews imported players and hosted images", async () => {
+test("loads a single match, shows year/league/team with a logo button, then opens the roster", async () => {
   const calls = [];
   const url = `https://example.test/api/team-image/${"a".repeat(64)}`;
+  const team = {city:"Chicago", name:"Bulls", logoURL:url, court:{}, roster:[{fn:"Michael",ln:"Jordan"}]};
   const elements = setup(async request => {
     const params = new URL(request, "https://example.test").searchParams;
     calls.push(Object.fromEntries(params));
-    return Response.json(params.has("team") ? {ok:true, team:{
-      city:"Chicago", name:"Bulls", logoURL:url, court:{}, roster:[{fn:"Michael",ln:"Jordan"}]
-    }} : {ok:true, teams:params.get("collection").includes("-") ? [{city:"Chicago",name:"Bulls"},{city:"Boston",name:"Celtics"}] : []});
+    return Response.json(params.has("team") ? {ok:true, team}
+      : {ok:true, teams:params.get("collection").includes("-") ? [{city:"Chicago",name:"Bulls"},{city:"Boston",name:"Celtics"}] : []});
   });
   selectLeague(elements, "__other__", 1995);
   elements.hlTeamCustomLeague.value = "Any League";
   elements.hlTeamQuery.value = "BULLS";
   await elements.hlTeamSearch.click();
-  assert.equal(elements.hlTeamResults.children.length, 1);
-  await elements.hlTeamResults.children[0].click();
   assert.deepEqual(calls, [{collection:"Any League 1995"}, {collection:"Any League 1995-1996"},
     {collection:"Any League 1995-1996",team:"Chicago Bulls"}]);
-  const preview = elements.hlTeamPreview.children;
-  assert.equal(preview[0].textContent, "Chicago Bulls");
-  assert.equal(preview[2].src, url);
-  assert.equal(preview[3].children[0].textContent, "Not in the library.");
-  assert.equal(preview[5].children[0].textContent, "Michael Jordan");
-  preview[2].naturalWidth = 100;
-  preview[2].naturalHeight = 100;
-  preview[2].events.load();
-  assert.match(preview[1].children[0].textContent, /required 256×256/);
+  assert.deepEqual(elements.win.pages, [[-4, false]]);
+  assert.deepEqual(elements.hlTeamResultTitle.children.map(child => child.textContent),
+    ["1995-1996", "Any League", "Chicago Bulls"]);
+  assert.equal(elements.hlTeamLogoButton.children[0].src, url);
+  elements.hlTeamLogoButton.click();
+  assert.deepEqual(elements.win.reviews, [[team, "male", "pro", "CHICAGO BULLS"]]);
 });
 
 test("reports lookup failures and ignores stale searches after the input changes", async () => {
@@ -94,10 +95,7 @@ test("does not load an image outside the hosted team image API", async () => {
   selectLeague(elements, "NBA", 2020);
   elements.hlTeamQuery.value = "Team";
   await elements.hlTeamSearch.click();
-  await elements.hlTeamResults.children[0].click();
-  const preview = elements.hlTeamPreview.children;
-  assert.equal(preview[1].children[0].textContent, "Invalid hosted image URL.");
-  assert.equal(preview.some(element => element.tag === "img"), false);
+  assert.equal(elements.hlTeamLogoButton.children[0].tag, "span");
 });
 
 test("gender and level filter leagues and constrain year choices", () => {
@@ -136,4 +134,5 @@ test("shows separately named collections when both year formats match", async ()
   await elements.hlTeamSearch.click();
   assert.equal(elements.hlTeamResults.children[0].textContent, "Test Team (NBA 1995)");
   assert.equal(elements.hlTeamResults.children[1].textContent, "Test Team (NBA 1995-1996)");
+  assert.deepEqual(elements.win.pages, []);
 });

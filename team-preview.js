@@ -3,7 +3,7 @@
   const league = $("hlTeamLeague"), customLeague = $("hlTeamCustomLeague");
   const season = $("hlTeamSeason"), query = $("hlTeamQuery");
   const search = $("hlTeamSearch"), status = $("hlTeamStatus");
-  const results = $("hlTeamResults"), preview = $("hlTeamPreview");
+  const results = $("hlTeamResults");
   const genders = {male:$("hlTeamMale"), female:$("hlTeamFemale")};
   const levels = {pro:$("hlTeamPro"), college:$("hlTeamCollege")};
   const leagues = {
@@ -19,13 +19,13 @@
     }
   };
   let gender = "male", level = "pro";
-  let generation = 0;
+  let generation = 0, shown = null;
 
   function clear() {
     generation++;
     status.textContent = "";
     results.replaceChildren();
-    preview.replaceChildren();
+    shown = null;
   }
 
   function text(tag, value) {
@@ -100,34 +100,15 @@
   });
   updateLeagues();
 
-  function image(label, source, width, height) {
-    const line = text("p", `${label}: `);
-    if (!source) {
-      line.append(document.createTextNode("Not in the library."));
-      preview.append(line);
-      return;
-    }
+  function hostedImage(source) {
     let url;
-    try { url = new URL(source, location.origin); } catch { url = null; }
-    if (!url || url.origin !== location.origin ||
-        !/^\/api\/team-image\/[a-f0-9]{64}$/.test(url.pathname) || url.search || url.hash) {
-      line.append(document.createTextNode("Invalid hosted image URL."));
-      preview.append(line);
-      return;
-    }
-    const img = document.createElement("img");
-    img.alt = label;
-    img.style.maxWidth = "100%";
-    img.style.maxHeight = "180px";
-    const details = text("span", "Loading image...");
-    img.addEventListener("load", () => {
-      details.textContent = `${img.naturalWidth}×${img.naturalHeight}` +
-        (img.naturalWidth === width && img.naturalHeight === height ? "" : `; required ${width}×${height}`);
-    });
-    img.addEventListener("error", () => { details.textContent = "Image could not be loaded."; });
-    img.src = url.href;
-    line.append(details);
-    preview.append(line, img);
+    try { url = new URL(source, location.origin); } catch { return ""; }
+    return url.origin === location.origin && /^\/api\/team-image\/[a-f0-9]{64}$/.test(url.pathname) &&
+      !url.search && !url.hash ? url.href : "";
+  }
+
+  function openReview() {
+    if (shown) window.hlOpenTeamReview(shown.team, shown.gender, shown.level, shown.title);
   }
 
   async function getLibrary(params) {
@@ -137,28 +118,34 @@
     return body;
   }
 
-  async function showTeam(name, selectedCollection) {
+  async function showTeam(name, selectedCollection, selection) {
     const current = ++generation;
-    preview.replaceChildren();
-    status.textContent = "Loading team...";
-    try {
-      const {team} = await getLibrary({collection:selectedCollection, team:name});
-      if (current !== generation) return;
-      if (!team || !Array.isArray(team.roster)) throw new Error("This team is no longer available.");
-      preview.append(text("h3", `${team.city} ${team.name}`.trim()));
-      image("Logo", team.logoURL, 256, 256);
-      image("Court overlay", team.court?.overlayURL, 1024, 512);
-      preview.append(text("h4", `Roster (${team.roster.length})`));
-      const list = document.createElement("ul");
-      for (const player of team.roster) list.append(text("li", `${player.fn} ${player.ln}`.trim()));
-      preview.append(list);
-      status.textContent = "Imported team data shown. Roster dates and image dimensions are not guaranteed.";
-    } catch (error) {
-      if (current === generation) status.textContent = `Team lookup failed: ${error.message}`;
+    const {team} = await getLibrary({collection:selectedCollection, team:name});
+    if (current !== generation) return;
+    if (!team || !Array.isArray(team.roster)) throw new Error("This team is no longer available.");
+    const teamName = `${team.city} ${team.name}`.trim();
+    const years = selectedCollection.match(/(\d{4}(?:-\d{4})?)$/);
+    const resultTitle = $("hlTeamResultTitle");
+    resultTitle.replaceChildren(text("div", years ? years[1] : selection.season),
+      text("div", selection.league), text("div", teamName));
+    const logo = hostedImage(team.logoURL);
+    const button = $("hlTeamLogoButton");
+    button.replaceChildren();
+    if (logo) {
+      const img = document.createElement("img");
+      img.alt = `${teamName} logo. View roster`;
+      img.src = logo;
+      img.style.width = "100%";
+      img.style.maxWidth = "256px";
+      button.append(img);
+    } else {
+      button.append(text("span", "VIEW ROSTER"));
     }
+    shown = {team, gender:selection.gender, level:selection.level, title:teamName.toUpperCase()};
+    window.hlShowPage(-4, false);
   }
 
-  search.addEventListener("click", async () => {
+  async function runSearch() {
     clear();
     const selectedLeague = league.value === "__other__" ? customLeague.value.trim() : league.value;
     const selectedSeason = season.value.trim();
@@ -167,8 +154,8 @@
       status.textContent = "Enter a league, season and team name.";
       return;
     }
+    const selection = {league:selectedLeague, season:selectedSeason, gender, level};
     const current = generation;
-    status.textContent = "Searching imported teams...";
     try {
       const collections = [`${selectedLeague} ${selectedSeason}`,
         `${selectedLeague} ${selectedSeason}-${Number(selectedSeason) + 1}`];
@@ -185,20 +172,37 @@
         status.textContent = "No matching imported team found. External roster search is not available yet.";
         return;
       }
+      if (matches.length === 1) {
+        const [{team,selectedCollection}] = matches;
+        await showTeam(`${team.city} ${team.name}`.trim(), selectedCollection, selection);
+        return;
+      }
       const showCollection = new Set(matches.map(match => match.selectedCollection)).size > 1;
       for (const {team,selectedCollection} of matches) {
         const name = `${team.city} ${team.name}`.trim();
         const button = text("button", showCollection ? `${name} (${selectedCollection})` : name);
         button.type = "button";
         button.className = "secondary";
-        button.addEventListener("click", () => showTeam(name, selectedCollection));
+        button.addEventListener("click", () => load(button, () => showTeam(name, selectedCollection, selection)));
         results.append(button);
       }
-      status.textContent = `Found ${matches.length} imported team${matches.length === 1 ? "" : "s"}. Select one to preview.`;
+      status.textContent = `Found ${matches.length} imported teams. Select one.`;
     } catch (error) {
       if (current === generation) status.textContent = `Team search failed: ${error.message}`;
     }
-  });
+  }
+
+  async function load(button, work) {
+    try {
+      await window.hlWithLoading(button, work);
+    } catch (error) {
+      status.textContent = `Team lookup failed: ${error.message}`;
+    }
+  }
+
+  search.addEventListener("click", () => load(search, runSearch));
+  $("hlTeamLogoButton").addEventListener("click", openReview);
+  $("hlTeamResultBack").addEventListener("click", () => window.hlShowPage(-3, true));
   customLeague.addEventListener("input", clear);
   season.addEventListener("change", clear);
   query.addEventListener("input", clear);

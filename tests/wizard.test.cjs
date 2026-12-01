@@ -264,7 +264,7 @@ test("spec validation, submission errors and review back follow the selected mod
   const start = html.indexOf("  function createLoadingMessages(){");
   const end = html.indexOf('  $("hlDownload").addEventListener',start);
   const elements = {};
-  for (const id of ["hlSubmit","hlAttrContinue","hlSpecContinue","hlReviewBack","hlLoading","hlLoadingText","hlLoadingProgressFill","hlRecyclePlayers",
+  for (const id of ["hlSubmit","hlAttrContinue","hlSpecContinue","hlReviewBack","hlLoading","hlLoadingText","hlLoadingProgressFill","hlRecyclePlayers","hlDownload",
     "status","className","hlResultTitle","hlResultStatus","hlClassNotes","hlClassNotesText","mode"]) {
     elements[id]={style:{},classList:{add(){},remove(){},contains(name){return name==="error"&&elements.status.className.includes("error");}},
       addEventListener(type,fn){this[type]=fn;}};

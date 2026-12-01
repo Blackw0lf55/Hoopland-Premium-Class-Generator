@@ -126,8 +126,10 @@ custom-league years are unverified. For seasons spanning two years select the
 starting year. Both single-year and two-year library collections are searched
 and identified separately when both contain matches. These year choices do not
 guarantee that roster data exists. It searches that league and year for imported
-team names and previews the selected team's roster, logo and court overlay. It
-reports missing images and their dimensions; it does not resize or upload
+team names behind the same loading screen as the class generator, then shows
+the year, league and team name with a button using the team's hosted logo (or
+"View roster" when none). The button opens a roster review that works like the
+class review (tap a player to inspect or edit). Team download is not available yet; it does not resize or upload
 images. Imported rosters are not verified as opening- or closing-day snapshots.
 When team export is implemented, generated roster players must use `league: 0`
 for pro teams and `league: 1` for college teams.
