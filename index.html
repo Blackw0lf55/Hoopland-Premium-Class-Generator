@@ -2140,8 +2140,11 @@ html body .hl-arrow{padding:2px 12px!important;font-size:.8rem!important;margin:
 .hl-nav{display:flex;justify-content:space-between;gap:10px;margin-top:10px;}
 .hl-name{margin:0 6px 24px;}
 .hl-name label{display:block;margin-bottom:8px;font-weight:900;text-transform:uppercase;}
+#hlTeamResultTitle{text-align:center;font-size:1.3rem;line-height:1.6;}
+#hlTeamLogoButton{display:block;margin:12px auto;padding:12px;max-width:280px;}
+.hl-team-options{display:flex;gap:12px;flex-wrap:wrap;}
+html body .hl-team-options button[aria-pressed="true"]{background:#167747!important;color:#fff;outline:2px solid #6aff9a;}
 .hl-start{display:flex;flex-direction:column;align-items:stretch;gap:18px;margin:26px auto;max-width:480px;}
-html body #hlGenerateRoster:disabled{opacity:.6;cursor:not-allowed;filter:none;transform:none;}
 html body #hlImportPage{align-self:center;width:85%;margin-top:22px;padding:11px 14px;font-size:.9rem;}
 .hl-home-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:clamp(40px,12vh,120px);}
 html body a.hl-home-link{display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;padding:14px 8px;}
@@ -2488,7 +2491,7 @@ html{background-color:#06143a!important;}
   <div class="hl-page on" data-page="-1">
     <div class="hl-start">
       <button type="button" class="primary" id="hlCreateClass">CREATE NEW CLASS</button>
-      <button type="button" class="secondary" id="hlGenerateRoster" disabled>GENERATE ROSTER - COMING SOON</button>
+      <button type="button" class="secondary" id="hlGenerateRoster">GENERATE ROSTER</button>
       <button type="button" class="secondary" id="hlImportPage">IMPORT DATA</button>
       <div class="hl-home-links">
         <a class="hl-home-link" href="https://discord.com/channels/931029068147752990/1572677074869817474" target="_blank" rel="noopener noreferrer">DISCORD</a>
@@ -2496,12 +2499,50 @@ html{background-color:#06143a!important;}
       </div>
     </div>
   </div>
+  <div class="hl-page" data-page="-3">
+    <h2 class="hl-page-title">Which team would you like to generate?</h2>
+    <p class="hl-hint">Preview teams already imported into the shared library. Automatic roster searches and team downloads are not available yet.</p>
+    <div class="hl-name">
+      <label id="hlTeamGenderLabel">Gender</label>
+      <div class="hl-team-options" role="group" aria-labelledby="hlTeamGenderLabel">
+        <button type="button" class="secondary" id="hlTeamMale" aria-pressed="true">Male</button>
+        <button type="button" class="secondary" id="hlTeamFemale" aria-pressed="false">Female</button>
+      </div>
+    </div>
+    <div class="hl-name">
+      <label id="hlTeamLevelLabel">Level</label>
+      <div class="hl-team-options" role="group" aria-labelledby="hlTeamLevelLabel">
+        <button type="button" class="secondary" id="hlTeamPro" aria-pressed="true">Pro</button>
+        <button type="button" class="secondary" id="hlTeamCollege" aria-pressed="false">College</button>
+      </div>
+    </div>
+    <div class="hl-name"><label for="hlTeamLeague">League</label><select id="hlTeamLeague"></select></div>
+    <div class="hl-name" id="hlTeamCustomLeagueSlot" hidden><label for="hlTeamCustomLeague">League name</label><input id="hlTeamCustomLeague" type="text" maxlength="80" placeholder="Enter the league name used when importing"></div>
+    <div class="hl-name">
+      <label for="hlTeamSeason">Year</label>
+      <select id="hlTeamSeason" disabled></select>
+      <p class="hl-hint" id="hlTeamYearHint">Select a league first. Two-year seasons are labeled like 1995-96.</p>
+    </div>
+    <div class="hl-name"><label for="hlTeamLogoStyle">Logo style</label><select id="hlTeamLogoStyle"><option value="">Select a logo style</option><option value="pixel">Pixel</option><option value="realistic">Realistic</option></select></div>
+    <div class="hl-name"><label for="hlTeamQuery">Team name</label><input id="hlTeamQuery" type="text" maxlength="160" placeholder="Ex. Chicago Bulls"></div>
+    <div class="hl-nav"><button type="button" class="secondary" id="hlTeamBack">◀ BACK</button><button type="button" class="primary" id="hlTeamSearch">GENERATE TEAM</button></div>
+    <p id="hlTeamStatus" role="status" aria-live="polite"></p>
+    <div id="hlTeamResults"></div>
+  </div>
+  <div class="hl-page" data-page="-4">
+    <div class="hl-page-title" id="hlTeamResultTitle"></div>
+    <p class="hl-hint">Tap the logo to view the roster.</p>
+    <p class="hl-hint" id="hlTeamLogoStatus" role="status"></p>
+    <button type="button" class="secondary" id="hlTeamLogoButton" aria-label="View roster"></button>
+    <div class="hl-nav"><button type="button" class="secondary" id="hlTeamResultBack">◀ BACK</button></div>
+  </div>
   <div class="hl-page" data-page="-2">
     <p class="hl-hint">Imports are shared and unmoderated. Upload only files and images you have permission to share. Teams are organized by league and season; supported Dropbox images are hosted by the generator.</p>
     <div class="hl-name"><label for="hlImportName">What are you uploading?</label><input id="hlImportName" type="text" maxlength="100" placeholder="Ex. NBA 2006-2007" required></div>
     <div class="hl-name"><label for="hlImportFile">Hoop Land file (.json or .txt)</label><input id="hlImportFile" type="file" accept=".json,.txt,application/json,text/plain"></div>
     <div class="hl-name"><label for="hlImportGender">Gender</label><select id="hlImportGender"><option value="men">Men's</option><option value="women">Women's</option></select></div>
     <div class="hl-name"><label for="hlImportLevel">Roster level</label><select id="hlImportLevel"><option value="pro">Pro</option><option value="college">College</option></select></div>
+    <div class="hl-name"><label for="hlImportLogoStyle">Logo style</label><select id="hlImportLogoStyle"><option value="">Select a logo style</option><option value="pixel">Pixel</option><option value="realistic">Realistic</option></select><p class="hl-hint">Choose the style of the team logos in this file. Required when importing team logos.</p></div>
     <div id="hlImportNav" class="hl-nav"><p id="hlImportStatus" role="status" aria-live="polite"></p><button type="button" class="secondary" id="hlImportBack">◀ BACK</button><button type="button" class="primary" id="hlImportSubmit">IMPORT DATA</button></div>
   </div>
   <div class="hl-page" data-page="0">
@@ -2873,12 +2914,14 @@ html{background-color:#06143a!important;}
   const baseShowPage=showPage;
   window.hlShowPage=function(n,back){
     const title=$("hlScreenTitle");
-    if(title)title.textContent=n===-1?"HOOP LAND PREMIUM GENERATOR":n===-2?"IMPORT PLAYER DATA":["CREATE NEW CLASS","CLASS SETUP","ATTRIBUTE CONTROL","SPEC LIMITS","COUNTRY SELECTION","CLASS PREVIEW"][n];
+    if(title)title.textContent=n===-1?"HOOP LAND PREMIUM GENERATOR":n===-2?"IMPORT PLAYER DATA":n===-3?"ROSTER SELECTION":n===-4?"TEAM READY":["CREATE NEW CLASS","CLASS SETUP","ATTRIBUTE CONTROL","SPEC LIMITS","COUNTRY SELECTION","CLASS PREVIEW"][n];
     return baseShowPage(n,back);
   };
 
   $("hlToPage2").addEventListener("click",()=>{revealed=1;render();window.hlShowPage(1,false);});
   $("hlCreateClass").addEventListener("click",()=>window.hlShowPage(0,false));
+  $("hlGenerateRoster").addEventListener("click",()=>window.hlShowPage(-3,false));
+  $("hlTeamBack").addEventListener("click",()=>window.hlShowPage(-1,true));
   $("hlImportPage").addEventListener("click",()=>window.hlShowPage(-2,false));
   $("hlNameBack").addEventListener("click",()=>window.hlShowPage(-1,true));
   $("hlImportBack").addEventListener("click",()=>window.hlShowPage(-1,true));
@@ -2892,10 +2935,7 @@ html{background-color:#06143a!important;}
   render();
 })();
 </script>
-
-
-
-
+<script src="team-preview.js"></script>
 
 <script src="data/roster-reference.js"></script>
 <script src="data/historical-reference.js"></script>
@@ -8578,14 +8618,15 @@ document.getElementById("hlImportSubmit").addEventListener("click", async () => 
     let data;
     try { data=JSON.parse(await file.text()); } catch { throw new Error("The file is not valid JSON."); }
     const selectedGender=document.getElementById("hlImportGender").value;
+    const logoStyle=document.getElementById("hlImportLogoStyle").value;
+    if (Array.isArray(data?.teams) && data.teams.some(team=>typeof team?.logoURL==="string" && team.logoURL.trim()) &&
+        !["pixel","realistic"].includes(logoStyle)) throw new Error("Choose the style of the team logos in this file.");
     const players=[...(Array.isArray(data?.teams) ? data.teams.flatMap(team=>Array.isArray(team?.roster)?team.roster:[]) : []),
       ...["draftClass","players","freeAgents"].flatMap(key=>Array.isArray(data?.[key])?data[key]:[])];
     if (players.length>100000) throw new Error("The file contains more than 100,000 players.");
-    if (players.some(player=>player && (player.gender===0 || player.gender===1) &&
-      player.gender!==(selectedGender==="women"?1:0))) throw new Error("The selected gender does not match the file's players.");
     const teams=await importTeamLibrary(data,collection,(done,total)=>{
       status.textContent=`Importing teams: ${done} of ${total} processed.`;
-    });
+    },logoStyle);
     const result = await importAppearanceFile(file,
       selectedGender,document.getElementById("hlImportLevel").value,
       year,
@@ -8601,7 +8642,7 @@ document.getElementById("hlImportSubmit").addEventListener("click", async () => 
 });
 }
 
-async function importTeamLibrary(data,collection,onProgress) {
+async function importTeamLibrary(data,collection,onProgress,logoStyle) {
   if (!Array.isArray(data?.teams) || !data.teams.length) return {saved:0,failed:0,errors:[]};
   if (data.teams.length>500) throw new Error("The file contains more than 500 teams.");
   const result={saved:0,failed:0,errors:[]};
@@ -8639,7 +8680,13 @@ async function importTeamLibrary(data,collection,onProgress) {
       const existing=await existingResponse.json();
       if (!existingResponse.ok || !existing.ok) throw new Error(existing.error || `HTTP ${existingResponse.status}`);
       const team=structuredClone(original);
-      await importImages(team,existing.team);
+      delete team._hlLogoStyles;
+      if (typeof team.logoURL==="string" && team.logoURL.trim() && !["pixel","realistic"].includes(logoStyle))
+        throw new Error("Choose the style of the team logo.");
+      const previous=existing.team ? {...existing.team,logoURL:existing.team._hlLogoStyles?.[logoStyle]?.logoURL} : null;
+      await importImages(team,previous);
+      if (typeof team.logoURL==="string" && team.logoURL.trim())
+        team._hlLogoStyles={[logoStyle]:{logoURL:team.logoURL}};
       const response=await fetch("/api/team-library?"+query,{method:"PUT",headers:{"content-type":"application/json"},
         body:JSON.stringify(team)});
       const body=await response.json();
@@ -12939,9 +12986,52 @@ classSizePlus.addEventListener(
       clearInterval(timer);overlay.classList.add("hidden");btn.disabled=false;
     }
   }
+  window.hlWithLoading=withLoading;
+  let teamReview=null;
+  function setTeamReview(value){
+    teamReview=value;
+    $("hlDownload").textContent=value?"DOWNLOAD TEAM (SOON)":"DOWNLOAD CLASS";
+    $("hlDownload").disabled=Boolean(value);
+  }
+  function pair(value,fallback){
+    return Array.isArray(value)&&value.length===2&&value.every(Number.isFinite)?[value[0],value[1]]:[fallback,fallback];
+  }
+  function reviewPlayer(source,gender){
+    const attributes={};
+    for(const [code] of ATTRS)attributes[code]=pair(source.attributes?.[code],2);
+    const physical={};
+    for(const [key,code] of [["SPD","SPD"],["STR","STR"],["STA","STM"]])physical[key]=pair(source.attributes?.[code],8)[0];
+    const pos=Number.isInteger(source.pos)&&source.pos>=0&&source.pos<=8?source.pos:0;
+    const player={
+      fn:String(source.fn||""),ln:String(source.ln||""),pos,
+      jersey:/^\d{1,2}$/.test(String(source.num))?String(source.num):"0",
+      arc:String(source.arc||"None"),pri:source.pri,sec:source.sec,
+      ht:Number(source.ht)||72,wt:Number(source.wt)||180,age:Number(source.age)||0,ctry:String(source.ctry||""),
+      gender:String(gender==="female"?1:0),attributes,physical,
+      skills:source.skills||[],tendencies:source.tendencies||{},regressionAge:source.regressionAge,
+      appearance:{...(source.appearance||{}),accessories:Array.isArray(source.accessories)?source.accessories:[]},
+      appearanceWarnings:[],grayscale:false,isReal:false,source
+    };
+    refreshPlayerRatingTotals(player);
+    return player;
+  }
+  window.hlOpenTeamReview=(team,gender,level,title)=>{
+    generated=team.roster.map(player=>reviewPlayer(player,gender));
+    recycleState=null;
+    setTeamReview({level,title});
+    page=0;
+    const resultTitle=$("hlResultTitle");
+    resultTitle.textContent=title;
+    resultTitle.style.display=title?"":"none";
+    $("hlClassNotes").hidden=true;
+    $("hlResultStatus").textContent="";
+    window.hlShowPage(5,false);
+    drawList();
+  };
   async function submitClass(btn){
     await withLoading(btn,generateClass);
     if(generated.length&&!$("status").classList.contains("error")){
+      setTeamReview(null);
       page=0;
       const resultTitle=$("hlResultTitle");
       resultTitle.textContent=($("className").value||"").toUpperCase();
@@ -12987,7 +13077,7 @@ classSizePlus.addEventListener(
     window.hlShowPage(4,false);
   });
   $("hlReviewBack").addEventListener("click",()=>
-    window.hlShowPage($("mode").value==="fictional"?4:2,true));
+    window.hlShowPage(teamReview?-4:$("mode").value==="fictional"?4:2,true));
   $("hlDownload").addEventListener("click",async()=>{
     const button=$("hlDownload");
     button.disabled=true;

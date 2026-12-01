@@ -139,3 +139,37 @@ test("import interface sends complete team data and reports image failures",asyn
   assert.equal(requests.some(r=>r.options.method==="PUT"),false);
   assert.equal(team.court.overlayURL,"https://www.dropbox.com/court");
 });
+
+test("imports both logo styles independently without labeling an older logo",async()=>{
+  const {default:worker,TeamLibrary}=await import("../location-worker.js");
+  const env={TEAM_LIBRARY:namespace(TeamLibrary),TEAM_IMAGES:{head:async()=>({})}};
+  const html=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
+  const code=html.slice(html.indexOf("async function importTeamLibrary("),html.indexOf("function rosterCalibration("));
+  const logo=letter=>`https://example.test/api/team-image/${letter.repeat(64)}`;
+  const collection="NBA 1995-96";
+  const address="https://example.test/api/team-library?"+new URLSearchParams({collection,team:"Test Team"});
+  const put=team=>worker.fetch(new Request(address,{method:"PUT",headers:{origin:"https://example.test","content-type":"application/json"},body:JSON.stringify(team)}),env);
+  await put({city:"Test",name:"Team",roster:[],logoURL:logo("a")});
+  const uploads=[];
+  const context=vm.createContext({URLSearchParams,structuredClone,fetch:async(url,options={})=>{
+    if(url==="/api/team-image"){
+      const source=JSON.parse(options.body).url;
+      uploads.push(source);
+      return Response.json({ok:true,url:logo(source.endsWith("pixel")?"b":"c")});
+    }
+    return worker.fetch(new Request(new URL(url,"https://example.test"),{
+      ...options,headers:{...options.headers,origin:"https://example.test"}
+    }),env);
+  }});
+  const importTeams=vm.runInContext(code+"\nimportTeamLibrary",context);
+  const file=style=>({teams:[{city:"Test",name:"Team",roster:[],logoURL:`https://www.dropbox.com/${style}`}]});
+  for(const style of ["pixel","realistic","pixel"]){
+    const result=await importTeams(file(style),collection,()=>{},style);
+    assert.equal(result.failed,0);
+  }
+  assert.deepEqual(uploads,["https://www.dropbox.com/pixel","https://www.dropbox.com/realistic"]);
+  const stored=(await (await worker.fetch(new Request(address),env)).json()).team;
+  assert.equal(stored.logoURL,logo("a"));
+  assert.deepEqual(stored._hlLogoStyles,{pixel:{logoURL:logo("b")},realistic:{logoURL:logo("c")}});
+  assert.equal((await importTeams(file("pixel"),collection,()=>{},"")).failed,1);
+});

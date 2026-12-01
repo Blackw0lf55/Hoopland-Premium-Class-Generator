@@ -2,7 +2,9 @@
 Create realistic accurate classes for hoopland that you can upload and use right away! Control every aspect of player generation for easy class creation!
 
 The main screen includes links to the Hoop Land Discord channel and Buy Me a Coffee.
-Roster generation is not yet available; its main-screen button is marked Coming Soon.
+The team generator currently previews teams already imported into the shared
+library. Automatic real-team discovery and game-ready team downloads are not
+yet available.
 
 Real-player looks use supplied roster references, imported appearances and
 community-approved edits. Features without a reference use neutral placeholders,
@@ -116,13 +118,31 @@ Ambiguous duplicate player names within a team are rejected. Team image links
 are copied from Dropbox (PNG, JPEG, GIF or WebP; up to 5 MiB each) to hosted
 storage. Unsupported or inaccessible images fail that team's import and are
 reported for retry. Upload only files and images you have permission to share.
+Choose Pixel or Realistic when importing team logos; both styles can be stored
+for the same team. Previously imported, unlabelled logos are retained but must
+be re-imported with a style before they can be selected.
 Imports and team-library API data are shared and unmoderated, not private.
-The roster generator is not yet implemented and does not yet use this library.
+**Generate Roster** offers gender and pro/college choices and a matching league
+list, plus a custom league name for other leagues. The league name must match
+the name used during import. The year list follows known league histories;
+custom-league years are unverified. Two-year seasons are labeled like 1995-96 (the
+starting year is used). Both single-year and two-year library collections are searched
+and identified separately when both contain matches. These year choices do not
+guarantee that roster data exists. It searches that league and year for imported
+team names behind the same loading screen as the class generator, then shows
+the year, league and team name with a button using the chosen logo style. If
+that style is unavailable, the logo is left empty and the screen says so.
+The button opens a roster review that works like the
+class review (tap a player to inspect or edit). Team download is not available yet; it does not resize or upload
+images. Imported rosters are not verified as opening- or closing-day snapshots.
+When team export is implemented, generated roster players must use `league: 0`
+for pro teams and `league: 1` for college teams.
 
 Supported player appearance fields, attributes, tendencies, age, dimensions,
 position, years, number, country and hometown also continue to be sent to the
 existing shared player storage, scoped by the selected gender and roster level
-and the first year of the entered season. The import screen reports failures
+and the first year of the entered season, regardless of gender values in the
+file. The import screen reports failures
 and progress while uploading.
 Appearance baselines remain global by name and gender; duplicates
 in a file are skipped and existing built-in or imported baselines are never
