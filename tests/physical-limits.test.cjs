@@ -41,7 +41,8 @@ test("freshman defaults use men's draft and women's college reference ranges", (
   context.rosterCalibration=(gender,type,position)=>type==="draft"
     ? references[gender==="1"?"wnba":"nba"][Math.floor(position/3)]
     : gender==="1"?references.ncaaw[Math.floor(position/3)]:null;
-  for (const [gender,type,key] of [["0","freshman","nba"],["1","draft","wnba"],["1","freshman","ncaaw"]]) {
+  api.initialize();
+  for (const [gender,type,key] of [["0","draft","nba"],["0","freshman","nba"],["1","draft","wnba"],["1","freshman","ncaaw"]]) {
     elements.classType.value=type;
     elements.gender.value=gender;elements.gender.handlers.change();elements.classType.handlers.change();
     for(let position=0;position<9;position++){

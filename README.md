@@ -160,8 +160,8 @@ category). Approved attribute and archetype edits for real players are shared
 separately from appearances and reused across years and class types by name
 and gender, combining up to five recent edits. When both an uploaded attribute
 and community ratings are available, the upload has 60% weight and the median
-community value 40%; values are rounded to the nearest half point. Draft
-overall limits and era restrictions still apply. Historical class eligibility
+community value 40%; values are rounded to the nearest half point. Current
+rating limits and era restrictions still apply. Historical class eligibility
 continues to require independently sourced draft or freshman records.
 
 The class preview lists position, name, jersey number, archetype and stars:
@@ -275,19 +275,31 @@ in-game threshold is not verified.
 Growth is the assigned potential points minus current points. Tier names refer
 to potential, not guaranteed careers.
 
-For men's and women's draft classes, rookie current ratings are estimated
-primarily in the 55–82 overall range using the player's potential tier,
-available college statistics and roster calibration. The 85 cap is reserved
-for fictional GOAT prospects and a reviewed list of historical generational
-players (Michael Jordan, Kobe Bryant and LeBron James in their draft years). An 85 is rare, and
-the lowest tier starts around 47 overall. Draft current ratings range from
-68 to 118 distributable points (47.2% to 81.9%, displayed as 82%); eligible
-generational players can reach 122 points (84.7%, displayed as 85%). A 2.5-star
-potential caps at 74 points, limiting their growth, including for dribbling.
-Shared edits above the cap are
-reduced automatically; manual edits outside the draft range are rejected.
-Freshman class ratings are unaffected
-by these draft-only limits.
+For men's and women's draft and freshman classes, real and fictional players'
+current ratings use 60–115 distributable points (41.7–79.9%, displayed as
+42–80%). GOAT archetypes can reach 122 points (84.7%, displayed as 85%).
+Potential remains a separate career estimate. Position, era, gender and custom
+limits can prevent a player from reaching the overall maximum. Low potential
+can also limit growth; a 2-star potential is 60 points, so a player at the
+current minimum has no remaining growth. Shared and imported ratings are
+adjusted to applicable limits; incompatible edits are reported. Manual edits
+outside the range are rejected.
+
+Regular players' current attributes start at 1 and have these position-specific
+maximums on the displayed 1–10 scale. GOAT current attributes can reach 8
+instead; existing women's dunk and historical restrictions still apply.
+
+| Position | LAY | DNK | INS | MID | TPT | FTS | DRB | PAS | ORE | DRE | STL | BLK |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| PG | 7 | 6 | 6 | 7 | 7 | 7 | 7 | 7 | 5 | 6 | 7 | 5 |
+| G | 7 | 7 | 6 | 7 | 7 | 7 | 7 | 7 | 5 | 6 | 7 | 5 |
+| SG | 7 | 7 | 7 | 7 | 7 | 7 | 7 | 6 | 6 | 7 | 7 | 5 |
+| GF | 7 | 7 | 7 | 7 | 7 | 7 | 6 | 6 | 6 | 7 | 7 | 6 |
+| SF | 7 | 7 | 7 | 7 | 7 | 7 | 5 | 6 | 7 | 7 | 7 | 7 |
+| F | 7 | 7 | 7 | 7 | 7 | 7 | 4 | 6 | 7 | 7 | 6 | 7 |
+| PF | 7 | 7 | 7 | 7 | 6 | 7 | 4 | 6 | 7 | 7 | 6 | 7 |
+| FC | 7 | 7 | 7 | 6 | 6 | 7 | 4 | 5 | 7 | 7 | 6 | 7 |
+| C | 7 | 7 | 7 | 6 | 5 | 7 | 4 | 5 | 7 | 7 | 5 | 7 |
 
 For past NBA and WNBA draft classes, the generator looks up professional
 regular-season player impact estimate (PIE) and ranks each qualifying season
