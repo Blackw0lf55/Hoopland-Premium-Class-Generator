@@ -112,12 +112,11 @@ screen after Spec Limits; both screens are skipped for
 real classes: real players retain their sourced country, and any fictional fill
 players use all available country weights.
 
-The country screen also allows a separate mean current-rating adjustment for
-each fictional player's country. The default is zero for the US and -5 export
-points for other countries; individual offsets vary around that mean, including
+Fictional players have a mean current-rating adjustment of zero for the US and
+-5 export points for other countries; individual offsets vary around that mean, including
 occasional positive exceptions. Position, overall and potential limits can
-reduce the effective adjustment. These are editable game-balance settings, not
-measured differences in ability; real players are unaffected.
+reduce the effective adjustment. These are game-balance estimates, not measured
+differences in ability; real players are unaffected.
 
 Fictional height centers shift by half the difference between country and US
 adult means, limited to two inches; weight centers adjust proportionally to
