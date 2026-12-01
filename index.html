@@ -8803,7 +8803,7 @@ function sourceDimension(player, field, min, max) {
     Number(value) >= min && Number(value) <= max ? Math.round(Number(value)) : null;
 }
 
-function centeredDimension(minimum, maximum, referenceMinimum, referenceMaximum) {
+function centeredDimension(minimum, maximum, referenceMinimum, referenceMaximum, limitShortMen = false) {
   const center = clamp(Math.floor((referenceMinimum + referenceMaximum) / 2), minimum, maximum);
   const deviation = Math.max(1, (referenceMaximum - referenceMinimum) / 4);
   const first = Math.max(minimum, Math.ceil(center - 8 * deviation));
@@ -8814,6 +8814,15 @@ function centeredDimension(minimum, maximum, referenceMinimum, referenceMaximum)
     const weight = Math.exp(-0.5 * ((value - center) / deviation) ** 2);
     weights.push(weight);
     total += weight;
+  }
+  if (limitShortMen && first < 72 && last >= 72) {
+    const maxShortShare = 0.05;
+    const shortTotal = weights.slice(0, 72 - first).reduce((sum, weight) => sum + weight, 0);
+    if (shortTotal > total * maxShortShare) {
+      const factor = (total - shortTotal) * maxShortShare / (shortTotal * (1 - maxShortShare));
+      for (let index = 0; index < 72 - first; index++) weights[index] *= factor;
+      total = total - shortTotal + shortTotal * factor;
+    }
   }
   let choice = rng() * total;
   for (let index = 0; index < weights.length; index++) {
@@ -8832,7 +8841,7 @@ function generatePlayerDimensions(position, gender, sourcePlayer) {
   const sourceHeight = sourceDimension(sourcePlayer, "height", 48, 100);
   const sourceWeight = sourceDimension(sourcePlayer, "weight", 70, 500);
   const height = sourceHeight !== null ? (real ? sourceHeight : clamp(sourceHeight,minimumHeight,maximumHeight))
-    : centeredDimension(minimumHeight, maximumHeight, reference[0], reference[1]);
+    : centeredDimension(minimumHeight, maximumHeight, reference[0], reference[1], gender === "0");
   const weight = sourceWeight !== null ? (real ? sourceWeight : clamp(sourceWeight,minimumWeight,maximumWeight))
     : centeredDimension(minimumWeight, maximumWeight, reference[2], reference[3]);
   const giantOutlier = sourceHeight === null && !(real && sourcePlayer) && position >= 5 &&

@@ -135,6 +135,28 @@ test("real players preserve sourced dimensions independently of fictional edits"
   assert.equal(api.generate(0,"0",{height:81}).height,81);
 });
 
+test("men's generated heights below six feet are rare in both class types", () => {
+  const {api,elements,context}=harness();
+  for (const type of ["draft","freshman"]) {
+    elements.classType.value=type;elements.classType.handlers.change();
+    for (let position=0;position<9;position++) {
+      let shorter=0;
+      for (let i=0;i<2000;i++) {
+        context.rng=()=>(i+0.5)/2000;
+        const height=api.generate(position,"0",null).height;
+        if (height<72) shorter++;
+      }
+      assert.ok(shorter<=100,`${type} ${position}: ${shorter}/2000`);
+      if (position===0) assert.equal(shorter,100);
+    }
+  }
+  elements.minHt0.value="70";elements.maxHt0.value="71";
+  context.rng=()=>0.5;
+  assert.ok(api.generate(0,"0",null).height<72);
+  elements.mode.value="real";
+  assert.equal(api.generate(0,"0",{height:69}).height,69);
+});
+
 test("height and weight favor position centers rather than a uniform distribution", () => {
   const {api,elements,context}=harness();
   const refsContext={window:{}};
