@@ -75,6 +75,42 @@ test("fictional Japanese appearances use the requested styles and color across e
   assert.equal(real.fHair,"0000");
 });
 
+test("fictional Japanese and European countries use varied country-weighted skin palettes", () => {
+  const palettes=html.slice(html.indexOf("const APPEARANCE_PALETTES ="),html.indexOf("  /*\n  HOOP LAND HAIRSTYLE"));
+  const appearance=html.slice(html.indexOf("function colorLum("),html.indexOf("function generateAutomaticTendencies("));
+  const api=vm.runInNewContext(`${palettes}
+    let seed=123456;
+    const rng=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+    function pick(items){return items[Math.floor(rng()*items.length)]}
+    function weightedPick(items){let roll=rng()*items.reduce((sum,item)=>sum+item[1],0);
+      for(const [value,weight] of items){roll-=weight;if(roll<0)return value}return items[0][0]}
+    const MEN_FACIAL_HAIR=[0,5,18];
+    function chooseHairColor(){return {group:"black",color:"202020"}}
+    function chooseHairStyle(){return 1}
+    function padStyle(id){return String(id).padStart(4,"0")}
+    function shoeColorsEnabled(){return false}
+    function buildAccessories(){return []}
+    ${appearance}
+    ({generate:generateAppearance, palettes:APPEARANCE_PALETTES})`);
+  const sample=(country,real=false)=>{
+    const counts=[0,0,0,0];
+    for(let i=0;i<10000;i++){
+      const generated=api.generate("0",real,2026,country);
+      const index=api.palettes.findIndex(group=>group.skins.includes(generated.skinC));
+      assert.notEqual(index,-1);
+      counts[index]++;
+    }
+    return counts;
+  };
+  const japan=sample("JP"), europe=sample("FR"), real=sample("JP",true), unspecified=sample("US");
+  assert.ok(japan[0]>8100 && japan[0]<8900);
+  assert.ok(japan[1]>1000 && japan[1]<1800 && japan[2]>0);
+  assert.ok(europe[0]>8600 && europe[0]<9400);
+  assert.ok(europe[1]>0 && europe[2]>0 && europe[3]>0);
+  assert.deepEqual(real,[0,10000,0,0]);
+  assert.ok(unspecified.every(count=>count>2000 && count<3000));
+});
+
 test("appearance generation receives the class year and keeps real-player placeholders neutral", () => {
   const code=html.slice(html.indexOf("function generateAppearance(gender,"),html.indexOf("function generateAutomaticTendencies("));
   const context=vm.createContext({

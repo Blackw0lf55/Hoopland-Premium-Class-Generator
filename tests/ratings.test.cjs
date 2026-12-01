@@ -16,7 +16,10 @@ const api = vm.runInContext(`
   const document = { getElementById: () => dunkInput };
   let bounds = {};
   const pick = items => items[Math.floor(rng() * items.length)];
+  const weightedPick = items => {let value=rng()*items.reduce((sum,item)=>sum+item[1],0);
+    for(const [item,weight] of items){value-=weight;if(value<0)return item}return items[0][0]};
   function attributeBounds(code, type) { return bounds[code + type] || [2, 20]; }
+  ${section("function fictionalCountryRatingAdjustment(", "const APPEARANCE_PALETTES")}
   ${section("function budgetForStars(", "function starText(")}
   ${section("function allocatePoints(", "const TIER_TARGETS = ")}
   ${section("const TIER_RULES = ", "function shuffle(")}
@@ -25,6 +28,7 @@ const api = vm.runInContext(`
   ({ budgetForStars, starsForBudget, overallFillPercent, currentBudgetForStars, minimumPotentialStars, refreshPlayerRatingTotals, qualityForTier, ratingStatsProfile,
      makeAttributeRatings, isReportedWomanDunker, archetypeWeights, ARCHETYPES,
      validSharedRating, applySharedRatings, applyEraRules, draftOverallCap, currentPositionCap,
+     modernDraftQuality, makeModernDraftRatings, fictionalCountryRatingAdjustment,
      setRng(value) { rng = value; },
      setBounds(value) { bounds = value; },
      setDunkEdited(edited) { dunkInput.dataset.userModified = edited ? "true" : ""; } })
@@ -51,6 +55,27 @@ test("potential caps and overall use the requested point scale", () => {
   assert.equal(api.overallFillPercent(82),57);
   assert.equal(api.overallFillPercent(145),100);
   assert.equal(api.minimumPotentialStars(145),5);
+});
+
+test("fictional country rating adjustments average five points below the US with positive exceptions", () => {
+  let total=0,positive=0;
+  for(let i=0;i<1600;i++){
+    api.setRng(()=>(i+0.5)/1600);
+    const adjustment=api.fictionalCountryRatingAdjustment("JP");
+    total+=adjustment;
+    if(adjustment>0)positive++;
+    assert.equal(api.fictionalCountryRatingAdjustment("US"),0);
+  }
+  assert.equal(total/1600,-5);
+  assert.ok(positive>0);
+  api.setRng(()=>0.5);
+  assert.equal(api.fictionalCountryRatingAdjustment("JP",new Map([["JP",3]])),3);
+  assert.throws(()=>api.fictionalCountryRatingAdjustment("JP",new Map([["JP",21]])),/adjustments/);
+  const base=api.makeAttributeRatings(0,"0",null,quality(4.5,3),weights);
+  const lower=api.makeAttributeRatings(0,"0",null,quality(4.5,3),weights,"",null,{},"freshman",115,-5);
+  assert.equal(base.currentBudget-lower.currentBudget,5);
+  assert.ok(codes.every(code=>lower.attributes[code][0]<=lower.attributes[code][1]));
+  api.setRng(Math.random);
 });
 
 test("edited ratings recalculate actual stars and potential tiers independently", () => {
@@ -321,6 +346,156 @@ test("imported ratings take priority over community edits and obey draft limits"
   api.applySharedRatings(low,[],Object.fromEntries(codes.map(code=>[code,[2,2]])));
   assert.equal(low.currentPoints,72);
   assert.ok(codes.every(code=>low.attributes[code][0]<=low.attributes[code][1]));
+});
+
+test("real draft estimates are repeatable and current ratings do not use professional outcomes", () => {
+  for (const gender of ["0","1"]) for (let position=0;position<9;position++) {
+    const source={draftPick:12,bart:{g:30,mpg:30,attrs:Object.fromEntries(codes.map((code,index)=>[code,8+index]))}};
+    const style=api.archetypeWeights(position,source,quality(5),gender,false,false,true);
+    api.setRng(()=>0);
+    const low=api.makeModernDraftRatings(position,{...source,proPotential:{stars:2.5}},style,null,gender);
+    api.setRng(()=>0.99);
+    const high=api.makeModernDraftRatings(position,{...source,proPotential:{stars:5}},style,null,gender);
+    assert.deepEqual(codes.map(code=>low.attributes[code][0]),codes.map(code=>high.attributes[code][0]));
+    assert.ok(high.potentialBudget>low.potentialBudget);
+    for (const result of [low,high]) {
+      assert.ok(result.currentBudget>=60 && result.currentBudget<=115);
+      assert.ok(result.potentialBudget<=144);
+      for (const code of codes) {
+        assert.ok(result.attributes[code][0]<=api.currentPositionCap(position,code,style.arc),code);
+        assert.ok(result.attributes[code][0]<=result.attributes[code][1],code);
+      }
+      if (gender==="1") assert.deepEqual(Array.from(result.attributes.DNK),[2,2]);
+    }
+  }
+  api.setRng(Math.random);
+});
+
+test("real draft method blends uploads or estimates 75/25 with community medians", () => {
+  const source={draftPick:10};
+  const style=api.archetypeWeights(0,source,quality(5),"0",false,false,true);
+  const estimate=api.makeModernDraftRatings(0,source,style,null);
+  const shared=api.makeModernDraftRatings(0,{...source,sharedRatings:[{LAY:[6,14]},{LAY:[8,14]}]},style,null);
+  assert.equal(shared.attributes.LAY[0],Math.round((3*estimate.attributes.LAY[0]+8)/4));
+  const uploaded=api.makeModernDraftRatings(0,{
+    ...source,importedRatings:{LAY:[10,16]},sharedRatings:[{LAY:[6,14]}]
+  },style,null);
+  assert.equal(uploaded.attributes.LAY[0],9);
+  assert.equal(uploaded.attributes.LAY[1],16);
+  const noCommunity=api.makeModernDraftRatings(0,{...source,importedRatings:{LAY:[10,16]}},style,null);
+  assert.deepEqual(Array.from(noCommunity.attributes.LAY),[10,16]);
+});
+
+test("real draft limits reconcile extreme inputs and raise low potential without reducing current", () => {
+  for (const gender of ["0","1"]) {
+    const source={draftPick:1,proPotential:{stars:2.5}};
+    const style=api.archetypeWeights(4,source,quality(5),gender,false,false,true);
+    const baseline=api.makeModernDraftRatings(4,source,style,null,gender);
+    assert.equal(baseline.raisedPotential,true);
+    const high=api.makeModernDraftRatings(4,{...source,importedRatings:
+      Object.fromEntries(codes.map(code=>[code,[20,20]]))},style,null,gender);
+    assert.equal(high.currentBudget,115);
+    assert.ok(high.potentialBudget<=144);
+    assert.equal(high.adjusted,true);
+    const low=api.makeModernDraftRatings(4,{...source,importedRatings:
+      Object.fromEntries(codes.map(code=>[code,[2,2]]))},style,null,gender);
+    assert.equal(low.currentBudget,60);
+    assert.ok(codes.every(code=>low.attributes[code][0]<=low.attributes[code][1]));
+  }
+  api.setBounds({LAYp:[2,8]});
+  assert.throws(()=>api.makeModernDraftRatings(0,{draftPick:1},api.archetypeWeights(0,{},quality(5),"0",false,false,true),null),/limits/);
+  api.setBounds({});
+});
+
+test("women's real draft estimates honor documented dunkers and gender-specific pick tiers", () => {
+  const source={fn:"Brittney",ln:"Griner",school:"Baylor",draftPick:1};
+  const style=api.archetypeWeights(8,source,quality(5),"1",false,false,true);
+  const dunker=api.makeModernDraftRatings(8,source,style,null,"1");
+  assert.equal(dunker.reportedDunk,true);
+  assert.ok(dunker.attributes.DNK[1]<=10);
+  const other=api.makeModernDraftRatings(8,{...source,school:"Stanford"},style,null,"1");
+  assert.deepEqual(Array.from(other.attributes.DNK),[2,2]);
+  assert.equal(api.modernDraftQuality({draftPick:9},"1").potentialStars,4);
+  assert.equal(api.modernDraftQuality({draftPick:9},"0").potentialStars,4.5);
+  const noStats=api.makeModernDraftRatings(8,{},style,null,"1");
+  assert.ok(noStats.currentBudget>=60 && noStats.currentBudget<=115);
+});
+
+test("draft college profiles exclude later seasons and ambiguous same-name records", async () => {
+  const {statProfiles}=await import("../college-stats.js?draft-rating-test");
+  const row=(name,team,scale)=>({
+    n:name,t:team,p:"G",g:30,m:30,z:0,
+    s:[0,0,0,0,0,0,30,40,20,60,10,40,scale,3,10,20,120]
+  });
+  const data={
+    2008:[row("Unique Prospect","One",40),row("Duplicate Name","Two",30),row("Duplicate Name","Three",80)],
+    2009:[row("Future Prospect","Four",200)]
+  };
+  const env={ASSETS:{fetch:async()=>Response.json(data)}};
+  const draft=await statProfiles(2008,["Unique Prospect","Duplicate Name"],env,"men",true);
+  assert.deepEqual(draft.poolSeasons,[2008]);
+  assert.ok(draft.players["Unique Prospect"]);
+  assert.equal(draft.players["Duplicate Name"],undefined);
+  assert.deepEqual(draft.ambiguousNames,["Duplicate Name"]);
+  const legacy=await statProfiles(2008,["Duplicate Name"],env,"men");
+  assert.deepEqual(legacy.poolSeasons,[2008,2009]);
+  assert.ok(legacy.players["Duplicate Name"]);
+});
+
+test("player generation applies the real draft method for men and women", () => {
+  const c=vm.createContext({
+    Math, window:{}, values:{gender:"0",classType:"draft",draftYear:"2025",mode:"real"},
+    positionFromSource:value=>value==="PG"?0:null,
+    rosterCalibration:()=>null,
+    POS_PROFILE:Array.from({length:9},()=>[64,72,130,200,15,10]),
+    generatePlayerDimensions:()=>({height:72,weight:180,giantOutlier:false}),
+    countryFromSource:()=>"US",
+    weightedChoice:items=>items[0][0],
+    surnameKey:name=>name.toLowerCase(),
+    chooseClassSurname:names=>names[0],
+    generatePhysicalRatings:()=>({SPD:14,STR:12,STA:12}),
+    sourceDimension:(source,field)=>source?.[field] ?? null,
+    generateJerseyNumber:()=>1,
+    starterSkills:()=>[],
+    generateRegressionAge:()=>32,
+    calibratedTendencies:()=>({}),
+    appearanceSourceFor:()=>"",
+    generateRealPlayerAppearance:()=>({}),
+    generateAppearance:()=>({})
+  });
+  vm.runInContext(fs.readFileSync(path.join(__dirname,"..","data/country-name-pools.js"),"utf8"),c);
+  const make=vm.runInContext(`
+    ${section("const ATTRS = ", "const POS = ")}
+    ${section("const NAMES = {", "function fictionalCountryRatingAdjustment(")}
+    const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
+    let rng=Math.random;
+    const randomInteger=(min,max)=>min+Math.floor(rng()*(max-min+1));
+    const pick=items=>items[Math.floor(rng()*items.length)];
+    const weightedPick=items=>items[0][0];
+    const document={getElementById:id=>id==="DNKcmax" ? {dataset:{}} : {value:values[id]}};
+    function attributeBounds(){return [2,20]}
+    ${section("function budgetForStars(", "function starText(")}
+    ${section("function allocatePoints(", "const TIER_TARGETS = ")}
+    ${section("const TIER_RULES = ", "function shuffle(")}
+    ${section("function randomHalfStar(", "function generateRegressionAge(")}
+    ${section("function validSharedRating(", "function classResultMessage(")}
+    makePlayer
+  `,c);
+  const source=stars=>({
+    fn:"Test",ln:"Prospect",position:"PG",draftPick:5,
+    proPotential:{stars,metric:"PIE",seasons:[2020]},appearanceWarnings:[],
+    importedRatings:{LAY:[10,16]},sharedRatings:[{LAY:[6,14]}]
+  });
+  for(const [gender,year] of [["0","2025"],["1","2010"]]){
+    c.values.gender=gender;c.values.draftYear=year;
+    const low=make(1,"bad",source(2.5));
+    const high=make(2,"hof",source(5));
+    assert.deepEqual(codes.map(code=>low.attributes[code][0]),codes.map(code=>high.attributes[code][0]));
+    assert.equal(low.attributes.LAY[0],9);
+    assert.match(low.ratingSource,/Community ratings blended/);
+    assert.ok(high.potentialPoints>low.potentialPoints);
+    if(gender==="1")assert.deepEqual(Array.from(low.attributes.DNK),[2,2]);
+  }
 });
 
 test("playmaking bigs can develop more handles than the position cap", () => {

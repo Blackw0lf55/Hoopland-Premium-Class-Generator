@@ -24,6 +24,10 @@ hair pools and hair color `201B00`, regardless of year. Country is not a
 measure of ethnicity; this is a country-specific generation setting, not a
 restriction on the appearance editor or real players. Existing grayscale
 export rules still apply to historical classes through 1965.
+Fictional players use broad country/region skin-palette weights, with
+variation; East Asian, South Asian, Middle Eastern/North African and Latin
+American profiles also favor dark hair. These are generator defaults, not
+demographic measurements. The appearance editor can change them.
 
 Attribute actual and potential caps adjust in 0.5 increments. The left and right
 halves of each bar segment show the corresponding half-point limits.
@@ -86,8 +90,12 @@ roster files are not included. To rebuild with replacement files, run
 `node scripts/build-roster-reference.cjs NBA.json WNBA.json NCAAW.json`.
 
 The country selector includes every named country in the location catalog.
-Countries without dedicated name lists use a regional or US fallback, so names
-are not necessarily representative of that country. Belgium remains available
+Japan has a dedicated Japanese first- and last-name pool. Existing country
+pools have expanded first- and last-name lists. Additional locale pools are
+derived from [Faker](https://github.com/faker-js/faker/tree/8d7e0f2e95e5b03f6de9e8fa6d7e87560ff68703/src/locales)
+(see `data/FAKER-NAMES-LICENSE.txt`). Countries without dedicated lists use
+a regional or US fallback, which does not guarantee country-specific names.
+Belgium remains available
 from the original selector, but has no catalog location and uses a fallback.
 For fictional men's and women's players, country weights use the same
 [2026–27 NBA opening-night snapshot](https://pr.nba.com/international-players-2026-27-nba-rosters/)
@@ -103,6 +111,21 @@ and must total exactly 100% before generating. The selector has its own
 screen after Spec Limits; both screens are skipped for
 real classes: real players retain their sourced country, and any fictional fill
 players use all available country weights.
+
+The country screen also allows a separate mean current-rating adjustment for
+each fictional player's country. The default is zero for the US and -5 export
+points for other countries; individual offsets vary around that mean, including
+occasional positive exceptions. Position, overall and potential limits can
+reduce the effective adjustment. These are editable game-balance settings, not
+measured differences in ability; real players are unaffected.
+
+Fictional height centers shift by half the difference between country and US
+adult means, limited to two inches; weight centers adjust proportionally to
+height squared. The existing position-specific limits still apply. The inputs
+are [NCD-RisC's 1996 birth-cohort estimates](https://github.com/owid/owid-datasets/tree/master/datasets/Human%20Height%20-%20NCD%20RisC%20%282017%29)
+via Our World in Data, not basketball-player measurements. Cayman Islands uses
+the Bahamas as a regional approximation because it was absent in that dataset.
+Sourced real-player dimensions are unchanged.
 
 From the title screen, **Import Data** reads player data from a Hoop Land JSON
 or TXT roster or class file (up to 256 MiB and 100,000 listed players). Enter a
@@ -153,10 +176,12 @@ download, separate appearance and attribute questions offer Yes (share eligible
 edits), No (return to editing), and Skip (continue without sharing that
 category). Approved attribute and archetype edits for real players are shared
 separately from appearances and reused across years and class types by name
-and gender, combining up to five recent edits. When both an uploaded attribute
-and community ratings are available, the upload has 60% weight and the median
-community value 40%; values are rounded to the nearest half point. Current
-rating limits and era restrictions still apply. Historical class eligibility
+and gender, combining up to five recent edits. For real men's drafts from 2008
+and real women's drafts, the 12 core attributes use the repeatable 75% method /
+25% community blend described below. Other classes and physical ratings retain
+the previous behavior: when both an upload and community ratings are available,
+the upload has 60% weight and the median community value 40%. Values are rounded
+to the nearest half point. Current rating limits and era restrictions still apply. Historical class eligibility
 continues to require independently sourced draft or freshman records.
 
 The class preview lists position, name, jersey number, archetype and stars:
@@ -378,6 +403,34 @@ toward average for small samples (up to 600 minutes), excludes dribbling and
 dunking from the composite, and excludes shot-zone attributes when those data
 are absent. Players without usable stats fall back to the fictional tier
 estimate, as indicated in the preview.
+
+Real men's drafts from 2008 and all real women's drafts use a repeatable
+core-attribute method. The starting-point estimate uses draft or projected pick,
+position-group roster calibration and available college statistics; the
+position-appropriate archetype and allocation use deterministic tie-breaking.
+If position is missing, small forward is used with a warning. Without a pick,
+the draft-position bonus is zero. Without college stats, the estimate falls back
+to pick and positional calibration. The stats percentiles use seasons in the
+same era through the draft year, never later seasons. Bundled men's college
+statistics begin in 2008 and women's in 2014; ambiguous same-name college
+records are skipped and reported.
+
+For each core attribute, a matching uploaded value is the method value when
+available; otherwise the generated estimate is used. If community edits exist,
+the final value is 75% method and 25% the upper-middle median of up to five
+recent valid edits, rounded to the nearest export point. This applies to both
+current and potential values. Limits and overall budgets can adjust the result,
+and incompatible inputs are reported. Uploads and community edits are
+unmoderated and are not verified as draft-time observations; community edits
+are matched by name and gender across years and can include hindsight.
+Professional career results do not affect the generated starting estimate,
+but inform potential when available. If the potential budget cannot accommodate
+the starting ratings and required minimums, it is raised and reported rather
+than lowering the starting ratings; non-GOAT potential still cannot exceed 144
+added points. Custom limits that make this impossible produce an error.
+These formulas are initial estimates, not validated player projections;
+physical ratings, appearances, age and other generated details are not part of
+the repeatability guarantee.
 
 Each generated player receives an archetype, also exported in `arc`: Floor
 General, Scoring Guard, Sharpshooter, Slasher, 3-and-D Wing, Shot-Creating

@@ -8,9 +8,9 @@ const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 const pools = html.slice(html.indexOf("const NAMES = {"), html.indexOf("const APPEARANCE_PALETTES"));
 const chooser = html.slice(html.indexOf("function surnameKey("), html.indexOf("function makePlayer("));
 const context = vm.createContext({});
-const { names, key, choose } = vm.runInContext(
+const { names, poolForCountry, key, choose } = vm.runInContext(
   `${pools}\nfunction pick(items) { return items[Math.floor(Math.random() * items.length)]; }\n${chooser}
-   ({ names: NAMES, key: surnameKey, choose: chooseClassSurname })`,
+   ({ names: NAMES, poolForCountry: namePoolForCountry, key: surnameKey, choose: chooseClassSurname })`,
   context
 );
 
@@ -20,6 +20,45 @@ function draw(pool, counts) {
   counts.set(normalized, (counts.get(normalized) || 0) + 1);
   return name;
 }
+
+test("country name pools provide varied, non-duplicate first and last names", () => {
+  for (const [country,pool] of Object.entries(names)) {
+    for (const field of ["female","male","last"]) {
+      const normalized=pool[field].map(key);
+      assert.equal(new Set(normalized).size,normalized.length,`${country} ${field}`);
+      assert.ok(normalized.length >= (field==="last" ? 90 : 30),`${country} ${field}`);
+    }
+  }
+});
+
+test("Japanese and European fictional players use their country or regional name pool", () => {
+  assert.equal(poolForCountry("JP"),names.JP);
+  assert.ok(names.JP.male.includes("Haruto"));
+  assert.ok(names.JP.female.includes("Sakura"));
+  assert.ok(names.JP.last.includes("Tanaka"));
+  for (const country of ["AT","BA","BE","BG","CH","DE","ES","FI","FR","HR","HU","IE",
+    "LT","ME","NL","RO","RS","RU","SI","TR","UK"]) {
+    assert.notEqual(poolForCountry(country),names.US,country);
+  }
+});
+
+test("additional country pools are loaded by country and preserve gendered surnames", () => {
+  const c=vm.createContext({window:{}});
+  vm.runInContext(fs.readFileSync(path.join(__dirname,"..","data/country-name-pools.js"),"utf8"),c);
+  const lookup=vm.runInContext(pools+"\nnamePoolForCountry",c);
+  for (const country of ["AT","CH","NL","HR","FI","HU","RO","RU","SI","TR","IN","NG","ZA","SN","UZ"]) {
+    const data=c.window.HOOPLAND_COUNTRY_NAMES[country];
+    for (const gender of ["0","1"]) {
+      const pool=lookup(country,gender);
+      assert.equal(pool.male,data.male);
+      assert.equal(pool.female,data.female);
+      assert.equal(pool.last,data.last || (gender==="1"?data.femaleLast:data.maleLast));
+      assert.ok(pool.male.length>=30 && pool.female.length>=30 && pool.last.length>=50,country);
+    }
+  }
+  assert.notDeepEqual(Array.from(lookup("RU","0").last),Array.from(lookup("RU","1").last));
+  assert.throws(()=>vm.runInNewContext(pools+"\nnamePoolForCountry('AT')",{window:{}}),/could not be loaded/);
+});
 
 test("each country can supply 70 distinct surnames", () => {
   for (const [country, pool] of Object.entries(names)) {
