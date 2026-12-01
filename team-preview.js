@@ -182,13 +182,41 @@
     const current = ++generation;
     let team;
     try {
-      ({team} = await getLibrary({collection:selectedCollection, team:name}));
+      const params = {collection:selectedCollection,team:name};
+      const logoParams = {...params,gender:selection.gender,level:selection.level};
+      const [teamData,logoResponse] = await Promise.all([
+        getLibrary(params),
+        fetch("/api/team-logo?" + new URLSearchParams(logoParams),{cache:"no-store"})
+      ]);
+      const logoData = await logoResponse.json();
+      if (!logoResponse.ok || !logoData.ok) throw new Error(logoData.error || `HTTP ${logoResponse.status}`);
+      if (!logoData.logos || typeof logoData.logos !== "object" || Array.isArray(logoData.logos))
+        throw new Error("Invalid logo library response.");
+      team = teamData.team;
+      if (team) team = {...team,_hlLogoStyles:{...team._hlLogoStyles,...logoData.logos}};
     } catch (error) {
       if (current !== generation) return;
       throw error;
     }
     if (current !== generation) return;
     if (!team || !Array.isArray(team.roster)) throw new Error("This team is no longer available.");
+    if (!hostedImage(team._hlLogoStyles?.[selection.logoStyle]?.logoURL)) {
+      window.hlChooseTeamLogo({
+        team, selectedCollection, selection,
+        isCurrent:()=>current===generation,
+        onReady:(savedTeam,style,notice)=>{
+          if (current !== generation) return;
+          selection.logoStyle=style;
+          logoStyle.value=style;
+          displayTeam(savedTeam,selectedCollection,selection,current,notice);
+        }
+      });
+      return;
+    }
+    displayTeam(team,selectedCollection,selection,current,"");
+  }
+
+  function displayTeam(team,selectedCollection,selection,current,notice) {
     const teamName = `${team.city} ${team.name}`.trim();
     const years = selectedCollection.match(/(\d{4}(?:-\d{4})?)$/);
     const resultTitle = $("hlTeamResultTitle");
@@ -198,7 +226,8 @@
     const selectedTeam = {...team,logoURL:logo};
     const button = $("hlTeamLogoButton");
     const logoStatus = $("hlTeamLogoStatus");
-    logoStatus.textContent = logo ? "" : `No ${selection.logoStyle} logo is available for this team.`;
+    logoStatus.textContent = notice || (logo ? "" : `No ${selection.logoStyle} logo is available for this team.`);
+    $("hlTeamLogoCredit").textContent = logo ? (team._hlLogoStyles?.[selection.logoStyle]?.attribution || "") : "";
     button.replaceChildren();
     if (logo) {
       const img = document.createElement("img");

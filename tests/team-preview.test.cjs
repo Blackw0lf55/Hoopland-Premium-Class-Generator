@@ -5,7 +5,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 const script = fs.readFileSync(path.join(__dirname, "..", "team-preview.js"), "utf8");
 
-function setup(fetch) {
+function setup(fetch, savedLogos = {}) {
   class Element {
     constructor(tag = "") { this.tag = tag; this.children = []; this.events = {}; this.style = {}; this.value = ""; this.attributes = {}; }
     addEventListener(type, handler) { this.events[type] = handler; }
@@ -17,16 +17,18 @@ function setup(fetch) {
   const ids = ["hlTeamLeague", "hlTeamCustomLeague", "hlTeamCustomLeagueSlot", "hlTeamSeason", "hlTeamYearHint",
     "hlTeamMale", "hlTeamFemale", "hlTeamPro", "hlTeamCollege", "hlTeamQuery", "hlTeamSearch", "hlTeamStatus",
     "hlTeamBack", "hlTeamResultTitle", "hlTeamLogoButton", "hlTeamResultBack", "hlGenerateRoster",
-    "hlTeamLogoStyle", "hlTeamLogoStatus", "hlTeamCatalogStatus"];
+    "hlTeamLogoStyle", "hlTeamLogoStatus", "hlTeamLogoCredit", "hlTeamCatalogStatus"];
   const elements = Object.fromEntries(ids.map(id => [id, new Element()]));
-  const win = {pages:[], reviews:[], loading:0,
+  const win = {pages:[], reviews:[], choices:[], loading:0,
     hlWithLoading(button, work) { this.loading++; return work(); },
     hlShowPage(page, back) { this.pages.push([page, back]); },
+    hlChooseTeamLogo(choice) { this.choices.push(choice); },
     hlOpenTeamReview(...args) { this.reviews.push(args); }};
   elements.win = win;
   vm.runInNewContext(script, {
     window:win, document:{getElementById:id=>elements[id],createElement:tag=>new Element(tag)},
-    fetch, URL, URLSearchParams, location:{origin:"https://example.test"}
+    fetch:(url,options)=>url.startsWith("/api/team-logo?") ? Promise.resolve(response({logos:savedLogos})) : fetch(url,options),
+    URL, URLSearchParams, location:{origin:"https://example.test"}
   });
   return elements;
 }
@@ -118,6 +120,7 @@ test("selected logo style is used; other and unlabeled logos are not substituted
     const params = new URL(request,"https://example.test").searchParams;
     return response(params.has("team") ? {team} : {teams:params.get("collection").includes("-") ? [] : [{city:"Test",name:"Team"}]});
   });
+
   await selectLeague(elements,"NBA",2020);
   elements.hlTeamQuery.value = "0";
   elements.hlTeamLogoStyle.value = "realistic";
@@ -127,9 +130,26 @@ test("selected logo style is used; other and unlabeled logos are not substituted
   assert.equal(elements.win.reviews[0][0].logoURL,logo("b"));
   delete team._hlLogoStyles.realistic;
   await elements.hlTeamSearch.click();
-  assert.match(elements.hlTeamLogoStatus.textContent,/No realistic logo/);
+  assert.equal(elements.win.choices.length,1);
+  assert.equal(elements.win.choices[0].selection.logoStyle,"realistic");
+  elements.win.choices[0].onReady(team,"realistic","No logo was saved.");
+  assert.match(elements.hlTeamLogoStatus.textContent,/No logo was saved/);
   elements.hlTeamLogoButton.click();
   assert.equal(elements.win.reviews[1][0].logoURL,"");
+});
+
+test("approved season logo takes precedence over an older imported logo", async () => {
+  const team={city:"Test",name:"Team",roster:[],_hlLogoStyles:{pixel:{logoURL:logo("a")}}};
+  const elements=setup(async request=>{
+    const params=new URL(request,"https://example.test").searchParams;
+    return response(params.has("team")?{team}:{teams:params.get("collection").includes("-")?[]:[{city:"Test",name:"Team"}]});
+  },{pixel:{logoURL:logo("b"),attribution:"Creator"}});
+  await selectLeague(elements,"NBA",2020);
+  elements.hlTeamQuery.value="0";
+  await elements.hlTeamSearch.click();
+  assert.equal(elements.hlTeamLogoButton.children[0].src,logo("b"));
+  assert.equal(elements.hlTeamLogoCredit.textContent,"Creator");
+  assert.equal(elements.win.choices.length,0);
 });
 
 test("custom leagues reload after their name changes and require a team and logo style", async () => {
