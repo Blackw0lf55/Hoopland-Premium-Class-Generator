@@ -28,10 +28,33 @@ function harness() {
     clamp:(v,min,max)=>Math.min(max,Math.max(min,v)),
     rng:()=>0,randomInteger:(min,max)=>max
   });
-  const api=vm.runInContext(`${code}\n({initialize:initializePositionPhysicalLimits,limits:positionPhysicalLimits,generate:generatePlayerDimensions})`,context);
+  const api=vm.runInContext(`${code}\n({initialize:initializePositionPhysicalLimits,limits:positionPhysicalLimits,generate:generatePlayerDimensions,heights:COUNTRY_HEIGHT_DIFFERENCES})`,context);
   api.initialize();
   return {api,elements,context};
 }
+
+test("fictional country heights and weights use conservative shifts within position limits", () => {
+  const {api,elements,context}=harness();
+  const countriesCode=html.slice(html.indexOf("const NBA_COUNTRY_COUNTS = {"),html.indexOf("const NAMES = {"));
+  const countries=vm.runInNewContext(countriesCode+"\nCOUNTRIES");
+  assert.ok(countries.every(([code])=>Array.isArray(api.heights[code]) && api.heights[code].length===2));
+  for (const gender of ["0","1"]) {
+    elements.gender.value=gender;elements.gender.handlers.change();
+    let usH=0,jpH=0,usW=0,jpW=0;
+    for(let i=0;i<1000;i++){
+      context.rng=()=>(i+0.5)/1000;
+      const us=api.generate(3,gender,null,"US"), jp=api.generate(3,gender,null,"JP");
+      const [minH,maxH,minW,maxW]=api.limits(3);
+      assert.ok(jp.height>=minH && jp.height<=maxH && jp.weight>=minW && jp.weight<=maxW);
+      usH+=us.height;jpH+=jp.height;usW+=us.weight;jpW+=jp.weight;
+    }
+    assert.ok(usH-jpH>500,gender);
+    assert.ok(usW-jpW>1000,gender);
+  }
+  elements.mode.value="real";
+  assert.deepEqual({...api.generate(0,"0",{height:80,weight:240},"JP")},{height:80,weight:240,giantOutlier:false});
+  assert.throws(()=>api.generate(0,"0",null,"XX"),/Missing fictional height reference/);
+});
 
 test("freshman defaults use men's draft and women's college reference ranges", () => {
   const {api,elements,context}=harness();

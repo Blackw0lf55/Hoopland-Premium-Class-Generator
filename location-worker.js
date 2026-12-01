@@ -781,10 +781,13 @@ window.__HOOPLAND_PREPARE_REAL_PLAYERS=async function(players,gender){
   const statsPromise=(async()=>{try{
     if(type==="draft"&&year>=2008){
       const names=players.map(p=>[p.fn,p.ln].filter(Boolean).join(" "));
-      const res=await fetch("/api/stats?gender="+(gender==="1"?"women":"men")+"&year="+year+"&names="+encodeURIComponent(names.join("|")));
+      const res=await fetch("/api/stats?gender="+(gender==="1"?"women":"men")+"&year="+year+"&asOfDraft=1&names="+encodeURIComponent(names.join("|")));
       const d=res.ok?await res.json():null;
       if(d&&d.ok){
-        players.forEach((p,i)=>{if(d.players[names[i]])p.bart=d.players[names[i]];});
+        players.forEach((p,i)=>{
+          if(d.players[names[i]])p.bart=d.players[names[i]];
+          if(d.ambiguousNames?.includes(names[i]))p.statsMatchWarning="College stats were skipped because the name matched multiple records.";
+        });
       }else console.warn("College stats unavailable",d&&d.error);
     }
   }catch(e){console.warn("College stats lookup failed",e);}
@@ -888,6 +891,7 @@ window.__HOOPLAND_PREPARE_REAL_PLAYERS=async function(players,gender){
       }
       if(p.sharedAppearanceError)p.appearanceWarnings.push(p.sharedAppearanceError);
       if(p.importedRosterError)p.appearanceWarnings.push(p.importedRosterError);
+      if(p.statsMatchWarning)p.appearanceWarnings.push(p.statsMatchWarning);
       playersDone++;report();
     }
   };

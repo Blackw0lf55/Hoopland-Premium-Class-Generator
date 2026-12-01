@@ -21,6 +21,10 @@ test("class feedback keeps important limitations without routine generation deta
     "Saved edits could not be loaded.");
   assert.equal(playerEditNotice(["Some shared attribute edits were incompatible with this player or era and were not applied.",
     "The imported appearance baseline is invalid and was not applied."]), "Some saved edits could not be applied.");
+  assert.equal(playerEditNotice(["Some imported or shared attribute edits were incompatible with this player and were adjusted or not applied."]),
+    "Some saved edits could not be applied.");
+  assert.match(playerEditNotice(["Potential was raised to accommodate starting attributes and configured minimums."]),/Potential was raised/);
+  assert.match(playerEditNotice(["Country-specific names are unavailable; using an approximate regional or US name pool."]),/Country-specific names/);
   assert.match(classResultMessage(0,false,"",2),/2 real players have estimated height or weight/);
   const player={ht:86,wt:200,estimatedDimensions:{ht:true,wt:true}};
   assert.equal(updatePlayerDimension(player,"ht","81"),true);
@@ -189,12 +193,21 @@ test("country buttons update chances on deselection and retain one selected coun
     setAttribute(name,value){this.attributes[name]=value;},
     addEventListener(type,fn){this[type]=fn;}
   })};
-  const api = vm.runInNewContext(`${countriesCode}\n${selectorCode}\n({countries:COUNTRIES,chances:countryChances,valid:validCountryPercentages})`,
+  const api = vm.runInNewContext(`${countriesCode}\n${selectorCode}\n({countries:COUNTRIES,chances:countryChances,valid:validCountryPercentages,validAdjustments:validCountryAdjustments})`,
     {window,document,setStatus(){},$:id=>({hlCountries:box,hlCountryOptions:options,hlAttrContinue:attrContinue,mode})[id]});
   const container = code => box.children[api.countries.findIndex(([c])=>c===code)];
   const button = code => container(code).children[1];
   const input = code => container(code).children[0];
+  const rating = code => container(code).children[3];
   assert.equal(api.valid(),true);
+  assert.equal(api.validAdjustments(),true);
+  assert.equal(rating("US").value,"0");
+  assert.equal(rating("IN").value,"-5");
+  rating("IN").value="3";rating("IN").input();
+  assert.equal(window.COUNTRY_RATING_ADJUSTMENTS.get("IN"),3);
+  rating("IN").value="21";rating("IN").input();
+  assert.equal(api.validAdjustments(),false);
+  rating("IN").value="-5";rating("IN").input();
   button("US").click();
   assert.equal(input("US").value,"0.00");
   assert.equal(button("US").attributes["aria-pressed"],"false");
@@ -278,6 +291,7 @@ test("spec validation, submission errors and review back follow the selected mod
     setStatus(text,cls){elements.status.textContent=text;elements.status.className=cls;},
     async generateClass(progress){generationCount++;progress(0.5);elements.status.textContent=failed?"Generation failed":"Ready";elements.status.className=failed?"error":"ok";},
     validCountryPercentages:()=>validCountries,
+    validCountryAdjustments:()=>true,
     generated:[{}],drawList(){},setInterval:()=>1,clearInterval(){},setTimeout,Math
   });
   elements.hlAttrContinue.click();
@@ -325,7 +339,7 @@ test("spec validation, submission errors and review back follow the selected mod
 test("fictional fill players in real classes ignore hidden country selections", () => {
   const countriesCode = html.slice(html.indexOf("const NBA_COUNTRY_COUNTS = {"), html.indexOf("const NAMES = {"));
   const start = html.indexOf("  const country =\n  sourcePlayer");
-  const countryCode = html.slice(start, html.indexOf("\nconst regionalNamePools =", start));
+  const countryCode = html.slice(start, html.indexOf("\n  const {height, weight, giantOutlier}", start));
   const mode = {value:"fictional"};
   const context = vm.createContext({
     window:{ENABLED_COUNTRIES:new Set(["CA"])},

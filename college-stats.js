@@ -255,8 +255,9 @@ function currentSeason() {
   return now.getFullYear() + (now.getMonth() >= 10 ? 1 : 0);
 }
 
-async function loadEra(era, env, gender) {
-  return cached(`era/${gender}/${era.id}`, 60 * 60 * 24 * 30, async () => {
+async function loadEra(era, env, gender, asOf = null) {
+  const cacheKey = asOf === null ? `era/${gender}/${era.id}` : `era-as-of/${gender}/${era.id}/${asOf}`;
+  return cached(cacheKey, 60 * 60 * 24 * 30, async () => {
     const data = await loadDataset(gender, env);
 
     if (!data) {
@@ -265,7 +266,8 @@ async function loadEra(era, env, gender) {
 
     const years = Object.keys(data)
       .map(Number)
-      .filter(year => year >= era.from && year <= era.to && year < currentSeason());
+      .filter(year => year >= era.from && year <= era.to &&
+        (asOf === null ? year < currentSeason() : year <= asOf && year <= currentSeason()));
 
     let pool = years.flatMap(year => data[year]);
 
@@ -310,24 +312,26 @@ function toTendency(p) {
   return Math.round(-5 + 10 * p);
 }
 
-export async function statProfiles(year, names, env, gender = "men") {
+export async function statProfiles(year, names, env, gender = "men", asOfDraft = false) {
   const era = eraFor(year);
 
   if (!era) {
     return { ok: false, error: "Season outside stats coverage.", players: {} };
   }
 
-  const [rows, eraTables] = await Promise.all([loadSeason(year, env, gender), loadEra(era, env, gender)]);
+  const [rows, eraTables] = await Promise.all([loadSeason(year, env, gender), loadEra(era, env, gender, asOfDraft ? year : null)]);
 
   if (!rows || !eraTables) {
     return { ok: false, error: "College stats unavailable.", players: {} };
   }
 
   const byName = new Map();
+  const ambiguous = new Set();
 
   for (const row of rows) {
     const key = normalizeName(row.n);
     const existing = byName.get(key);
+    if (existing) ambiguous.add(key);
 
     if (!existing || row.g * row.m > existing.g * existing.m) {
       byName.set(key, row);
@@ -335,9 +339,15 @@ export async function statProfiles(year, names, env, gender = "men") {
   }
 
   const players = {};
+  const ambiguousNames = [];
 
   for (const name of names) {
-    const row = byName.get(normalizeName(name));
+    const key = normalizeName(name);
+    if (asOfDraft && ambiguous.has(key)) {
+      ambiguousNames.push(name);
+      continue;
+    }
+    const row = byName.get(key);
 
     if (!row) {
       continue;
@@ -373,6 +383,7 @@ export async function statProfiles(year, names, env, gender = "men") {
     era: era.id,
     poolSize: eraTables.size,
     poolSeasons: eraTables.seasons,
+    ambiguousNames,
     players
   };
 }
@@ -382,6 +393,7 @@ export async function handleStats(request, env) {
   const url = new URL(request.url);
   const year = Number(url.searchParams.get("year"));
   const names = (url.searchParams.get("names") || "").split("|").filter(Boolean).slice(0, 200);
+  const asOfDraft = url.searchParams.get("asOfDraft") === "1";
 
   if (!Number.isInteger(year) || year < FIRST_SEASON || year > 2100 || !names.length) {
     return Response.json({ ok: false, error: "Invalid request.", players: {} }, { status: 400 });
@@ -396,11 +408,11 @@ export async function handleStats(request, env) {
         seasons: data ? Object.fromEntries(Object.entries(data).map(([y, r]) => [y, r.length])) : null,
         sampleRow: rows[0] || null,
         match: rows.find(row => names.some(name => normalizeName(name) === normalizeName(row.n))) || null,
-        profiles: await statProfiles(year, names, env, gender)
+        profiles: await statProfiles(year, names, env, gender, asOfDraft)
       });
     }
 
-    return Response.json(await statProfiles(year, names, env, gender));
+    return Response.json(await statProfiles(year, names, env, gender, asOfDraft));
   } catch (error) {
     return Response.json({ ok: false, error: String(error && error.message), players: {} });
   }
