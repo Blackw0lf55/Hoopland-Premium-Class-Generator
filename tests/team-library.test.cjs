@@ -199,6 +199,33 @@ test("approved logos are first-writer wins, scoped by team, style, year, gender 
   } finally {global.crypto=originalCrypto;}
 });
 
+test("logos can be registered before a roster and remain isolated by season and identity",async()=>{
+  const {default:worker,TeamLibrary}=await import("../location-worker.js");
+  const originalCrypto=global.crypto;
+  global.crypto=webcrypto;
+  try {
+    const env={TEAM_LIBRARY:namespace(TeamLibrary),TEAM_IMAGES:bucket(),TEAM_IMAGE_LIMIT_BYTES:"10000000"};
+    const base="https://example.test";
+    const upload=async bytes=>worker.fetch(new Request(base+"/api/team-image",{
+      method:"POST",headers:{origin:base,"content-type":"image/png"},body:bytes}),env);
+    const logo=await (await upload(png(256,256))).json();
+    const url=(collection="NBA 1995-96",gender="male",level="pro")=>base+"/api/team-logo?"+
+      new URLSearchParams({collection,team:"Chicago Bulls",gender,level});
+    const put=(data,origin=base)=>worker.fetch(new Request(url(),{
+      method:"PUT",headers:{origin,"content-type":"application/json"},body:JSON.stringify(data)}),env);
+    const data={logoURL:logo.url,style:"pixel",attribution:"Logo artist"};
+    assert.equal((await put({...data,attribution:""})).status,400);
+    assert.equal((await put(data,"https://other.example")).status,403);
+    const saved=await (await put(data)).json();
+    assert.equal(saved.created,true);
+    const get=async address=>(await (await worker.fetch(new Request(address),env)).json());
+    assert.equal((await get(url("NBA 1995"))).logos.pixel.logoURL,logo.url);
+    assert.deepEqual((await get(url("NBA 1996"))).logos,{});
+    assert.deepEqual((await get(url("NBA 1995","female"))).logos,{});
+    assert.deepEqual((await get(url("NBA 1995","male","college"))).logos,{});
+  } finally {global.crypto=originalCrypto;}
+});
+
 test("import interface sends complete team data and reports image failures",async()=>{
   const html=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
   const start=html.indexOf("async function importTeamLibrary(");

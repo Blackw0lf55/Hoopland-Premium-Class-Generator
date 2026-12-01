@@ -76,7 +76,7 @@ test("import screen accepts file gender values that differ from the selected gen
   const file={name:"teams.json",size:100,text:async()=>JSON.stringify(data)};
   const elements={
     hlImportSubmit:{addEventListener(type,handler){this.handler=handler;}},
-    hlImportBack:{},hlImportStatus:{},hlImportName:{value:"WNBA 2020"},
+    hlImportBack:{},hlImportType:{},hlImportStatus:{},hlImportName:{value:"WNBA 2020"},
     hlImportFile:{files:[file]},hlImportGender:{value:"women"},hlImportLevel:{value:"pro"},hlImportLogoStyle:{value:""}
   };
   const calls=[];
@@ -100,4 +100,5 @@ test("import screen accepts file gender values that differ from the selected gen
   assert.match(elements.hlImportStatus.textContent,/Imported 1 teams and 2 player data records/);
   assert.equal(elements.hlImportSubmit.disabled,false);
   assert.equal(elements.hlImportBack.disabled,false);
+  assert.equal(elements.hlImportType.disabled,false);
 });

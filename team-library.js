@@ -203,10 +203,6 @@ export async function handleTeamLogo(request,env) {
   const target="https://team.internal/?"+new URLSearchParams({logo:team});
   if (request.method==="GET") return object.fetch(target,{method:"GET"});
   if (request.headers.get("origin")!==url.origin) return fail("Invalid request origin.",403);
-  const teams=env.TEAM_LIBRARY.get(env.TEAM_LIBRARY.idFromName(JSON.stringify([library.league,library.season])));
-  const teamResponse=await teams.fetch("https://team.internal/?"+new URLSearchParams({team}),{method:"GET"});
-  const teamData=await teamResponse.json();
-  if (!teamResponse.ok || !teamData.team) return fail("Team is not in this collection.",404);
   let data;
   try { data=await jsonBody(request,4096); } catch { return fail("Invalid logo request."); }
   if (!isObject(data) || !["pixel","realistic"].includes(data.style) ||

@@ -122,6 +122,16 @@ Choose Pixel or Realistic when importing team logos; both styles can be stored
 for the same team. Previously imported, unlabelled logos can be reviewed and
 used as a source to create a styled logo.
 Imports and team-library API data are shared and unmoderated, not private.
+Alternatively, choose **Team logo** under Import Data to upload an individual
+256×256 PNG, JPEG, GIF or WebP (up to 5 MiB). Enter the league, season,
+full team name, gender, level, logo style and source/creator, review the
+preview, and confirm permission to reproduce, modify and share it. Saving
+converts it to PNG and hosts it. A team roster need not already exist, but
+the league and full team name must match a later roster import for the logo
+to appear in team generation. Pixel and realistic logos are saved separately;
+the first approved logo for each identity and style is retained. The starting
+year identifies the season, so `1995` and `1995-96` share logos. Standalone
+logos do not create roster records or make a team appear in the dropdown.
 **Generate Roster** offers gender and pro/college choices and a matching league
 list, plus a custom league name for other leagues. The league name must match
 the name used during import. The year list follows known league histories;

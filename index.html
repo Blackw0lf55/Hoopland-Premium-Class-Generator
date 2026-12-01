@@ -2557,13 +2557,28 @@ html{background-color:#06143a!important;}
     <div class="hl-nav"><button type="button" class="secondary" id="hlLogoChoiceBack">◀ BACK</button></div>
   </div>
   <div class="hl-page" data-page="-2">
-    <p class="hl-hint">Imports are shared and unmoderated. Upload only files and images you have permission to share. Teams are organized by league and season; supported Dropbox images are hosted by the generator.</p>
-    <div class="hl-name"><label for="hlImportName">What are you uploading?</label><input id="hlImportName" type="text" maxlength="100" placeholder="Ex. NBA 2006-2007" required></div>
+    <p class="hl-hint">Imports are shared and unmoderated. Upload only files and images you have permission to share.</p>
+    <div class="hl-name"><label for="hlImportType">What are you uploading?</label><select id="hlImportType"><option value="roster">Roster or class file</option><option value="logo">Team logo</option></select></div>
+    <div id="hlRosterImport">
+    <div class="hl-name"><label for="hlImportName">League and season</label><input id="hlImportName" type="text" maxlength="100" placeholder="Ex. NBA 2006-2007" required></div>
     <div class="hl-name"><label for="hlImportFile">Hoop Land file (.json or .txt)</label><input id="hlImportFile" type="file" accept=".json,.txt,application/json,text/plain"></div>
     <div class="hl-name"><label for="hlImportGender">Gender</label><select id="hlImportGender"><option value="men">Men's</option><option value="women">Women's</option></select></div>
     <div class="hl-name"><label for="hlImportLevel">Roster level</label><select id="hlImportLevel"><option value="pro">Pro</option><option value="college">College</option></select></div>
     <div class="hl-name"><label for="hlImportLogoStyle">Logo style</label><select id="hlImportLogoStyle"><option value="">Select a logo style</option><option value="pixel">Pixel</option><option value="realistic">Realistic</option></select><p class="hl-hint">Choose the style of the team logos in this file. Required when importing team logos.</p></div>
-    <div id="hlImportNav" class="hl-nav"><p id="hlImportStatus" role="status" aria-live="polite"></p><button type="button" class="secondary" id="hlImportBack">◀ BACK</button><button type="button" class="primary" id="hlImportSubmit">IMPORT DATA</button></div>
+    </div>
+    <div id="hlArtworkImport" hidden>
+      <div class="hl-name"><label for="hlArtworkLeague">League</label><input id="hlArtworkLeague" type="text" maxlength="80" placeholder="NBA"></div>
+      <div class="hl-name"><label for="hlArtworkYear">Year or season</label><input id="hlArtworkYear" type="text" maxlength="9" placeholder="1995-96"></div>
+      <div class="hl-name"><label for="hlArtworkTeam">Full team name</label><input id="hlArtworkTeam" type="text" maxlength="160" placeholder="Chicago Bulls"><p class="hl-hint">Use the same league and full team name as the roster import.</p></div>
+      <div class="hl-name"><label for="hlArtworkGender">Gender</label><select id="hlArtworkGender"><option value="male">Men's</option><option value="female">Women's</option></select></div>
+      <div class="hl-name"><label for="hlArtworkLevel">Level</label><select id="hlArtworkLevel"><option value="pro">Pro</option><option value="college">College</option></select></div>
+      <div class="hl-name"><label for="hlArtworkStyle">Logo style</label><select id="hlArtworkStyle"><option value="">Select a logo style</option><option value="pixel">Pixel</option><option value="realistic">Realistic</option></select></div>
+      <div class="hl-name"><label for="hlArtworkFile" id="hlArtworkFileLabel">Logo image (exactly 256 × 256)</label><input id="hlArtworkFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><p class="hl-hint">PNG, JPEG, GIF or WebP, up to 5 MB. Review the image before saving.</p><img id="hlArtworkPreview" alt="Selected artwork preview" hidden style="max-width:100%;max-height:256px"></div>
+      <div class="hl-name"><label for="hlArtworkCredit">Source and creator</label><input id="hlArtworkCredit" type="text" maxlength="500" placeholder="Source URL and creator, or original artwork by me"></div>
+      <label><input id="hlArtworkRights" type="checkbox"> I have permission to reproduce, modify and share this image.</label>
+      <p class="hl-hint">Saving approves this image for the shared library. The first logo for each team, season, gender, level and style is retained.</p>
+    </div>
+    <div id="hlImportNav" class="hl-nav"><p id="hlImportStatus" role="status" aria-live="polite"></p><button type="button" class="secondary" id="hlImportBack">◀ BACK</button><button type="button" class="primary" id="hlImportSubmit">IMPORT DATA</button><button type="button" class="primary" id="hlArtworkSubmit" hidden>SAVE IMAGE</button></div>
   </div>
   <div class="hl-page" data-page="0">
     <div class="hl-name" id="hlNameSlot"></div>
@@ -2934,7 +2949,7 @@ html{background-color:#06143a!important;}
   const baseShowPage=showPage;
   window.hlShowPage=function(n,back){
     const title=$("hlScreenTitle");
-    if(title)title.textContent=n===-1?"HOOP LAND PREMIUM GENERATOR":n===-2?"IMPORT PLAYER DATA":n===-3?"ROSTER SELECTION":n===-4?"TEAM READY":n===-5?"CHOOSE LOGO":["CREATE NEW CLASS","CLASS SETUP","ATTRIBUTE CONTROL","SPEC LIMITS","COUNTRY SELECTION","CLASS PREVIEW"][n];
+    if(title)title.textContent=n===-1?"HOOP LAND PREMIUM GENERATOR":n===-2?"IMPORT DATA":n===-3?"ROSTER SELECTION":n===-4?"TEAM READY":n===-5?"CHOOSE LOGO":["CREATE NEW CLASS","CLASS SETUP","ATTRIBUTE CONTROL","SPEC LIMITS","COUNTRY SELECTION","CLASS PREVIEW"][n];
     return baseShowPage(n,back);
   };
 
@@ -2957,6 +2972,7 @@ html{background-color:#06143a!important;}
 </script>
 <script src="team-logo.js"></script>
 <script src="team-preview.js"></script>
+<script src="team-artwork.js"></script>
 
 <script src="data/roster-reference.js"></script>
 <script src="data/historical-reference.js"></script>
@@ -8619,8 +8635,9 @@ function initializeAppearanceImport() {
 document.getElementById("hlImportSubmit").addEventListener("click", async () => {
   const button = document.getElementById("hlImportSubmit");
   const back = document.getElementById("hlImportBack");
+  const type = document.getElementById("hlImportType");
   const status = document.getElementById("hlImportStatus");
-  button.disabled = back.disabled = true;
+  button.disabled = back.disabled = type.disabled = true;
   status.textContent = "Reading file...";
   await new Promise(resolve=>setTimeout(resolve,0));
   try {
@@ -8659,7 +8676,7 @@ document.getElementById("hlImportSubmit").addEventListener("click", async () => 
       (teams.failed || result.failed ? ` ${teams.failed} teams and ${result.failed} player records failed; please retry. ${[...teams.errors,...result.errors].join("; ")}` : "");
   } catch (error) {
     status.textContent = "Import failed: " + String(error.message || error);
-  } finally { button.disabled = back.disabled = false; }
+  } finally { button.disabled = back.disabled = type.disabled = false; }
 });
 }
 
