@@ -8618,8 +8618,6 @@ document.getElementById("hlImportSubmit").addEventListener("click", async () => 
     const players=[...(Array.isArray(data?.teams) ? data.teams.flatMap(team=>Array.isArray(team?.roster)?team.roster:[]) : []),
       ...["draftClass","players","freeAgents"].flatMap(key=>Array.isArray(data?.[key])?data[key]:[])];
     if (players.length>100000) throw new Error("The file contains more than 100,000 players.");
-    if (players.some(player=>player && (player.gender===0 || player.gender===1) &&
-      player.gender!==(selectedGender==="women"?1:0))) throw new Error("The selected gender does not match the file's players.");
     const teams=await importTeamLibrary(data,collection,(done,total)=>{
       status.textContent=`Importing teams: ${done} of ${total} processed.`;
     });

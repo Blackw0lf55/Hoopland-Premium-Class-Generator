@@ -137,7 +137,8 @@ for pro teams and `league: 1` for college teams.
 Supported player appearance fields, attributes, tendencies, age, dimensions,
 position, years, number, country and hometown also continue to be sent to the
 existing shared player storage, scoped by the selected gender and roster level
-and the first year of the entered season. The import screen reports failures
+and the first year of the entered season, regardless of gender values in the
+file. The import screen reports failures
 and progress while uploading.
 Appearance baselines remain global by name and gender; duplicates
 in a file are skipped and existing built-in or imported baselines are never
