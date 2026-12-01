@@ -12,15 +12,28 @@
   },
 
   "previews": {
+    "vars": { "TEAM_IMAGE_LIMIT_BYTES": "300000000" },
+    "r2_buckets": [{ "binding": "TEAM_IMAGES", "bucket_name": "hlimagepreview" }],
     "durable_objects": {
-      "bindings": [{ "name": "APPEARANCES", "class_name": "SharedAppearance" }]
+      "bindings": [
+        { "name": "APPEARANCES", "class_name": "SharedAppearance" },
+        { "name": "TEAM_LIBRARY", "class_name": "TeamLibrary" }
+      ]
     }
   },
 
+  "vars": { "TEAM_IMAGE_LIMIT_BYTES": "9500000000" },
+  "r2_buckets": [{ "binding": "TEAM_IMAGES", "bucket_name": "hlimages" }],
   "durable_objects": {
-    "bindings": [{ "name": "APPEARANCES", "class_name": "SharedAppearance" }]
+    "bindings": [
+      { "name": "APPEARANCES", "class_name": "SharedAppearance" },
+      { "name": "TEAM_LIBRARY", "class_name": "TeamLibrary" }
+    ]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["SharedAppearance"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["SharedAppearance"] },
+    { "tag": "v2", "new_sqlite_classes": ["TeamLibrary"] }
+  ],
 
   "observability": {
     "enabled": true,

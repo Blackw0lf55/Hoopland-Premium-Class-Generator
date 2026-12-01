@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Hoopland Class Generator</title>
+<title>Hoop Land Premium Generator</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2141,6 +2141,8 @@ html body .hl-arrow{padding:2px 12px!important;font-size:.8rem!important;margin:
 .hl-name{margin:0 6px 24px;}
 .hl-name label{display:block;margin-bottom:8px;font-weight:900;text-transform:uppercase;}
 .hl-start{display:flex;flex-direction:column;align-items:stretch;gap:18px;margin:26px auto;max-width:480px;}
+html body #hlGenerateRoster:disabled{opacity:.6;cursor:not-allowed;filter:none;transform:none;}
+html body #hlImportPage{align-self:center;width:85%;margin-top:22px;padding:11px 14px;font-size:.9rem;}
 .hl-home-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:clamp(40px,12vh,120px);}
 html body a.hl-home-link{display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;padding:14px 8px;}
 #wizardProgress[hidden]{display:none;}
@@ -2329,12 +2331,12 @@ html{background-color:#06143a!important;}
 <body>
 
 <header class="hl-header">
-  <div class="hl-ticker-frame" aria-label="Hoopland Custom Class Generator">
+  <div class="hl-ticker-frame" aria-label="Hoop Land Premium Generator">
     <div class="hl-ticker-window">
       <div class="hl-ticker-track" aria-hidden="true">
-        <span>HOOPLAND CUSTOM CLASS GENERATOR</span>
-        <span>HOOPLAND CUSTOM CLASS GENERATOR</span>
-        <span>HOOPLAND CUSTOM CLASS GENERATOR</span>
+        <span>HOOP LAND PREMIUM GENERATOR</span>
+        <span>HOOP LAND PREMIUM GENERATOR</span>
+        <span>HOOP LAND PREMIUM GENERATOR</span>
       </div>
     </div>
   </div>
@@ -2345,7 +2347,7 @@ html{background-color:#06143a!important;}
 <section class="card setup-panel">
 
   <div class="hl-screen-title" id="hlScreenTitle">
-    HOOPLAND CLASS GENERATOR
+    HOOP LAND PREMIUM GENERATOR
   </div>
 
   <div class="setup-grid">
@@ -2486,7 +2488,8 @@ html{background-color:#06143a!important;}
   <div class="hl-page on" data-page="-1">
     <div class="hl-start">
       <button type="button" class="primary" id="hlCreateClass">CREATE NEW CLASS</button>
-      <button type="button" class="secondary" id="hlImportPage">IMPORT PLAYER DATA</button>
+      <button type="button" class="secondary" id="hlGenerateRoster" disabled>GENERATE ROSTER - COMING SOON</button>
+      <button type="button" class="secondary" id="hlImportPage">IMPORT DATA</button>
       <div class="hl-home-links">
         <a class="hl-home-link" href="https://discord.com/channels/931029068147752990/1572677074869817474" target="_blank" rel="noopener noreferrer">DISCORD</a>
         <a class="hl-home-link" href="https://www.buymeacoffee.com/Blackwolf5" target="_blank" rel="noopener noreferrer">BUY ME A COFFEE</a>
@@ -2494,12 +2497,12 @@ html{background-color:#06143a!important;}
     </div>
   </div>
   <div class="hl-page" data-page="-2">
-    <p class="hl-hint">Import appearances, attributes, biographical fields and tendencies. Data is shared with everyone; roster data is matched by name, gender, level and year. Review matches before downloading.</p>
-    <div class="hl-name"><label for="hlImportYear">Roster year</label><input id="hlImportYear" type="number" min="1900" max="2100" required></div>
+    <p class="hl-hint">Imports are shared and unmoderated. Upload only files and images you have permission to share. Teams are organized by league and season; supported Dropbox images are hosted by the generator.</p>
+    <div class="hl-name"><label for="hlImportName">What are you uploading?</label><input id="hlImportName" type="text" maxlength="100" placeholder="Ex. NBA 2006-2007" required></div>
+    <div class="hl-name"><label for="hlImportFile">Hoop Land file (.json or .txt)</label><input id="hlImportFile" type="file" accept=".json,.txt,application/json,text/plain"></div>
     <div class="hl-name"><label for="hlImportGender">Gender</label><select id="hlImportGender"><option value="men">Men's</option><option value="women">Women's</option></select></div>
     <div class="hl-name"><label for="hlImportLevel">Roster level</label><select id="hlImportLevel"><option value="pro">Pro</option><option value="college">College</option></select></div>
-    <div class="hl-name"><label for="hlImportFile">Hoop Land file (.json or .txt)</label><input id="hlImportFile" type="file" accept=".json,.txt,application/json,text/plain"></div>
-    <div id="hlImportNav" class="hl-nav"><p id="hlImportStatus" role="status" aria-live="polite"></p><button type="button" class="secondary" id="hlImportBack">◀ BACK</button><button type="button" class="primary" id="hlImportSubmit">IMPORT PLAYER DATA</button></div>
+    <div id="hlImportNav" class="hl-nav"><p id="hlImportStatus" role="status" aria-live="polite"></p><button type="button" class="secondary" id="hlImportBack">◀ BACK</button><button type="button" class="primary" id="hlImportSubmit">IMPORT DATA</button></div>
   </div>
   <div class="hl-page" data-page="0">
     <div class="hl-name" id="hlNameSlot"></div>
@@ -2870,7 +2873,7 @@ html{background-color:#06143a!important;}
   const baseShowPage=showPage;
   window.hlShowPage=function(n,back){
     const title=$("hlScreenTitle");
-    if(title)title.textContent=n===-1?"HOOPLAND CLASS GENERATOR":n===-2?"IMPORT PLAYER DATA":["CREATE NEW CLASS","CLASS SETUP","ATTRIBUTE CONTROL","SPEC LIMITS","COUNTRY SELECTION","CLASS PREVIEW"][n];
+    if(title)title.textContent=n===-1?"HOOP LAND PREMIUM GENERATOR":n===-2?"IMPORT PLAYER DATA":["CREATE NEW CLASS","CLASS SETUP","ATTRIBUTE CONTROL","SPEC LIMITS","COUNTRY SELECTION","CLASS PREVIEW"][n];
     return baseShowPage(n,back);
   };
 
@@ -8508,7 +8511,6 @@ async function importAppearanceFile(file, gender, type, year, onProgress) {
 }
 
 function initializeAppearanceImport() {
-document.getElementById("hlImportYear").value = String(new Date().getFullYear());
 document.getElementById("hlImportSubmit").addEventListener("click", async () => {
   const button = document.getElementById("hlImportSubmit");
   const back = document.getElementById("hlImportBack");
@@ -8517,19 +8519,95 @@ document.getElementById("hlImportSubmit").addEventListener("click", async () => 
   status.textContent = "Reading file...";
   await new Promise(resolve=>setTimeout(resolve,0));
   try {
-    const result = await importAppearanceFile(document.getElementById("hlImportFile").files[0],
-      document.getElementById("hlImportGender").value,document.getElementById("hlImportLevel").value,
-      Number(document.getElementById("hlImportYear").value),
+    const collection=document.getElementById("hlImportName").value.trim();
+    const match=collection.match(/^(.{1,80}?)\s+((?:19|20|21)\d{2})(?:\s*[-–]\s*(\d{2}|(?:19|20|21)\d{2}))?$/);
+    if (!match || !/[a-z0-9]/i.test(match[1])) throw new Error("Enter a league and season, for example NBA 2006-2007.");
+    const year=Number(match[2]);
+    if (year>2100) throw new Error("Choose a season between 1900 and 2100.");
+    if (match[3]) {
+      const end=match[3].length===2 ? Math.floor((year+1)/100)*100+Number(match[3]) : Number(match[3]);
+      if (end!==year+1) throw new Error("The season must end in the following year.");
+    }
+    const file=document.getElementById("hlImportFile").files[0];
+    if (!file || !/\.(json|txt)$/i.test(file.name)) throw new Error("Choose a Hoop Land .json or .txt file.");
+    if (file.size>256*1024*1024) throw new Error("The file exceeds the 256 MB limit.");
+    let data;
+    try { data=JSON.parse(await file.text()); } catch { throw new Error("The file is not valid JSON."); }
+    const selectedGender=document.getElementById("hlImportGender").value;
+    const players=[...(Array.isArray(data?.teams) ? data.teams.flatMap(team=>Array.isArray(team?.roster)?team.roster:[]) : []),
+      ...["draftClass","players","freeAgents"].flatMap(key=>Array.isArray(data?.[key])?data[key]:[])];
+    if (players.length>100000) throw new Error("The file contains more than 100,000 players.");
+    if (players.some(player=>player && (player.gender===0 || player.gender===1) &&
+      player.gender!==(selectedGender==="women"?1:0))) throw new Error("The selected gender does not match the file's players.");
+    const teams=await importTeamLibrary(data,collection,(done,total)=>{
+      status.textContent=`Importing teams: ${done} of ${total} processed.`;
+    });
+    const result = await importAppearanceFile(file,
+      selectedGender,document.getElementById("hlImportLevel").value,
+      year,
       (done,total) => { status.textContent = `Importing player data: ${done} of ${total} records processed.`; });
-    status.textContent = `Imported ${result.saved} player data records.` +
+    status.textContent = `Imported ${teams.saved} teams and ${result.saved} player data records.` +
       (result.skipped ? ` ${result.skipped} already saved.` : "") +
       (result.invalid || result.ambiguous ? ` ${result.invalid + result.ambiguous} could not be imported.` : "") +
       (result.discarded ? ` ${result.discarded} players had invalid roster fields omitted.` : "") +
-      (result.failed ? ` ${result.failed} failed; please retry. ${result.errors.join("; ")}` : "");
+      (teams.failed || result.failed ? ` ${teams.failed} teams and ${result.failed} player records failed; please retry. ${[...teams.errors,...result.errors].join("; ")}` : "");
   } catch (error) {
     status.textContent = "Import failed: " + String(error.message || error);
   } finally { button.disabled = back.disabled = false; }
 });
+}
+
+async function importTeamLibrary(data,collection,onProgress) {
+  if (!Array.isArray(data?.teams) || !data.teams.length) return {saved:0,failed:0,errors:[]};
+  if (data.teams.length>500) throw new Error("The file contains more than 500 teams.");
+  const result={saved:0,failed:0,errors:[]};
+  const normalize=value=>String(value || "").normalize("NFKC").trim().toLowerCase().replace(/\s+/g," ");
+  const importImages=async (value,previous) => {
+    if (!value || typeof value!=="object") return;
+    if (Array.isArray(value)) {
+      for (let i=0;i<value.length;i++) {
+        const item=value[i];
+        const old=Array.isArray(previous) && item && typeof item==="object" && item.fn && item.ln
+          ? previous.find(p=>p && normalize(`${p.fn} ${p.ln}`)===normalize(`${item.fn} ${item.ln}`))
+          : Array.isArray(previous) ? previous[i] : undefined;
+        await importImages(item,old);
+      }
+      return;
+    }
+    for (const [key,item] of Object.entries(value)) {
+      if (/(?:logo|overlay|image|portrait|photo|ads)url$/i.test(key) && typeof item==="string" && item.trim()) {
+        if (typeof previous?.[key]==="string" && previous[key]) { value[key]=previous[key]; continue; }
+        const response=await fetch("/api/team-image",{method:"POST",headers:{"content-type":"application/json"},
+          body:JSON.stringify({url:item})});
+        const body=await response.json();
+        if (!response.ok || !body.ok) throw new Error(`${key}: ${body.error || `HTTP ${response.status}`}`);
+        value[key]=body.url;
+      } else if (item && typeof item==="object") await importImages(item,previous?.[key]);
+    }
+  };
+  for (const [index,original] of data.teams.entries()) {
+    const name=original && typeof original.name==="string" && typeof original.city==="string"
+      ? `${original.city} ${original.name}`.trim() : "";
+    try {
+      if (!name || !Array.isArray(original.roster)) throw new Error("Team name, city or roster is missing.");
+      const query=new URLSearchParams({collection,team:name});
+      const existingResponse=await fetch("/api/team-library?"+query,{cache:"no-store"});
+      const existing=await existingResponse.json();
+      if (!existingResponse.ok || !existing.ok) throw new Error(existing.error || `HTTP ${existingResponse.status}`);
+      const team=structuredClone(original);
+      await importImages(team,existing.team);
+      const response=await fetch("/api/team-library?"+query,{method:"PUT",headers:{"content-type":"application/json"},
+        body:JSON.stringify(team)});
+      const body=await response.json();
+      if (!response.ok || !body.ok) throw new Error(body.error || `HTTP ${response.status}`);
+      result.saved++;
+    } catch (error) {
+      result.failed++;
+      if (result.errors.length<3) result.errors.push(`${name || `Team ${index+1}`}: ${error.message}`);
+    }
+    onProgress(index+1,data.teams.length);
+  }
+  return result;
 }
 
 function rosterCalibration(gender, classType, position) {

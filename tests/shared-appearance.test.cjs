@@ -7,7 +7,8 @@ const vm = require("node:vm");
 test("preview deployments use local appearance storage", () => {
   const config = JSON.parse(fs.readFileSync(path.join(__dirname, "../wrangler.jsonc"), "utf8"));
   assert.deepEqual(config.previews.durable_objects.bindings, [
-    {name: "APPEARANCES", class_name: "SharedAppearance"}
+    {name: "APPEARANCES", class_name: "SharedAppearance"},
+    {name: "TEAM_LIBRARY", class_name: "TeamLibrary"}
   ]);
   assert.equal(config.previews.ai, undefined);
   assert.equal(config.ai, undefined);
