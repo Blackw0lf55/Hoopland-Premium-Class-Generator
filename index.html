@@ -2527,7 +2527,7 @@ html{background-color:#06143a!important;}
   <div class="hl-page" data-page="4">
     <div id="hlCountryOptions">
       <div class="hl-q-label hl-sub">Countries</div>
-      <p class="hl-hint">Edit percentages to total 100%. Tap a flag to include or exclude a country. The lower number is its average current-rating adjustment in export points.</p>
+      <p class="hl-hint">Edit percentages to total 100%. Tap a flag to include or exclude a country.</p>
       <div id="hlCountries" class="hl-countries"></div>
     </div>
     <div id="hlStatusSlot"></div>
@@ -3483,13 +3483,9 @@ function namePoolForCountry(country, gender = "0") {
     approximateNames:Boolean(localized.regional)};
 }
 
-function fictionalCountryRatingAdjustment(country, adjustments) {
-  const average = adjustments?.has(country) ? adjustments.get(country) : country === "US" ? 0 : -5;
-  if (!Number.isInteger(average) || average < -20 || average > 20) {
-    throw new Error("Country rating adjustments must be whole numbers from -20 to 20.");
-  }
-  if (average === 0) return 0;
-  return average + weightedPick([[-7,1],[-5,2],[-3,3],[0,4],[3,3],[5,2],[7,1]]);
+function fictionalCountryRatingAdjustment(country) {
+  if (country === "US") return 0;
+  return -5 + weightedPick([[-7,1],[-5,2],[-3,3],[0,4],[3,3],[5,2],[7,1]]);
 }
 
 const APPEARANCE_PALETTES = [
@@ -9431,7 +9427,7 @@ const hometown =
 
   const draftCap = draftOverallCap(sourcePlayer,gender,classYear,archetype.arc);
   const countryAdjustment = !sourcePlayer
-    ? fictionalCountryRatingAdjustment(country,window.COUNTRY_RATING_ADJUSTMENTS) : 0;
+    ? fictionalCountryRatingAdjustment(country) : 0;
   const ratingResult = modernDraft
     ? makeModernDraftRatings(position,sourcePlayer,archetype,calibration,gender)
     : makeAttributeRatings(position, gender, sourcePlayer, quality, archetype.weights, archetype.arc, calibration, era, classType, draftCap, countryAdjustment);
@@ -12997,7 +12993,6 @@ classSizePlus.addEventListener(
   const countryNames=new Intl.DisplayNames(["en"],{type:"region"});
   window.ENABLED_COUNTRIES=new Set(COUNTRIES.map(c=>c[0]));
   window.COUNTRY_PERCENTAGES=new Map();
-  window.COUNTRY_RATING_ADJUSTMENTS=new Map(COUNTRIES.map(([code])=>[code,code==="US"?0:-5]));
   const box=$("hlCountries");
   function updateCountryVisibility(){
     const fictional=$("mode").value==="fictional";
@@ -13022,10 +13017,9 @@ classSizePlus.addEventListener(
     updateCountryControls();
   }
   function updateCountryControls(){
-    for(const [code,{container,input,button,ratingInput}] of controls){
+    for(const [code,{container,input,button}] of controls){
       const selected=window.ENABLED_COUNTRIES.has(code);
       input.disabled=!selected;
-      ratingInput.disabled=!selected;
       input.value=window.COUNTRY_PERCENTAGES.get(code).toFixed(2);
       container.classList.toggle("on",selected);
       button.setAttribute("aria-pressed",String(selected));
@@ -13041,12 +13035,6 @@ classSizePlus.addEventListener(
       total+=Math.round(value*100);
     }
     return total===10000;
-  }
-  function validCountryAdjustments(){
-    return [...window.ENABLED_COUNTRIES].every(code=>{
-      const value=window.COUNTRY_RATING_ADJUSTMENTS.get(code);
-      return Number.isInteger(value) && value>=-20 && value<=20;
-    });
   }
   COUNTRIES.forEach(([code])=>{
     const container=document.createElement("div");
@@ -13066,17 +13054,7 @@ classSizePlus.addEventListener(
     b.title=countryNames.of(code==="UK"?"GB":code);
     const label=document.createElement("span");
     label.className="code";label.textContent=code;
-    const ratingInput=document.createElement("input");
-    ratingInput.type="number";ratingInput.min="-20";ratingInput.max="20";ratingInput.step="1";
-    ratingInput.value=String(window.COUNTRY_RATING_ADJUSTMENTS.get(code));
-    ratingInput.title="Average current-rating adjustment";
-    ratingInput.setAttribute("aria-label",countryNames.of(code==="UK"?"GB":code)+" rating adjustment");
-    ratingInput.addEventListener("input",()=>{
-      const text=ratingInput.value.trim();
-      window.COUNTRY_RATING_ADJUSTMENTS.set(code,text===""?NaN:Number(text));
-      setStatus("","");
-    });
-    controls.set(code,{container,input,button:b,ratingInput});
+    controls.set(code,{container,input,button:b});
     b.addEventListener("click",()=>{
       const set=window.ENABLED_COUNTRIES;
       if(set.has(code)){
@@ -13087,7 +13065,7 @@ classSizePlus.addEventListener(
       resetCountryChances();
       setStatus("","");
     });
-    container.append(input,b,label,ratingInput);
+    container.append(input,b,label);
     box.appendChild(container);
   });
   resetCountryChances();
@@ -13252,10 +13230,6 @@ classSizePlus.addEventListener(
   $("hlSubmit").addEventListener("click",()=>{
     if(!validCountryPercentages()){
       setStatus("Country percentages must be between 0 and 100 and total exactly 100%.","error");
-      return;
-    }
-    if(!validCountryAdjustments()){
-      setStatus("Country rating adjustments must be whole numbers from -20 to 20.","error");
       return;
     }
     return submitClass($("hlSubmit"));

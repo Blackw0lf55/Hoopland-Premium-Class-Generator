@@ -69,8 +69,6 @@ test("fictional country rating adjustments average five points below the US with
   assert.equal(total/1600,-5);
   assert.ok(positive>0);
   api.setRng(()=>0.5);
-  assert.equal(api.fictionalCountryRatingAdjustment("JP",new Map([["JP",3]])),3);
-  assert.throws(()=>api.fictionalCountryRatingAdjustment("JP",new Map([["JP",21]])),/adjustments/);
   const base=api.makeAttributeRatings(0,"0",null,quality(4.5,3),weights);
   const lower=api.makeAttributeRatings(0,"0",null,quality(4.5,3),weights,"",null,{},"freshman",115,-5);
   assert.equal(base.currentBudget-lower.currentBudget,5);

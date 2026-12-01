@@ -193,21 +193,14 @@ test("country buttons update chances on deselection and retain one selected coun
     setAttribute(name,value){this.attributes[name]=value;},
     addEventListener(type,fn){this[type]=fn;}
   })};
-  const api = vm.runInNewContext(`${countriesCode}\n${selectorCode}\n({countries:COUNTRIES,chances:countryChances,valid:validCountryPercentages,validAdjustments:validCountryAdjustments})`,
+  const api = vm.runInNewContext(`${countriesCode}\n${selectorCode}\n({countries:COUNTRIES,chances:countryChances,valid:validCountryPercentages})`,
     {window,document,setStatus(){},$:id=>({hlCountries:box,hlCountryOptions:options,hlAttrContinue:attrContinue,mode})[id]});
   const container = code => box.children[api.countries.findIndex(([c])=>c===code)];
   const button = code => container(code).children[1];
   const input = code => container(code).children[0];
-  const rating = code => container(code).children[3];
   assert.equal(api.valid(),true);
-  assert.equal(api.validAdjustments(),true);
-  assert.equal(rating("US").value,"0");
-  assert.equal(rating("IN").value,"-5");
-  rating("IN").value="3";rating("IN").input();
-  assert.equal(window.COUNTRY_RATING_ADJUSTMENTS.get("IN"),3);
-  rating("IN").value="21";rating("IN").input();
-  assert.equal(api.validAdjustments(),false);
-  rating("IN").value="-5";rating("IN").input();
+  assert.equal(container("US").children.length,3);
+  assert.equal(container("IN").children.length,3);
   button("US").click();
   assert.equal(input("US").value,"0.00");
   assert.equal(button("US").attributes["aria-pressed"],"false");
@@ -291,7 +284,6 @@ test("spec validation, submission errors and review back follow the selected mod
     setStatus(text,cls){elements.status.textContent=text;elements.status.className=cls;},
     async generateClass(progress){generationCount++;progress(0.5);elements.status.textContent=failed?"Generation failed":"Ready";elements.status.className=failed?"error":"ok";},
     validCountryPercentages:()=>validCountries,
-    validCountryAdjustments:()=>true,
     generated:[{}],drawList(){},setInterval:()=>1,clearInterval(){},setTimeout,Math
   });
   elements.hlAttrContinue.click();
