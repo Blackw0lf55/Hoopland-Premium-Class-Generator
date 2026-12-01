@@ -4,7 +4,7 @@
   const season = $("hlTeamSeason"), query = $("hlTeamQuery");
   const logoStyle = $("hlTeamLogoStyle");
   const search = $("hlTeamSearch"), status = $("hlTeamStatus");
-  const results = $("hlTeamResults");
+  const catalogStatus = $("hlTeamCatalogStatus");
   const genders = {male:$("hlTeamMale"), female:$("hlTeamFemale")};
   const levels = {pro:$("hlTeamPro"), college:$("hlTeamCollege")};
   const leagues = {
@@ -22,13 +22,24 @@
   // Leagues played within one calendar year; all other listed leagues span two.
   const SINGLE_YEAR = new Set(["WNBA"]);
   let gender = "male", level = "pro";
-  let generation = 0, shown = null;
+  let generation = 0, catalogGeneration = 0, shown = null, teams = [];
 
   function clear() {
     generation++;
     status.textContent = "";
-    results.replaceChildren();
     shown = null;
+  }
+
+  function resetTeams(message = "Select a league and year first.") {
+    catalogGeneration++;
+    teams = [];
+    query.replaceChildren();
+    const option = text("option", message);
+    option.value = "";
+    query.append(option);
+    query.value = "";
+    query.disabled = true;
+    catalogStatus.textContent = "Only imported teams are listed; their league, season, gender and level are not independently verified.";
   }
 
   function text(tag, value) {
@@ -53,6 +64,7 @@
     league.value = "";
     $("hlTeamCustomLeagueSlot").hidden = true;
     updateYears();
+    resetTeams();
     clear();
   }
 
@@ -100,6 +112,7 @@
   league.addEventListener("change", () => {
     $("hlTeamCustomLeagueSlot").hidden = league.value !== "__other__";
     updateYears();
+    resetTeams();
     clear();
   });
   updateLeagues();
@@ -122,9 +135,58 @@
     return body;
   }
 
+  async function loadTeams() {
+    resetTeams();
+    clear();
+    const selectedLeague = league.value === "__other__" ? customLeague.value.trim() : league.value;
+    const selectedSeason = season.value.trim();
+    if (!selectedLeague || !selectedSeason) return;
+    const current = catalogGeneration;
+    query.children[0].textContent = "Loading teams...";
+    try {
+      const collections = [`${selectedLeague} ${selectedSeason}`,
+        `${selectedLeague} ${selectedSeason}-${Number(selectedSeason) + 1}`];
+      const found = await Promise.all(collections.map(selectedCollection =>
+        getLibrary({collection:selectedCollection}).then(data => ({selectedCollection,data}))));
+      if (current !== catalogGeneration) return;
+      const matches = found.flatMap(({selectedCollection,data}) => {
+        if (!Array.isArray(data.teams)) throw new Error("Invalid team library response.");
+        return data.teams.map(team => {
+          if (!team || typeof team.city !== "string" || typeof team.name !== "string" || !team.name.trim())
+            throw new Error("Invalid team library response.");
+          return {name:`${team.city} ${team.name}`.trim(),selectedCollection};
+        });
+      });
+      matches.sort((a,b) => a.name.localeCompare(b.name) || a.selectedCollection.localeCompare(b.selectedCollection));
+      teams = matches;
+      query.children[0].textContent = matches.length ? "Select a team" : "No imported teams found";
+      const showCollection = new Set(matches.map(match => match.selectedCollection)).size > 1;
+      matches.forEach((match,index) => {
+        const option = text("option", showCollection ? `${match.name} (${match.selectedCollection})` : match.name);
+        option.value = String(index);
+        query.append(option);
+      });
+      query.value = "";
+      query.disabled = !matches.length;
+      catalogStatus.textContent = matches.length
+        ? "Only imported teams are listed; their league, season, gender and level are not independently verified."
+        : "No teams have been imported for this league and year. External team discovery is not available yet.";
+    } catch (error) {
+      if (current !== catalogGeneration) return;
+      query.children[0].textContent = "Teams unavailable";
+      catalogStatus.textContent = `Could not load teams: ${error.message}. Change the selection to retry.`;
+    }
+  }
+
   async function showTeam(name, selectedCollection, selection) {
     const current = ++generation;
-    const {team} = await getLibrary({collection:selectedCollection, team:name});
+    let team;
+    try {
+      ({team} = await getLibrary({collection:selectedCollection, team:name}));
+    } catch (error) {
+      if (current !== generation) return;
+      throw error;
+    }
     if (current !== generation) return;
     if (!team || !Array.isArray(team.roster)) throw new Error("This team is no longer available.");
     const teamName = `${team.city} ${team.name}`.trim();
@@ -162,9 +224,9 @@
     clear();
     const selectedLeague = league.value === "__other__" ? customLeague.value.trim() : league.value;
     const selectedSeason = season.value.trim();
-    const term = query.value.normalize("NFKC").trim().toLowerCase().replace(/\s+/g," ");
-    if (!selectedLeague || !selectedSeason || !term) {
-      status.textContent = "Enter a league, season and team name.";
+    const selectedTeam = query.value === "" ? null : teams[Number(query.value)];
+    if (!selectedLeague || !selectedSeason || !selectedTeam) {
+      status.textContent = "Select a league, year and team.";
       return;
     }
     if (!["pixel","realistic"].includes(logoStyle.value)) {
@@ -172,41 +234,7 @@
       return;
     }
     const selection = {league:selectedLeague, season:selectedSeason, gender, level, logoStyle:logoStyle.value};
-    const current = generation;
-    try {
-      const collections = [`${selectedLeague} ${selectedSeason}`,
-        `${selectedLeague} ${selectedSeason}-${Number(selectedSeason) + 1}`];
-      const found = await Promise.all(collections.map(selectedCollection =>
-        getLibrary({collection:selectedCollection}).then(data => ({selectedCollection,data}))));
-      if (current !== generation) return;
-      const matches = found.flatMap(({selectedCollection,data}) => {
-        if (!Array.isArray(data.teams)) throw new Error("Invalid team library response.");
-        return data.teams.filter(team =>
-          `${team.city} ${team.name}`.normalize("NFKC").toLowerCase().replace(/\s+/g," ").includes(term))
-          .map(team => ({team,selectedCollection}));
-      });
-      if (!matches.length) {
-        status.textContent = "No matching imported team found. External roster search is not available yet.";
-        return;
-      }
-      if (matches.length === 1) {
-        const [{team,selectedCollection}] = matches;
-        await showTeam(`${team.city} ${team.name}`.trim(), selectedCollection, selection);
-        return;
-      }
-      const showCollection = new Set(matches.map(match => match.selectedCollection)).size > 1;
-      for (const {team,selectedCollection} of matches) {
-        const name = `${team.city} ${team.name}`.trim();
-        const button = text("button", showCollection ? `${name} (${selectedCollection})` : name);
-        button.type = "button";
-        button.className = "secondary";
-        button.addEventListener("click", () => load(button, () => showTeam(name, selectedCollection, selection)));
-        results.append(button);
-      }
-      status.textContent = `Found ${matches.length} imported teams. Select one.`;
-    } catch (error) {
-      if (current === generation) status.textContent = `Team search failed: ${error.message}`;
-    }
+    await showTeam(selectedTeam.name, selectedTeam.selectedCollection, selection);
   }
 
   async function load(button, work) {
@@ -220,9 +248,11 @@
   search.addEventListener("click", () => load(search, runSearch));
   $("hlTeamLogoButton").addEventListener("click", openReview);
   $("hlTeamResultBack").addEventListener("click", () => window.hlShowPage(-3, true));
-  customLeague.addEventListener("input", clear);
-  season.addEventListener("change", clear);
+  customLeague.addEventListener("input", () => { resetTeams(); clear(); });
+  customLeague.addEventListener("change", loadTeams);
+  season.addEventListener("change", loadTeams);
   logoStyle.addEventListener("change", clear);
-  query.addEventListener("input", clear);
-  $("hlTeamBack").addEventListener("click", clear);
+  query.addEventListener("change", clear);
+  $("hlTeamBack").addEventListener("click", () => { resetTeams(); clear(); });
+  $("hlGenerateRoster").addEventListener("click", loadTeams);
 })();

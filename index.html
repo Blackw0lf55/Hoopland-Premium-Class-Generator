@@ -2524,10 +2524,9 @@ html{background-color:#06143a!important;}
       <p class="hl-hint" id="hlTeamYearHint">Select a league first. Two-year seasons are labeled like 1995-96.</p>
     </div>
     <div class="hl-name"><label for="hlTeamLogoStyle">Logo style</label><select id="hlTeamLogoStyle"><option value="">Select a logo style</option><option value="pixel">Pixel</option><option value="realistic">Realistic</option></select></div>
-    <div class="hl-name"><label for="hlTeamQuery">Team name</label><input id="hlTeamQuery" type="text" maxlength="160" placeholder="Ex. Chicago Bulls"></div>
+    <div class="hl-name"><label for="hlTeamQuery">Team</label><select id="hlTeamQuery" disabled><option value="">Select a league and year first</option></select><p class="hl-hint" id="hlTeamCatalogStatus" role="status">Only imported teams are listed; their league, season, gender and level are not independently verified.</p></div>
     <div class="hl-nav"><button type="button" class="secondary" id="hlTeamBack">◀ BACK</button><button type="button" class="primary" id="hlTeamSearch">GENERATE TEAM</button></div>
     <p id="hlTeamStatus" role="status" aria-live="polite"></p>
-    <div id="hlTeamResults"></div>
   </div>
   <div class="hl-page" data-page="-4">
     <div class="hl-page-title" id="hlTeamResultTitle"></div>

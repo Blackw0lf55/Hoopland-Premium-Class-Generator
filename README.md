@@ -127,9 +127,11 @@ list, plus a custom league name for other leagues. The league name must match
 the name used during import. The year list follows known league histories;
 custom-league years are unverified. Two-year seasons are labeled like 1995-96 (the
 starting year is used). Both single-year and two-year library collections are searched
-and identified separately when both contain matches. These year choices do not
-guarantee that roster data exists. It searches that league and year for imported
-team names behind the same loading screen as the class generator, then shows
+and identified separately when both contain matches. The team dropdown lists
+only imported teams in the selected league and year, not a complete historical
+catalog; imported teams' league, season, gender and level are not independently
+verified. These year choices do not guarantee that roster data exists. After
+selection, the same loading screen as the class generator appears, then shows
 the year, league and team name with a button using the chosen logo style. If
 that style is unavailable, the logo is left empty and the screen says so.
 The button opens a roster review that works like the
@@ -137,6 +139,20 @@ class review (tap a player to inspect or edit). Team download is not available y
 images. Imported rosters are not verified as opening- or closing-day snapshots.
 When team export is implemented, generated roster players must use `league: 0`
 for pro teams and `league: 1` for college teams.
+
+For future external discovery, [Sportradar's NBA historical data](https://developer.sportradar.com/basketball/docs/nba-ig-historical-data)
+provides season-level team/player statistics from 2013 onward, not a complete
+opening-day roster. Its [WNBA API](https://developer.sportradar.com/basketball/reference/wnba-overview)
+also documents seasonal statistics; coverage, API access, and rights to cache
+and redistribute data need verification for each league and use.
+[Basketball-Reference](https://www.basketball-reference.com/teams/CHI/1996.html)
+lists the 1995-96 Bulls, but permission for automated ingestion and redistribution
+has not been verified. Older seasons need an authorized source. For logos, use rights-cleared
+assets with documented source, season, style and license. Each
+[Wikimedia Commons file has its own license](https://attribution.wikimedia.org/attribution-signals/license.html);
+trademark rights can still apply. [SportsLogos.Net](https://www.sportslogos.net/image-usage/)
+requires credit and does not grant rights to the underlying marks. None of these
+external providers is integrated yet.
 
 Supported player appearance fields, attributes, tendencies, age, dimensions,
 position, years, number, country and hometown also continue to be sent to the
