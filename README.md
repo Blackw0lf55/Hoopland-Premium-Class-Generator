@@ -119,10 +119,18 @@ are copied from Dropbox (PNG, JPEG, GIF or WebP; up to 5 MiB each) to hosted
 storage. Unsupported or inaccessible images fail that team's import and are
 reported for retry. Upload only files and images you have permission to share.
 Imports and team-library API data are shared and unmoderated, not private.
-**Team Generator** searches an entered league and season for imported team
-names and previews the selected team's roster, logo and court overlay. It
+**Generate Roster** offers gender and pro/college choices and a matching league
+list, plus a custom league name for other leagues. The league name must match
+the name used during import. The year list follows known league histories;
+custom-league years are unverified. For seasons spanning two years select the
+starting year. Both single-year and two-year library collections are searched
+and identified separately when both contain matches. These year choices do not
+guarantee that roster data exists. It searches that league and year for imported
+team names and previews the selected team's roster, logo and court overlay. It
 reports missing images and their dimensions; it does not resize or upload
 images. Imported rosters are not verified as opening- or closing-day snapshots.
+When team export is implemented, generated roster players must use `league: 0`
+for pro teams and `league: 1` for college teams.
 
 Supported player appearance fields, attributes, tendencies, age, dimensions,
 position, years, number, country and hometown also continue to be sent to the

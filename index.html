@@ -2140,6 +2140,8 @@ html body .hl-arrow{padding:2px 12px!important;font-size:.8rem!important;margin:
 .hl-nav{display:flex;justify-content:space-between;gap:10px;margin-top:10px;}
 .hl-name{margin:0 6px 24px;}
 .hl-name label{display:block;margin-bottom:8px;font-weight:900;text-transform:uppercase;}
+.hl-team-options{display:flex;gap:12px;flex-wrap:wrap;}
+html body .hl-team-options button[aria-pressed="true"]{background:#167747!important;color:#fff;outline:2px solid #6aff9a;}
 .hl-start{display:flex;flex-direction:column;align-items:stretch;gap:18px;margin:26px auto;max-width:480px;}
 html body #hlImportPage{align-self:center;width:85%;margin-top:22px;padding:11px 14px;font-size:.9rem;}
 .hl-home-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:clamp(40px,12vh,120px);}
@@ -2487,7 +2489,7 @@ html{background-color:#06143a!important;}
   <div class="hl-page on" data-page="-1">
     <div class="hl-start">
       <button type="button" class="primary" id="hlCreateClass">CREATE NEW CLASS</button>
-      <button type="button" class="secondary" id="hlGenerateRoster">TEAM GENERATOR</button>
+      <button type="button" class="secondary" id="hlGenerateRoster">GENERATE ROSTER</button>
       <button type="button" class="secondary" id="hlImportPage">IMPORT DATA</button>
       <div class="hl-home-links">
         <a class="hl-home-link" href="https://discord.com/channels/931029068147752990/1572677074869817474" target="_blank" rel="noopener noreferrer">DISCORD</a>
@@ -2496,8 +2498,29 @@ html{background-color:#06143a!important;}
     </div>
   </div>
   <div class="hl-page" data-page="-3">
+    <h2 class="hl-page-title">Which team would you like to generate?</h2>
     <p class="hl-hint">Preview teams already imported into the shared library. Automatic roster searches and team downloads are not available yet.</p>
-    <div class="hl-name"><label for="hlTeamCollection">League and season</label><input id="hlTeamCollection" type="text" maxlength="100" placeholder="Ex. NBA 1995-1996"></div>
+    <div class="hl-name">
+      <label id="hlTeamGenderLabel">Gender</label>
+      <div class="hl-team-options" role="group" aria-labelledby="hlTeamGenderLabel">
+        <button type="button" class="secondary" id="hlTeamMale" aria-pressed="true">Male</button>
+        <button type="button" class="secondary" id="hlTeamFemale" aria-pressed="false">Female</button>
+      </div>
+    </div>
+    <div class="hl-name">
+      <label id="hlTeamLevelLabel">Level</label>
+      <div class="hl-team-options" role="group" aria-labelledby="hlTeamLevelLabel">
+        <button type="button" class="secondary" id="hlTeamPro" aria-pressed="true">Pro</button>
+        <button type="button" class="secondary" id="hlTeamCollege" aria-pressed="false">College</button>
+      </div>
+    </div>
+    <div class="hl-name"><label for="hlTeamLeague">League</label><select id="hlTeamLeague"></select></div>
+    <div class="hl-name" id="hlTeamCustomLeagueSlot" hidden><label for="hlTeamCustomLeague">League name</label><input id="hlTeamCustomLeague" type="text" maxlength="80" placeholder="Enter the league name used when importing"></div>
+    <div class="hl-name">
+      <label for="hlTeamSeason">Year</label>
+      <select id="hlTeamSeason" disabled></select>
+      <p class="hl-hint" id="hlTeamYearHint">Select a league first. For seasons spanning two years, choose the starting year.</p>
+    </div>
     <div class="hl-name"><label for="hlTeamQuery">Team name</label><input id="hlTeamQuery" type="text" maxlength="160" placeholder="Ex. Chicago Bulls"></div>
     <div class="hl-nav"><button type="button" class="secondary" id="hlTeamBack">◀ BACK</button><button type="button" class="primary" id="hlTeamSearch">SEARCH LIBRARY</button></div>
     <p id="hlTeamStatus" role="status" aria-live="polite"></p>
@@ -2881,7 +2904,7 @@ html{background-color:#06143a!important;}
   const baseShowPage=showPage;
   window.hlShowPage=function(n,back){
     const title=$("hlScreenTitle");
-    if(title)title.textContent=n===-1?"HOOP LAND PREMIUM GENERATOR":n===-2?"IMPORT PLAYER DATA":n===-3?"TEAM GENERATOR":["CREATE NEW CLASS","CLASS SETUP","ATTRIBUTE CONTROL","SPEC LIMITS","COUNTRY SELECTION","CLASS PREVIEW"][n];
+    if(title)title.textContent=n===-1?"HOOP LAND PREMIUM GENERATOR":n===-2?"IMPORT PLAYER DATA":n===-3?"ROSTER SELECTION":["CREATE NEW CLASS","CLASS SETUP","ATTRIBUTE CONTROL","SPEC LIMITS","COUNTRY SELECTION","CLASS PREVIEW"][n];
     return baseShowPage(n,back);
   };
 
