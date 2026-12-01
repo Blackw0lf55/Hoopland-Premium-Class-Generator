@@ -5,6 +5,8 @@ import { handleStats } from "./college-stats.js";
 import { handleProSeason } from "./pro-stats.js";
 import { womenRosterLookup, womenRosterCandidates } from "./women-rosters.js";
 import { athleteDimensions } from "./measurements.js";
+import { handleTeamLibrary, handleTeamImage } from "./team-library.js";
+export { TeamLibrary } from "./team-library.js";
 
 function normalizeName(value) {
   return String(value || "")
@@ -1097,6 +1099,8 @@ export default {
     if (pathname === "/api/shared-appearance") return handleSharedAppearance(request, env);
     if (pathname === "/api/shared-attributes") return handleSharedRatings(request, env);
     if (pathname === "/api/imported-roster") return handleImportedRoster(request, env);
+    if (pathname === "/api/team-library") return handleTeamLibrary(request, env);
+    if (pathname === "/api/team-image" || pathname.startsWith("/api/team-image/")) return handleTeamImage(request, env);
     if (pathname === "/api/appearance-baseline") return handleSharedAppearance(request, env);
     if (pathname === "/" || pathname === "/index.html") {
       return addLocationAssignment(request, env);

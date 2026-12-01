@@ -97,12 +97,25 @@ screen after Spec Limits; both screens are skipped for
 real classes: real players retain their sourced country, and any fictional fill
 players use all available country weights.
 
-From the title screen, **Import Player Data** reads a Hoop Land JSON or TXT
-roster or class file (up to 256 MiB and 100,000 listed players). Parsing is
-local; supported appearance fields, attributes, tendencies, age, dimensions,
-position, years, number, country and hometown are sent for shared storage
-alongside the name and selected gender, roster level and year. The full file is
-not stored. The import screen reports records processed while uploading.
+From the title screen, **Import Data** reads a Hoop Land JSON or TXT roster or
+class file (up to 256 MiB and 100,000 listed players). Enter a league and season
+such as `NBA 2006-2007` or `WNBA 2026`. Team records, including rosters,
+coaches, courts and uniforms, are stored in the shared team library by league,
+season and team. On repeated imports, existing fields are retained and missing
+fields filled; player attribute current and potential values are merged using
+the lower value independently. Players are matched by name within a team.
+Ambiguous duplicate player names within a team are rejected. Team image links
+are copied from Dropbox (PNG, JPEG, GIF or WebP; up to 5 MiB each) to hosted
+storage. Unsupported or inaccessible images fail that team's import and are
+reported for retry. Upload only files and images you have permission to share.
+Imports and team-library API data are shared and unmoderated, not private.
+The roster generator is not yet implemented and does not yet use this library.
+
+Supported player appearance fields, attributes, tendencies, age, dimensions,
+position, years, number, country and hometown also continue to be sent to the
+existing shared player storage, scoped by the selected gender and roster level
+and the first year of the entered season. The import screen reports failures
+and progress while uploading.
 Appearance baselines remain global by name and gender; duplicates
 in a file are skipped and existing built-in or imported baselines are never
 replaced. Other player data is scoped by gender, pro/college level, year and
@@ -110,6 +123,13 @@ name. Duplicate records use the lower current and potential value separately
 for each attribute; the first saved biography and tendency fields are retained.
 Imports are shared and unmoderated. Name matching can confuse different people,
 including across uploads; review players before downloading.
+
+Image storage uses dedicated R2 buckets: `hlimages` (production) and
+`hlimagepreview` (previews). Application-managed image reservations are capped
+at 9.5 GB and 0.3 GB respectively, in decimal bytes. Reservations are shared
+across previews using the same bucket and may remain after a failed upload;
+objects written outside this application are not counted. Cloudflare R2
+operations and other stored data can still incur charges.
 
 Before downloading, approve the appearances to share manually changed skin,
 hair color, hairstyle and facial-hair (men only) selections. Only changed
