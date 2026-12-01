@@ -71,34 +71,37 @@ test("invalid imported roster fields are omitted and reported", async () => {
   assert.equal(uploaded.bio.age,undefined);
 });
 
-test("import screen accepts file gender values that differ from the selected gender", async () => {
+test("team files import player records without fetching team logos, courts or other images",async()=>{
+  requests.length=0;
+  const json=JSON.stringify({teams:[{city:"Test",name:"Team",logoURL:"https://invalid.example/logo",
+    court:{overlayURL:"https://invalid.example/court"},roster:[player("New","Player")]}]});
+  const result=await api.importFile({name:"team.json",size:json.length,text:async()=>json},"men","pro",1995,()=>{});
+  assert.equal(result.saved,2);
+  assert.equal(result.failed,0);
+  assert.equal(requests.length,2);
+  assert.ok(requests.every(item=>/^\/api\/(appearance-baseline|imported-roster)\?/.test(item.url)));
+});
+
+test("import screen stores player data without importing team images or requiring logo style", async () => {
   const data={teams:[{logoURL:"https://www.dropbox.com/logo",roster:[{fn:"First",ln:"Player",gender:0},{fn:"Second",ln:"Player",gender:1}]}]};
   const file={name:"teams.json",size:100,text:async()=>JSON.stringify(data)};
   const elements={
     hlImportSubmit:{addEventListener(type,handler){this.handler=handler;}},
-    hlImportBack:{},hlImportType:{},hlImportStatus:{},hlImportName:{value:"WNBA 2020"},
-    hlImportFile:{files:[file]},hlImportGender:{value:"women"},hlImportLevel:{value:"pro"},hlImportLogoStyle:{value:""}
+    hlImportBack:{},hlImportStatus:{},hlImportName:{value:"WNBA 2020"},
+    hlImportFile:{files:[file]},hlImportGender:{value:"women"},hlImportLevel:{value:"pro"}
   };
   const calls=[];
-  const handler=html.slice(html.indexOf("function initializeAppearanceImport("),html.indexOf("async function importTeamLibrary("));
+  const handler=html.slice(html.indexOf("function initializeAppearanceImport("),html.indexOf("function rosterCalibration("));
   vm.runInNewContext(handler+`\ninitializeAppearanceImport();`,{
     document:{getElementById:id=>elements[id]},setTimeout,
-    importTeamLibrary:async (received,collection,progress,style)=>{calls.push({received,collection,style});return {saved:1,failed:0,errors:[]};},
     importAppearanceFile:async (received,gender,type,year)=>{calls.push({received,gender,type,year});return {saved:2,skipped:0,invalid:0,ambiguous:0,discarded:0,failed:0,errors:[]};}
   });
   await elements.hlImportSubmit.handler();
-  assert.match(elements.hlImportStatus.textContent,/Choose the style/);
-  assert.equal(calls.length,0);
-  elements.hlImportLogoStyle.value="realistic";
-  await elements.hlImportSubmit.handler();
-  assert.equal(calls.length,2);
-  assert.equal(calls[0].collection,"WNBA 2020");
-  assert.equal(calls[0].style,"realistic");
-  assert.equal(calls[1].gender,"women");
-  assert.equal(calls[1].type,"pro");
-  assert.equal(calls[1].year,2020);
-  assert.match(elements.hlImportStatus.textContent,/Imported 1 teams and 2 player data records/);
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].gender,"women");
+  assert.equal(calls[0].type,"pro");
+  assert.equal(calls[0].year,2020);
+  assert.match(elements.hlImportStatus.textContent,/Imported 2 player data records/);
   assert.equal(elements.hlImportSubmit.disabled,false);
   assert.equal(elements.hlImportBack.disabled,false);
-  assert.equal(elements.hlImportType.disabled,false);
 });

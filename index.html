@@ -2140,13 +2140,6 @@ html body .hl-arrow{padding:2px 12px!important;font-size:.8rem!important;margin:
 .hl-nav{display:flex;justify-content:space-between;gap:10px;margin-top:10px;}
 .hl-name{margin:0 6px 24px;}
 .hl-name label{display:block;margin-bottom:8px;font-weight:900;text-transform:uppercase;}
-#hlTeamResultTitle{text-align:center;font-size:1.3rem;line-height:1.6;}
-#hlTeamLogoButton{display:block;margin:12px auto;padding:12px;max-width:280px;}
-.hl-logo-candidates{display:flex;justify-content:center;flex-wrap:wrap;gap:16px;}
-.hl-logo-candidates button{width:200px;}
-.hl-logo-candidates img{display:block;width:100%;height:auto;}
-.hl-team-options{display:flex;gap:12px;flex-wrap:wrap;}
-html body .hl-team-options button[aria-pressed="true"]{background:#167747!important;color:#fff;outline:2px solid #6aff9a;}
 .hl-start{display:flex;flex-direction:column;align-items:stretch;gap:18px;margin:26px auto;max-width:480px;}
 html body #hlImportPage{align-self:center;width:85%;margin-top:22px;padding:11px 14px;font-size:.9rem;}
 .hl-home-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:clamp(40px,12vh,120px);}
@@ -2494,7 +2487,6 @@ html{background-color:#06143a!important;}
   <div class="hl-page on" data-page="-1">
     <div class="hl-start">
       <button type="button" class="primary" id="hlCreateClass">CREATE NEW CLASS</button>
-      <button type="button" class="secondary" id="hlGenerateRoster">GENERATE ROSTER</button>
       <button type="button" class="secondary" id="hlImportPage">IMPORT DATA</button>
       <div class="hl-home-links">
         <a class="hl-home-link" href="https://discord.com/channels/931029068147752990/1572677074869817474" target="_blank" rel="noopener noreferrer">DISCORD</a>
@@ -2502,83 +2494,13 @@ html{background-color:#06143a!important;}
       </div>
     </div>
   </div>
-  <div class="hl-page" data-page="-3">
-    <h2 class="hl-page-title">Which team would you like to generate?</h2>
-    <p class="hl-hint">Preview teams already imported into the shared library. Automatic roster searches and team downloads are not available yet.</p>
-    <div class="hl-name">
-      <label id="hlTeamGenderLabel">Gender</label>
-      <div class="hl-team-options" role="group" aria-labelledby="hlTeamGenderLabel">
-        <button type="button" class="secondary" id="hlTeamMale" aria-pressed="true">Male</button>
-        <button type="button" class="secondary" id="hlTeamFemale" aria-pressed="false">Female</button>
-      </div>
-    </div>
-    <div class="hl-name">
-      <label id="hlTeamLevelLabel">Level</label>
-      <div class="hl-team-options" role="group" aria-labelledby="hlTeamLevelLabel">
-        <button type="button" class="secondary" id="hlTeamPro" aria-pressed="true">Pro</button>
-        <button type="button" class="secondary" id="hlTeamCollege" aria-pressed="false">College</button>
-      </div>
-    </div>
-    <div class="hl-name"><label for="hlTeamLeague">League</label><select id="hlTeamLeague"></select></div>
-    <div class="hl-name" id="hlTeamCustomLeagueSlot" hidden><label for="hlTeamCustomLeague">League name</label><input id="hlTeamCustomLeague" type="text" maxlength="80" placeholder="Enter the league name used when importing"></div>
-    <div class="hl-name">
-      <label for="hlTeamSeason">Year</label>
-      <select id="hlTeamSeason" disabled></select>
-      <p class="hl-hint" id="hlTeamYearHint">Select a league first. Two-year seasons are labeled like 1995-96.</p>
-    </div>
-    <div class="hl-name"><label for="hlTeamLogoStyle">Logo style</label><select id="hlTeamLogoStyle"><option value="">Select a logo style</option><option value="pixel">Pixel</option><option value="realistic">Realistic</option></select></div>
-    <div class="hl-name"><label for="hlTeamQuery">Team</label><select id="hlTeamQuery" disabled><option value="">Select a league and year first</option></select><p class="hl-hint" id="hlTeamCatalogStatus" role="status">Only imported teams are listed; their league, season, gender and level are not independently verified.</p></div>
-    <div class="hl-nav"><button type="button" class="secondary" id="hlTeamBack">◀ BACK</button><button type="button" class="primary" id="hlTeamSearch">GENERATE TEAM</button></div>
-    <p id="hlTeamStatus" role="status" aria-live="polite"></p>
-  </div>
-  <div class="hl-page" data-page="-4">
-    <div class="hl-page-title" id="hlTeamResultTitle"></div>
-    <p class="hl-hint">Tap the logo to view the roster.</p>
-    <p class="hl-hint" id="hlTeamLogoStatus" role="status"></p>
-    <p class="hl-hint" id="hlTeamLogoCredit"></p>
-    <button type="button" class="secondary" id="hlTeamLogoButton" aria-label="View roster"></button>
-    <div class="hl-nav"><button type="button" class="secondary" id="hlTeamResultBack">◀ BACK</button></div>
-  </div>
-  <div class="hl-page" data-page="-5">
-    <div class="hl-page-title" id="hlLogoChoiceTitle"></div>
-    <p class="hl-hint">Confirm the logo is correct for this team and season. Choose a version to save for future users.</p>
-    <div id="hlLogoCandidates" class="hl-logo-candidates" hidden></div>
-    <p class="hl-hint" id="hlLogoChoiceStatus" role="status"></p>
-    <div class="hl-name"><label for="hlLogoCredit">Logo source and creator</label><input id="hlLogoCredit" type="text" maxlength="500" placeholder="Source URL and creator, or original artwork by me"></div>
-    <p class="hl-hint">Include any credit required by the source. Approved logos are shared with other users.</p>
-    <label><input id="hlLogoRights" type="checkbox"> I have permission to reproduce, modify and share this logo.</label>
-    <div><button type="button" class="secondary" id="hlLogoUseOwn">USE MY OWN</button></div>
-    <div><button type="button" class="secondary" id="hlLogoSkip">CONTINUE WITHOUT LOGO</button></div>
-    <div id="hlLogoOwn" hidden>
-      <div class="hl-name"><label for="hlLogoOwnFile">Logo image (exactly 256 × 256)</label><input type="file" id="hlLogoOwnFile" accept="image/png,image/jpeg,image/webp,image/gif"></div>
-      <div class="hl-name"><label for="hlLogoOwnStyle">Logo style</label><select id="hlLogoOwnStyle"><option value="">Select a logo style</option><option value="pixel">Pixel</option><option value="realistic">Realistic</option></select></div>
-      <button type="button" class="primary" id="hlLogoOwnSave">SAVE LOGO</button>
-    </div>
-    <div class="hl-nav"><button type="button" class="secondary" id="hlLogoChoiceBack">◀ BACK</button></div>
-  </div>
   <div class="hl-page" data-page="-2">
-    <p class="hl-hint">Imports are shared and unmoderated. Upload only files and images you have permission to share.</p>
-    <div class="hl-name"><label for="hlImportType">What are you uploading?</label><select id="hlImportType"><option value="roster">Roster or class file</option><option value="logo">Team logo</option></select></div>
-    <div id="hlRosterImport">
+    <p class="hl-hint">Player data imports are shared and unmoderated. Upload only files you have permission to share.</p>
     <div class="hl-name"><label for="hlImportName">League and season</label><input id="hlImportName" type="text" maxlength="100" placeholder="Ex. NBA 2006-2007" required></div>
     <div class="hl-name"><label for="hlImportFile">Hoop Land file (.json or .txt)</label><input id="hlImportFile" type="file" accept=".json,.txt,application/json,text/plain"></div>
     <div class="hl-name"><label for="hlImportGender">Gender</label><select id="hlImportGender"><option value="men">Men's</option><option value="women">Women's</option></select></div>
     <div class="hl-name"><label for="hlImportLevel">Roster level</label><select id="hlImportLevel"><option value="pro">Pro</option><option value="college">College</option></select></div>
-    <div class="hl-name"><label for="hlImportLogoStyle">Logo style</label><select id="hlImportLogoStyle"><option value="">Select a logo style</option><option value="pixel">Pixel</option><option value="realistic">Realistic</option></select><p class="hl-hint">Choose the style of the team logos in this file. Required when importing team logos.</p></div>
-    </div>
-    <div id="hlArtworkImport" hidden>
-      <div class="hl-name"><label for="hlArtworkLeague">League</label><input id="hlArtworkLeague" type="text" maxlength="80" placeholder="NBA"></div>
-      <div class="hl-name"><label for="hlArtworkYear">Year or season</label><input id="hlArtworkYear" type="text" maxlength="9" placeholder="1995-96"></div>
-      <div class="hl-name"><label for="hlArtworkTeam">Full team name</label><input id="hlArtworkTeam" type="text" maxlength="160" placeholder="Chicago Bulls"><p class="hl-hint">Use the same league and full team name as the roster import.</p></div>
-      <div class="hl-name"><label for="hlArtworkGender">Gender</label><select id="hlArtworkGender"><option value="male">Men's</option><option value="female">Women's</option></select></div>
-      <div class="hl-name"><label for="hlArtworkLevel">Level</label><select id="hlArtworkLevel"><option value="pro">Pro</option><option value="college">College</option></select></div>
-      <div class="hl-name"><label for="hlArtworkStyle">Logo style</label><select id="hlArtworkStyle"><option value="">Select a logo style</option><option value="pixel">Pixel</option><option value="realistic">Realistic</option></select></div>
-      <div class="hl-name"><label for="hlArtworkFile" id="hlArtworkFileLabel">Logo image (exactly 256 × 256)</label><input id="hlArtworkFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><p class="hl-hint">PNG, JPEG, GIF or WebP, up to 5 MB. Review the image before saving.</p><img id="hlArtworkPreview" alt="Selected artwork preview" hidden style="max-width:100%;max-height:256px"></div>
-      <div class="hl-name"><label for="hlArtworkCredit">Source and creator</label><input id="hlArtworkCredit" type="text" maxlength="500" placeholder="Source URL and creator, or original artwork by me"></div>
-      <label><input id="hlArtworkRights" type="checkbox"> I have permission to reproduce, modify and share this image.</label>
-      <p class="hl-hint">Saving approves this image for the shared library. The first logo for each team, season, gender, level and style is retained.</p>
-    </div>
-    <div id="hlImportNav" class="hl-nav"><p id="hlImportStatus" role="status" aria-live="polite"></p><button type="button" class="secondary" id="hlImportBack">◀ BACK</button><button type="button" class="primary" id="hlImportSubmit">IMPORT DATA</button><button type="button" class="primary" id="hlArtworkSubmit" hidden>SAVE IMAGE</button></div>
+    <div id="hlImportNav" class="hl-nav"><p id="hlImportStatus" role="status" aria-live="polite"></p><button type="button" class="secondary" id="hlImportBack">◀ BACK</button><button type="button" class="primary" id="hlImportSubmit">IMPORT DATA</button></div>
   </div>
   <div class="hl-page" data-page="0">
     <div class="hl-name" id="hlNameSlot"></div>
@@ -2949,14 +2871,12 @@ html{background-color:#06143a!important;}
   const baseShowPage=showPage;
   window.hlShowPage=function(n,back){
     const title=$("hlScreenTitle");
-    if(title)title.textContent=n===-1?"HOOP LAND PREMIUM GENERATOR":n===-2?"IMPORT DATA":n===-3?"ROSTER SELECTION":n===-4?"TEAM READY":n===-5?"CHOOSE LOGO":["CREATE NEW CLASS","CLASS SETUP","ATTRIBUTE CONTROL","SPEC LIMITS","COUNTRY SELECTION","CLASS PREVIEW"][n];
+    if(title)title.textContent=n===-1?"HOOP LAND PREMIUM GENERATOR":n===-2?"IMPORT PLAYER DATA":["CREATE NEW CLASS","CLASS SETUP","ATTRIBUTE CONTROL","SPEC LIMITS","COUNTRY SELECTION","CLASS PREVIEW"][n];
     return baseShowPage(n,back);
   };
 
   $("hlToPage2").addEventListener("click",()=>{revealed=1;render();window.hlShowPage(1,false);});
   $("hlCreateClass").addEventListener("click",()=>window.hlShowPage(0,false));
-  $("hlGenerateRoster").addEventListener("click",()=>window.hlShowPage(-3,false));
-  $("hlTeamBack").addEventListener("click",()=>window.hlShowPage(-1,true));
   $("hlImportPage").addEventListener("click",()=>window.hlShowPage(-2,false));
   $("hlNameBack").addEventListener("click",()=>window.hlShowPage(-1,true));
   $("hlImportBack").addEventListener("click",()=>window.hlShowPage(-1,true));
@@ -2970,9 +2890,6 @@ html{background-color:#06143a!important;}
   render();
 })();
 </script>
-<script src="team-logo.js"></script>
-<script src="team-preview.js"></script>
-<script src="team-artwork.js"></script>
 
 <script src="data/roster-reference.js"></script>
 <script src="data/historical-reference.js"></script>
@@ -8635,9 +8552,8 @@ function initializeAppearanceImport() {
 document.getElementById("hlImportSubmit").addEventListener("click", async () => {
   const button = document.getElementById("hlImportSubmit");
   const back = document.getElementById("hlImportBack");
-  const type = document.getElementById("hlImportType");
   const status = document.getElementById("hlImportStatus");
-  button.disabled = back.disabled = type.disabled = true;
+  button.disabled = back.disabled = true;
   status.textContent = "Reading file...";
   await new Promise(resolve=>setTimeout(resolve,0));
   try {
@@ -8651,92 +8567,20 @@ document.getElementById("hlImportSubmit").addEventListener("click", async () => 
       if (end!==year+1) throw new Error("The season must end in the following year.");
     }
     const file=document.getElementById("hlImportFile").files[0];
-    if (!file || !/\.(json|txt)$/i.test(file.name)) throw new Error("Choose a Hoop Land .json or .txt file.");
-    if (file.size>256*1024*1024) throw new Error("The file exceeds the 256 MB limit.");
-    let data;
-    try { data=JSON.parse(await file.text()); } catch { throw new Error("The file is not valid JSON."); }
     const selectedGender=document.getElementById("hlImportGender").value;
-    const logoStyle=document.getElementById("hlImportLogoStyle").value;
-    if (Array.isArray(data?.teams) && data.teams.some(team=>typeof team?.logoURL==="string" && team.logoURL.trim()) &&
-        !["pixel","realistic"].includes(logoStyle)) throw new Error("Choose the style of the team logos in this file.");
-    const players=[...(Array.isArray(data?.teams) ? data.teams.flatMap(team=>Array.isArray(team?.roster)?team.roster:[]) : []),
-      ...["draftClass","players","freeAgents"].flatMap(key=>Array.isArray(data?.[key])?data[key]:[])];
-    if (players.length>100000) throw new Error("The file contains more than 100,000 players.");
-    const teams=await importTeamLibrary(data,collection,(done,total)=>{
-      status.textContent=`Importing teams: ${done} of ${total} processed.`;
-    },logoStyle);
     const result = await importAppearanceFile(file,
       selectedGender,document.getElementById("hlImportLevel").value,
       year,
       (done,total) => { status.textContent = `Importing player data: ${done} of ${total} records processed.`; });
-    status.textContent = `Imported ${teams.saved} teams and ${result.saved} player data records.` +
+    status.textContent = `Imported ${result.saved} player data records.` +
       (result.skipped ? ` ${result.skipped} already saved.` : "") +
       (result.invalid || result.ambiguous ? ` ${result.invalid + result.ambiguous} could not be imported.` : "") +
       (result.discarded ? ` ${result.discarded} players had invalid roster fields omitted.` : "") +
-      (teams.failed || result.failed ? ` ${teams.failed} teams and ${result.failed} player records failed; please retry. ${[...teams.errors,...result.errors].join("; ")}` : "");
+      (result.failed ? ` ${result.failed} player records failed; please retry. ${result.errors.join("; ")}` : "");
   } catch (error) {
     status.textContent = "Import failed: " + String(error.message || error);
-  } finally { button.disabled = back.disabled = type.disabled = false; }
+  } finally { button.disabled = back.disabled = false; }
 });
-}
-
-async function importTeamLibrary(data,collection,onProgress,logoStyle) {
-  if (!Array.isArray(data?.teams) || !data.teams.length) return {saved:0,failed:0,errors:[]};
-  if (data.teams.length>500) throw new Error("The file contains more than 500 teams.");
-  const result={saved:0,failed:0,errors:[]};
-  const normalize=value=>String(value || "").normalize("NFKC").trim().toLowerCase().replace(/\s+/g," ");
-  const importImages=async (value,previous) => {
-    if (!value || typeof value!=="object") return;
-    if (Array.isArray(value)) {
-      for (let i=0;i<value.length;i++) {
-        const item=value[i];
-        const old=Array.isArray(previous) && item && typeof item==="object" && item.fn && item.ln
-          ? previous.find(p=>p && normalize(`${p.fn} ${p.ln}`)===normalize(`${item.fn} ${item.ln}`))
-          : Array.isArray(previous) ? previous[i] : undefined;
-        await importImages(item,old);
-      }
-      return;
-    }
-    for (const [key,item] of Object.entries(value)) {
-      if (/(?:logo|overlay|image|portrait|photo|ads)url$/i.test(key) && typeof item==="string" && item.trim()) {
-        if (typeof previous?.[key]==="string" && previous[key]) { value[key]=previous[key]; continue; }
-        const response=await fetch("/api/team-image",{method:"POST",headers:{"content-type":"application/json"},
-          body:JSON.stringify({url:item})});
-        const body=await response.json();
-        if (!response.ok || !body.ok) throw new Error(`${key}: ${body.error || `HTTP ${response.status}`}`);
-        value[key]=body.url;
-      } else if (item && typeof item==="object") await importImages(item,previous?.[key]);
-    }
-  };
-  for (const [index,original] of data.teams.entries()) {
-    const name=original && typeof original.name==="string" && typeof original.city==="string"
-      ? `${original.city} ${original.name}`.trim() : "";
-    try {
-      if (!name || !Array.isArray(original.roster)) throw new Error("Team name, city or roster is missing.");
-      const query=new URLSearchParams({collection,team:name});
-      const existingResponse=await fetch("/api/team-library?"+query,{cache:"no-store"});
-      const existing=await existingResponse.json();
-      if (!existingResponse.ok || !existing.ok) throw new Error(existing.error || `HTTP ${existingResponse.status}`);
-      const team=structuredClone(original);
-      delete team._hlLogoStyles;
-      if (typeof team.logoURL==="string" && team.logoURL.trim() && !["pixel","realistic"].includes(logoStyle))
-        throw new Error("Choose the style of the team logo.");
-      const previous=existing.team ? {...existing.team,logoURL:existing.team._hlLogoStyles?.[logoStyle]?.logoURL} : null;
-      await importImages(team,previous);
-      if (typeof team.logoURL==="string" && team.logoURL.trim())
-        team._hlLogoStyles={[logoStyle]:{logoURL:team.logoURL}};
-      const response=await fetch("/api/team-library?"+query,{method:"PUT",headers:{"content-type":"application/json"},
-        body:JSON.stringify(team)});
-      const body=await response.json();
-      if (!response.ok || !body.ok) throw new Error(body.error || `HTTP ${response.status}`);
-      result.saved++;
-    } catch (error) {
-      result.failed++;
-      if (result.errors.length<3) result.errors.push(`${name || `Team ${index+1}`}: ${error.message}`);
-    }
-    onProgress(index+1,data.teams.length);
-  }
-  return result;
 }
 
 function rosterCalibration(gender, classType, position) {
@@ -13024,52 +12868,9 @@ classSizePlus.addEventListener(
       clearInterval(timer);overlay.classList.add("hidden");btn.disabled=false;
     }
   }
-  window.hlWithLoading=withLoading;
-  let teamReview=null;
-  function setTeamReview(value){
-    teamReview=value;
-    $("hlDownload").textContent=value?"DOWNLOAD TEAM (SOON)":"DOWNLOAD CLASS";
-    $("hlDownload").disabled=Boolean(value);
-  }
-  function pair(value,fallback){
-    return Array.isArray(value)&&value.length===2&&value.every(Number.isFinite)?[value[0],value[1]]:[fallback,fallback];
-  }
-  function reviewPlayer(source,gender){
-    const attributes={};
-    for(const [code] of ATTRS)attributes[code]=pair(source.attributes?.[code],2);
-    const physical={};
-    for(const [key,code] of [["SPD","SPD"],["STR","STR"],["STA","STM"]])physical[key]=pair(source.attributes?.[code],8)[0];
-    const pos=Number.isInteger(source.pos)&&source.pos>=0&&source.pos<=8?source.pos:0;
-    const player={
-      fn:String(source.fn||""),ln:String(source.ln||""),pos,
-      jersey:/^\d{1,2}$/.test(String(source.num))?String(source.num):"0",
-      arc:String(source.arc||"None"),pri:source.pri,sec:source.sec,
-      ht:Number(source.ht)||72,wt:Number(source.wt)||180,age:Number(source.age)||0,ctry:String(source.ctry||""),
-      gender:String(gender==="female"?1:0),attributes,physical,
-      skills:source.skills||[],tendencies:source.tendencies||{},regressionAge:source.regressionAge,
-      appearance:{...(source.appearance||{}),accessories:Array.isArray(source.accessories)?source.accessories:[]},
-      appearanceWarnings:[],grayscale:false,isReal:false,source
-    };
-    refreshPlayerRatingTotals(player);
-    return player;
-  }
-  window.hlOpenTeamReview=(team,gender,level,title)=>{
-    generated=team.roster.map(player=>reviewPlayer(player,gender));
-    recycleState=null;
-    setTeamReview({level,title});
-    page=0;
-    const resultTitle=$("hlResultTitle");
-    resultTitle.textContent=title;
-    resultTitle.style.display=title?"":"none";
-    $("hlClassNotes").hidden=true;
-    $("hlResultStatus").textContent="";
-    window.hlShowPage(5,false);
-    drawList();
-  };
   async function submitClass(btn){
     await withLoading(btn,generateClass);
     if(generated.length&&!$("status").classList.contains("error")){
-      setTeamReview(null);
       page=0;
       const resultTitle=$("hlResultTitle");
       resultTitle.textContent=($("className").value||"").toUpperCase();
@@ -13115,7 +12916,7 @@ classSizePlus.addEventListener(
     window.hlShowPage(4,false);
   });
   $("hlReviewBack").addEventListener("click",()=>
-    window.hlShowPage(teamReview?-4:$("mode").value==="fictional"?4:2,true));
+    window.hlShowPage($("mode").value==="fictional"?4:2,true));
   $("hlDownload").addEventListener("click",async()=>{
     const button=$("hlDownload");
     button.disabled=true;
