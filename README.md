@@ -20,6 +20,11 @@ Real-player looks from saved references or edits take precedence;
 otherwise a neutral, period-aware placeholder is used. Hairstyle history is
 informed by [this overview of NBA hairstyles](https://andscape.com/features/haaaaaair-ball-nba-hair/)
 and [this general historical overview](https://hairstyleatlas.com/historical-hairstyles).
+Fictional players assigned Japan use the curated Japanese hairstyle and facial
+hair pools and hair color `201B00`, regardless of year. Country is not a
+measure of ethnicity; this is a country-specific generation setting, not a
+restriction on the appearance editor or real players. Existing grayscale
+export rules still apply to historical classes through 1965.
 
 Attribute actual and potential caps adjust in 0.5 increments. The left and right
 halves of each bar segment show the corresponding half-point limits.

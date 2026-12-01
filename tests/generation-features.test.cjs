@@ -24,7 +24,10 @@ test("generated hairstyles follow the class year without changing the modern poo
   assert.ok(styles("0",1975,"light").includes(5));
   assert.ok(!styles("0",1975,"dark").includes(5));
   assert.ok(styles("0",1975,"medium").includes(1));
+  assert.ok(!styles("0",1975,"dark").includes(129));
   assert.ok(styles("1",1975).includes(130));
+  const nineties=styles("0",1995,"dark");
+  assert.ok(nineties.filter(id=>id===0).length>nineties.filter(id=>id===36).length);
   assert.ok(!styles("0",1997,"dark").includes(71));
   assert.ok(styles("0",1998,"dark").includes(71));
   assert.ok(!styles("0",1998,"light").includes(71));
@@ -32,6 +35,44 @@ test("generated hairstyles follow the class year without changing the modern poo
   assert.ok(styles("0",2026).includes(170));
   assert.ok(styles("1",2026).includes(167));
   assert.ok(styles("0",2026).every(id=>Number.isInteger(id)&&id>=0&&id<=170));
+});
+
+test("fictional Japanese appearances use the requested styles and color across eras", () => {
+  const palettes=html.slice(html.indexOf("const APPEARANCE_PALETTES ="),html.indexOf("  /*\n  HOOP LAND HAIRSTYLE"));
+  const selector=html.slice(html.indexOf("function chooseHairColor("),html.indexOf("function shoeColorsEnabled("));
+  const appearance=html.slice(html.indexOf("function colorLum("),html.indexOf("function generateAutomaticTendencies("));
+  const api=vm.runInNewContext(`${palettes}
+    let seed=123456;
+    const rng=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+    function pick(items){return items[Math.floor(rng()*items.length)]}
+    function weightedPick(items){return items[0][0]}
+    const MEN_FACIAL_HAIR=[0,5,18,31];
+    function padStyle(id){return String(id).padStart(4,"0")}
+    function shoeColorsEnabled(){return false}
+    function buildAccessories(){return []}
+    ${selector}
+    ${appearance}
+    ({generate:generateAppearance})`);
+  const men=new Set([2,5,8,10,11,13,14,16,30,41,44,94,96,97,132,134]);
+  const women=new Set([128,127,80,65,53,18,19]);
+  for (const gender of ["0","1"]) for (const year of [1950,1975,1995,2026]) {
+    const seen=new Set(),facial=new Set();
+    for (let i=0;i<1000;i++) {
+      const a=api.generate(gender,false,year,"JP");
+      assert.equal(a.hairC,"201B00");
+      assert.equal(a.fHairC,"201B00");
+      assert.ok((gender==="0"?men:women).has(Number(a.hair)));
+      assert.ok((gender==="0"?[0,5,18]:[0]).includes(Number(a.fHair)));
+      seen.add(Number(a.hair));
+      facial.add(Number(a.fHair));
+    }
+    assert.equal(seen.size,(gender==="0"?men:women).size);
+    if(gender==="0") assert.deepEqual([...facial].sort((a,b)=>a-b),[0,5,18]);
+  }
+  const real=api.generate("0",true,2026,"JP");
+  assert.equal(real.hair,"0001");
+  assert.equal(real.hairC,"202020");
+  assert.equal(real.fHair,"0000");
 });
 
 test("appearance generation receives the class year and keeps real-player placeholders neutral", () => {
