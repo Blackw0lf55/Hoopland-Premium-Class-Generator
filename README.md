@@ -122,8 +122,8 @@ Imports and team-library API data are shared and unmoderated, not private.
 **Generate Roster** offers gender and pro/college choices and a matching league
 list, plus a custom league name for other leagues. The league name must match
 the name used during import. The year list follows known league histories;
-custom-league years are unverified. For seasons spanning two years select the
-starting year. Both single-year and two-year library collections are searched
+custom-league years are unverified. Two-year seasons are labeled like 1995-96 (the
+starting year is used). Both single-year and two-year library collections are searched
 and identified separately when both contain matches. These year choices do not
 guarantee that roster data exists. It searches that league and year for imported
 team names behind the same loading screen as the class generator, then shows

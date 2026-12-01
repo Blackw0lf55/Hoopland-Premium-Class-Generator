@@ -18,6 +18,8 @@
       college:[["NCAAW",1981], ["NAIA Women",1980], ["NJCAA Women",1974], ["U SPORTS Women",1971]]
     }
   };
+  // Leagues played within one calendar year; all other listed leagues span two.
+  const SINGLE_YEAR = new Set(["WNBA"]);
   let gender = "male", level = "pro";
   let generation = 0, shown = null;
 
@@ -62,14 +64,15 @@
     const currentYear = Math.min(new Date().getFullYear(), 2100);
     const range = selected || (league.value === "__other__" ? ["Other",1900] : null);
     season.disabled = !range;
-    $("hlTeamYearHint").textContent = !range ? "Select a league first. For seasons spanning two years, choose the starting year."
-      : league.value === "__other__" ? "Years for other leagues are not verified. For a season spanning two years, choose its starting year."
-      : "Years follow league history, not roster availability. For seasons spanning two years, choose the starting year.";
+    $("hlTeamYearHint").textContent = !range ? "Select a league first. Two-year seasons are labeled like 1995-96."
+      : league.value === "__other__" ? "Years for other leagues are not verified. Enter the starting year of two-year seasons."
+      : "Years follow league history, not roster availability. Two-year seasons are labeled like 1995-96.";
     if (range) {
       for (let year = Math.min(range[2] ?? currentYear, currentYear); year >= range[1]; year--) {
         // U SPORTS cancelled the 2020-21 national championships and most conference play.
         if (range[0].startsWith("U SPORTS") && year === 2020) continue;
-        const option = text("option", String(year));
+        const spans = league.value !== "__other__" && !SINGLE_YEAR.has(range[0]);
+        const option = text("option", spans ? `${year}-${String(year + 1).slice(-2)}` : String(year));
         option.value = String(year);
         season.append(option);
       }

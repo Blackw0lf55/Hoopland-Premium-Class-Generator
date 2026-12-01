@@ -105,6 +105,7 @@ test("gender and level filter leagues and constrain year choices", () => {
   assert.ok(!options(elements.hlTeamLeague).includes("WNBA"));
   selectLeague(elements, "ABA", 1975);
   assert.equal(elements.hlTeamSeason.children[1].value, "1975");
+  assert.equal(elements.hlTeamSeason.children[1].textContent, "1975-76");
   assert.equal(elements.hlTeamSeason.children.at(-1).value, "1967");
   elements.hlTeamFemale.click();
   assert.equal(elements.hlTeamFemale.attributes["aria-pressed"], "true");
@@ -114,6 +115,7 @@ test("gender and level filter leagues and constrain year choices", () => {
   assert.ok(!options(elements.hlTeamLeague).includes("NBA"));
   selectLeague(elements, "WNBA", 2020);
   assert.equal(elements.hlTeamSeason.children.at(-1).value, "1997");
+  assert.equal(elements.hlTeamSeason.children.at(-1).textContent, "1997");
   elements.hlTeamCollege.click();
   assert.ok(options(elements.hlTeamLeague).includes("NCAAW"));
   assert.ok(!options(elements.hlTeamLeague).includes("WNBA"));
