@@ -369,6 +369,14 @@ test("transformed preparation preserves the source hometown and exports its coun
   assert.equal(mismatched[0].weight,180);
 });
 
+test("reported invalid coordinates are excluded from the location catalog", () => {
+  const csv = fs.readFileSync(path.join(__dirname,"..","data/location-catalog.csv"),"utf8");
+  const coordinates = new Set(csv.trim().split(/\r?\n/).slice(1).map(row => row.split(",").slice(-2).join(",")));
+  for (const point of ["4345,-8048", "4470,2430", "5104,-11407"]) {
+    assert.ok(!coordinates.has(point), point);
+  }
+});
+
 test("all named catalog countries are selectable and resolve fictional players within that country", async () => {
   const {default:worker}=await import("../location-worker.js");
   const html=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");

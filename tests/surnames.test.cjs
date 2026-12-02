@@ -60,6 +60,31 @@ test("additional country pools are loaded by country and preserve gendered surna
   assert.throws(()=>vm.runInNewContext(pools+"\nnamePoolForCountry('AT')",{window:{}}),/could not be loaded/);
 });
 
+test("every selectable country has a dedicated pool for both genders", () => {
+  const c=vm.createContext({window:{}});
+  vm.runInContext(fs.readFileSync(path.join(__dirname,"..","data/country-name-pools.js"),"utf8"),c);
+  const countries=html.slice(html.indexOf("const NBA_COUNTRY_COUNTS = {"),html.indexOf("const NAMES = {"));
+  const {codes,lookup,curated}=vm.runInContext(`${countries}\n${pools}
+    ({codes:COUNTRIES.map(([code])=>code),lookup:namePoolForCountry,curated:ADDITIONAL_COUNTRY_NAMES})`,c);
+  for (const country of codes) for (const gender of ["0","1"]) {
+    const pool=lookup(country,gender);
+    for (const field of ["male","female","last"]) assert.ok(pool[field].length>=5,`${country} ${field}`);
+    assert.ok(names[country] || curated[country] || c.window.HOOPLAND_COUNTRY_NAMES[country],country);
+  }
+  for(const [country,entry] of Object.entries(curated)) for(const [field,values] of Object.entries(entry))
+    assert.equal(new Set(values.map(key)).size,values.length,`${country} ${field}`);
+  assert.ok(lookup("IE","1").female.includes("Aoife"));
+  assert.ok(lookup("HK","0").last.includes("Chan"));
+  assert.ok(lookup("EG","1").female.includes("Mariam"));
+});
+
+test("large female classes use a broader pool without repeating first names prematurely", () => {
+  assert.ok(names.US.female.length>=300);
+  const counts=new Map();
+  const selected=Array.from({length:300},()=>draw(names.US.female,counts));
+  assert.equal(new Set(selected.map(key)).size,300);
+});
+
 test("each country can supply 70 distinct surnames", () => {
   for (const [country, pool] of Object.entries(names)) {
     const counts = new Map();

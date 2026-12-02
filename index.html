@@ -2991,7 +2991,39 @@ const NAMES = {
       "Kelly","Kimberly","Kristen","Lana","Laura","Leslie","Lillian","Linda",
       "Lisa","Lydia","Maria","Marilyn","Megan","Mia","Michelle","Natalie",
       "Nicole","Nora","Patricia","Rachel","Rebecca","Rose","Samantha","Sarah",
-      "Shannon","Sheila","Sophia","Stephanie","Susan","Teresa","Victoria","Yvonne"
+      "Shannon","Sheila","Sophia","Stephanie","Susan","Teresa","Victoria","Yvonne",
+      "Adele","Adriana","Aileen","Ainsley","Alaina",
+      "Alayna","Aleah","Alia","Alice","Alicia","Alivia","Allison","Alondra",
+      "Amari","Amelia","Amiyah","Amy","Anastasia","Anaya","Angelina","Anika",
+      "Ann","Anna","Annabelle","Anne","Anya","Aria","Ariel","Ashanti","Ashley",
+      "Aspen","Athena","Aubree","Audrey","Aurora","Bailey","Bella","Beth",
+      "Blaire","Bonnie","Bria","Briana","Briya","Brittney","Brooke",
+      "Cadence","Cali","Callie","Camryn","Cara","Caroline","Cassandra","Catherine",
+      "Charlotte","Christina","Cindy","Cleo","Colette","Corinne","Dakota","Dana",
+      "Danica","Daniella","Daphne","Daria","Delaney","Delilah","Denise","Desiree",
+      "Dionne","Dorothy","Eden","Edith","Eileen","Elaine","Elise","Eliza",
+      "Eloise","Elsie","Emery","Erin","Esme","Esther","Evelyn","Everly",
+      "Fatima","Felicia","Gabriella","Gemma","Genesis","Georgia","Gia","Giselle",
+      "Gloria","Hadley","Haley","Harper","Hazel","Heidi","Hope","Imaniyah",
+      "Iris","Isabella","Ivy","Jacey","Jacqueline","Jaida","Jamie","Janae",
+      "Jane","Janiyah","Jasmin","Jaylah","Jean","Jewel","Jocelyn","Josephine",
+      "Journey","Judith","Juliana","Juliette","June","Justice","Kaila","Kalani",
+      "Kamila","Karina","Karis","Karla","Katelyn","Kathleen","Kathryn",
+      "Katie","Keira","Kelsey","Kendall","Kendra","Khadijah","Khloe","Kiera",
+      "Kylie","Laila","Lainey","Latasha","Latoya","Leilani","Lena",
+      "Lexi","Liliana","Lily","Lina","London","Lucia","Lucy","Luna","Mabel",
+      "Macy","Mae","Maisie","Margaret","Mariah","Mariana","Marie","Marissa",
+      "Martha","Mary","Matilda","Maureen","McKenzie","Melanie","Melinda",
+      "Melissa","Melody","Mercedes","Michaela","Miriam","Monica","Monique",
+      "Muriel","Myra","Nadia","Nala","Natalia","Natasha","Naya","Nevaeh",
+      "Nina","Noelle","Nyah","Opal","Paris","Pearl","Penelope","Phoebe",
+      "Piper","Priscilla","Raina","Ramona","Regina","Renee","Rhiannon","Rita",
+      "Rosa","Rosalie","Ruby","Ruth","Sabrina","Sadie","Sage","Sally","Sandra",
+      "Sara","Sasha","Selena","Serenity","Shayla","Shelby","Sienna","Skye",
+      "Sloane","Sonia","Stella","Summer","Sylvia","Tabitha","Tanya","Tara",
+      "Tatiana","Tessa","Thea","Tiffany","Tori","Valentina","Valerie","Vanessa",
+      "Vera","Veronica","Violet","Vivian","Wendy","Whitney","Willow","Yasmin",
+      "Yvette","Zara","Zion"
     ],
 
     male: [
@@ -3471,12 +3503,47 @@ const REGIONAL_NAME_POOLS = {
   PR:"ES", UY:"ES", BS:"US", BB:"US", KY:"UK", TT:"UK"
 };
 
+// Curated starting lists; names can be shared across neighboring countries.
+const ADDITIONAL_COUNTRY_NAMES = Object.fromEntries(Object.entries({
+  DZ:["Amine Karim Yacine Sofiane Mohamed Rachid Samir Nabil","Amel Amina Djamila Farida Kahina Leila Nadia Samira","Benali Benkaci Bensaid Bouzid Haddad Hamidi Kaci Mansouri"],
+  BS:["Andre Anthon Bradley Davon Jamal Kadeem Rashad Tavano","Anastacia Anya Bianca Chandra Daria Kendra Lashonda Shanice","Adderley Bethel Cartwright Culmer McPhee Rolle Sands"],
+  BB:["Anderson Dwayne Hakeem Javon Kemar Rashawn Romario Shamar","Alicia Asha Cherise Janelle Keisha Shakira Shaniqua Tia","Brathwaite Browne Clarke Hinds Holder Nurse Sealy Walcott"],
+  BA:["Adnan Admir Amar Armin Damir Emir Haris Mirza","Aida Alma Amra Azra Emina Lejla Merima Selma","Begic Delic Hadzic Hodzic Imamovic Kovacevic Mehmedovic Music"],
+  BG:["Aleksandar Boris Dimitar Georgi Ivan Nikolay Petar Stoyan","Desislava Elena Gergana Ivana Kalina Maria Nadezhda Teodora","Dimitrov Georgiev Ivanov Kolev Nikolov Petrov Stoyanov Todorov"],
+  CM:["Alain Andre Arnaud Emmanuel Fabrice Joel Samuel Yannick","Adele Ariane Carine Estelle Grace Mireille Nadege Sandrine","Aboubakar Bekono Essomba Fokou Kamga Mbarga Mvondo Ndom"],
+  KY:["Andre Carlos Dwayne Gary Javon Kemar Ramon Ryan","Alicia Alisha Bianca Janelle Keisha Renee Shanice Tia","Bodden Bush Ebanks Hydes Jackson McCoy Miller Solomon"],
+  CU:["Adrian Alejandro Carlos Ernesto Javier Jose Luis Yordan","Alejandra Ana Claudia Danay Dayana Laura Mariela Yadira","Acosta Cabrera Castillo Fernandez Gonzalez Hernandez Perez Rodriguez"],
+  EC:["Andres Carlos Christian Diego Edison Jose Luis Segundo","Andrea Daniela Gabriela Katherine Maria Paola Silvana Tatiana","Andrade Castillo Espinoza Garcia Mendoza Moreira Quishpe Zambrano"],
+  EG:["Ahmed Amr Hassan Karim Mahmoud Mohamed Mostafa Omar","Aya Dina Fatma Hanan Mai Mariam Mona Nour","Abdelaziz Abdelrahman Ali Elmasry Hassan Ibrahim Mahmoud Mohamed"],
+  HT:["Alain Davidson Jean Junior Mackenson Ricardo Samuel Wilner","Carline Esther Fabienne Guerline Manouchka Nadine Rose Widline","Baptiste Charles Desir Dorvil Jean Louis Pierre Saintil"],
+  HK:["Cheuk Chun Ho Ka Kin Lok Man Wai","Ching Hoi Ka Mei Pui Sze Wing Yan","Chan Cheung Chow Ho Lam Lau Lee Wong"],
+  IE:["Aidan Cian Conor Darragh Eoin Liam Niall Sean","Aoife Ciara Eimear Fiona Maeve Niamh Orla Siobhan","Byrne Gallagher Kelly Murphy OBrien OConnor Ryan Walsh"],
+  LY:["Ahmed Ali Anas Fathi Khaled Mohamed Omar Salem","Aisha Amal Fatima Hanan Khadija Mariam Salma Zahra","Abdallah Ali Bensalem Elabbar Ibrahim Mansour Mohamed Salem"],
+  LT:["Darius Domantas Jonas Lukas Mantas Mindaugas Paulius Tomas","Aiste Ausra Dalia Egle Gintare Jurate Rasa Vilma","Jankauskas Kazlauskas Petrauskas Stankevicius Vaitkus"],
+  ME:["Aleksandar Bojan Ivan Luka Marko Milos Nikola Petar","Ana Ivana Jelena Katarina Milica Milena Nina Tamara","Bulatovic Djukanovic Ivanovic Jovanovic Markovic Popovic Radovic Vukovic"],
+  PS:["Ahmad Ali Fadi Khalil Mahmoud Mohammad Omar Yazan","Amal Hala Lina Malak Mariam Noor Rania Yasmin","AbuSalah Barghouti Hamdan Khalil Mansour Nasser Saleh Tamimi"],
+  PA:["Alberto Carlos Edwin Gabriel Jose Luis Miguel Ricardo","Ana Carla Daniela Gabriela Karla Maria Paola Yaritza","Alvarado Castillo Chen Gonzalez Herrera Morales Quintero Rodriguez"],
+  PR:["Alejandro Carlos Christian Jose Luis Miguel Rafael Roberto","Adriana Carla Daniela Elena Gabriela Isabel Sofia Valeria","Colon Cruz Garcia Gonzalez Rivera Rodriguez Santiago Torres"],
+  SY:["Ahmad Ali Firas Khaled Mahmoud Mohammad Omar Samer","Dima Hala Lama Lina Nour Rania Rima Sara","Ali Darwish Haddad Hamdan Hassan Ibrahim Khalil Saleh"],
+  TT:["Andre Darren Dwayne Jaden Kieron Marcus Nicholas Terrence","Alicia Anika Candice Janelle Keisha Latoya Sasha Shania","Ali Charles Joseph Mohammed Ramdass Roberts Singh Williams"],
+  UG:["Brian David Denis Emmanuel Isaac Joseph Moses Ronald","Aisha Akello Betty Esther Grace Joan Nakato Sarah","Achen Akello Kato Mukasa Mugisha Namusoke Okello Ssemanda"],
+  AE:["Abdulla Ahmed Ali Hamdan Khalifa Mohammed Rashid Saeed","Aisha Alya Fatima Hessa Latifa Mariam Moza Sheikha","Almansoori Almazrouei Alnaqbi Alneyadi Alshamsi Alsuwaidi Alzaabi"],
+  UY:["Agustin Diego Federico Gonzalo Joaquin Juan Luis Matias","Agustina Camila Florencia Lucia Martina Paula Sofia Valentina","Acosta Cabrera Fernandez Garcia Gonzalez Pereira Rodriguez Silva"]
+}).map(([code,fields])=>[code,Object.fromEntries(["male","female","last"].map((key,i)=>[key,fields[i].split(" ")]))]));
+
 function namePoolForCountry(country, gender = "0") {
   const fallback = NAMES[country] || NAMES[REGIONAL_NAME_POOLS[country]] || NAMES.US;
   if (typeof window !== "undefined" && !window.HOOPLAND_COUNTRY_NAMES) {
     throw new Error("Country name data could not be loaded. Refresh and try again.");
   }
   const localized = typeof window !== "undefined" && window.HOOPLAND_COUNTRY_NAMES[country];
+  if (ADDITIONAL_COUNTRY_NAMES[country]) {
+    const curated = ADDITIONAL_COUNTRY_NAMES[country];
+    const last = country === "LT" && gender === "1"
+      ? ["Jankauskaite","Kazlauskaite","Petrauskaite","Stankeviciute","Vaitkute"]
+      : curated.last;
+    return {...fallback, ...curated, last, approximateNames:true};
+  }
   if (!localized) return NAMES[country] ? fallback : {...fallback, approximateNames:true};
   return {...fallback, male:localized.male, female:localized.female,
     last:localized.last || (gender === "1" ? localized.femaleLast : localized.maleLast),
@@ -6466,6 +6533,7 @@ function chooseHairStyle(
     if(group==="black"&&classYear>=1998)styles.push(71,73);
     return pick(styles);
   }
+  const textured = ["bronze","dark"].includes(palette.group);
   if(gender==="1"){
     const weighted=[];
 
@@ -6476,12 +6544,17 @@ function chooseHairStyle(
         );
     SHARED_HAIRS.forEach(id=>add(id,1));
     WOMEN_HAIRS.forEach(id=>add(id,[80,81].includes(id)?8:[126,127].includes(id)?5:1));
+    if(textured) [142,143,144,153,154,155,158,167].forEach(id=>add(id,4));
+    if(country==="HK") [18,19,80,127,128].forEach(id=>add(id,5));
     if(palette.group!=="light")for(let i=weighted.length-1;i>=0;i--)if(weighted[i][0]===19)weighted.splice(i,1);
     if(hairGroup==="blonde")add(80,8);
     if(["black","brunette"].includes(hairGroup))add(81,8);
     return weightedPick(weighted);
   }
-  return pick([...MEN_HAIRS,...SHARED_HAIRS]);
+  const styles=[...MEN_HAIRS,...SHARED_HAIRS];
+  if(textured) styles.push(36,38,94,121,139,145,146,147,158,160);
+  if(country==="HK") styles.push(2,5,8,10,11,13,14,16,41,44,96,132,134);
+  return pick(styles);
 }
 
 function shoeColorsEnabled(){
@@ -7212,10 +7285,11 @@ const POSITION_CURRENT_MAX = [
   [7,7,7,6,5,7,4,5,7,7,5,7]
 ];
 
-function currentPositionCap(position,code,arc) {
+function currentPositionCap(position,code,arc,classType = "draft") {
   const index=ATTRS.findIndex(([key])=>key===code);
   if (!POSITION_CURRENT_MAX[position] || index<0) throw new Error("Invalid position or attribute.");
-  return (arc==="GOAT" ? 8 : POSITION_CURRENT_MAX[position][index])*2;
+  const cap = (arc==="GOAT" ? 8 : POSITION_CURRENT_MAX[position][index])*2;
+  return classType === "freshman" ? Math.min(cap,arc==="GOAT" ? 12 : 11) : cap;
 }
 
 // Hoop Land archetype ids: 1 None, 2 All Around, 3 Athletic Finisher, 4 Interior Defender,
@@ -7647,7 +7721,7 @@ function historicalRegressionFromSeasons(matches, gender, completed, partial, ta
   return candidates.sort((a,b)=>b.peak-a.peak || b.age-a.age)[0];
 }
 
-async function prepareProfessionalPotential(players, gender, draftYear, now = new Date(), regressionOnly = false, onProgress = () => {}) {
+async function prepareProfessionalPotential(players, gender, draftYear, now = new Date(), freshman = false, onProgress = () => {}) {
   const completed = lastCompletedProSeason(gender, now);
   const last = Math.min(completed, draftYear + 32);
   const firstPossible = gender === "1" ? draftYear : draftYear + 1;
@@ -7700,19 +7774,20 @@ async function prepareProfessionalPotential(players, gender, draftYear, now = ne
       player.proPotentialStatus = "Pro peak unavailable; pick/tier estimate";
       continue;
     }
-    if (regressionOnly && !matches.some(row=>Number.isInteger(row.age) &&
-      draftYear-(row.year-row.age)>=16 && draftYear-(row.year-row.age)<=21)) continue;
-    if (!regressionOnly) {
-      const best = matches.slice().sort((a, b) => b.percentile - a.percentile).slice(0, 2);
-      const percentile = best.reduce((sum, row) => sum + row.percentile, 0) / best.length;
-      player.proPotential = {
-        stars: proPotentialStars(percentile),
-        seasons: best.map(row => row.year),
-        metric: [...new Set(best.map(row => row.metric || "PIE"))].join(" + "),
-        limited: best.some(row => Number(row.minutes) > 0 && Number(row.minutes) < (gender === "1" ? 200 : 400)),
-        partial: failures > 0 || first > firstPossible
-      };
+    if (freshman && !matches.some(row=>Number.isInteger(row.age) &&
+      draftYear-(row.year-row.age)>=16 && draftYear-(row.year-row.age)<=21)) {
+      player.proPotentialStatus = "Pro peak unavailable; freshman identity could not be verified";
+      continue;
     }
+    const best = matches.slice().sort((a, b) => b.percentile - a.percentile).slice(0, 2);
+    const percentile = best.reduce((sum, row) => sum + row.percentile, 0) / best.length;
+    player.proPotential = {
+      stars: proPotentialStars(percentile),
+      seasons: best.map(row => row.year),
+      metric: [...new Set(best.map(row => row.metric || "PIE"))].join(" + "),
+      limited: best.some(row => Number(row.minutes) > 0 && Number(row.minutes) < (gender === "1" ? 200 : 400)),
+      partial: failures > 0 || first > firstPossible
+    };
     player.historicalRegression = historicalRegressionFromSeasons(
       matches, gender, completed, failures > 0 || first > firstPossible, last < completed
     );
@@ -7808,6 +7883,14 @@ function ratingStatsProfile(bart) {
 const DRAFT_CURRENT_MIN = Math.round(144 * 0.42);
 const DRAFT_CURRENT_MAX = Math.floor(144 * 0.85);
 const DRAFT_STANDARD_MAX = Math.floor(144 * 0.80);
+const FRESHMAN_CURRENT_MIN = Math.ceil(144 * 0.25);
+const FRESHMAN_CURRENT_MAX = Math.floor(144 * 0.65);
+
+function freshmanCurrentBudget(stars) {
+  const ranges = {2:[36,48],2.5:[36,52],3:[45,62],3.5:[55,72],4:[65,80],4.5:[76,86],5:[92,93]};
+  const [min,max] = ranges[stars];
+  return randomInteger(min,max);
+}
 
 function draftOverallCap(sourcePlayer, gender, year, arc) {
   return arc === "GOAT" ? DRAFT_CURRENT_MAX : DRAFT_STANDARD_MAX;
@@ -7877,9 +7960,10 @@ function makeAttributeRatings(position, gender, sourcePlayer, quality, weights, 
     }
     const defaultDunker = index === dunkIndex && gender === "1" && reportedDunk &&
       document.getElementById("DNKcmax").dataset.userModified !== "true";
-    currentMinimums.push(isGoat && !(index === dunkIndex && gender === "1")
-      ? Math.max(currentMin, 8) : currentMin);
-    currentMaximums.push(Math.min(defaultDunker ? 10 : currentMax, currentPositionCap(position,code,arc)));
+    const freshmanMin = classType === "freshman" && !(index === dunkIndex && gender === "1") ? 4 : 2;
+    currentMinimums.push(Math.max(currentMin, freshmanMin,
+      classType !== "freshman" && isGoat && !(index === dunkIndex && gender === "1") ? 8 : 2));
+    currentMaximums.push(Math.min(defaultDunker ? 10 : currentMax, currentPositionCap(position,code,arc,classType)));
     const maleFloor = gender === "0" ? (code === "LAY" ? 10 : code === "DNK" ? 8 : 2) : 2;
     if (maleFloor > potentialMax) {
       throw new Error(`${code} potential limits conflict with the male minimum of ${maleFloor / 2}. Increase the potential maximum.`);
@@ -7906,22 +7990,22 @@ function makeAttributeRatings(position, gender, sourcePlayer, quality, weights, 
   }
   const potentialBudget = isGoat ? randomInteger(Math.max(145,goatFloor),Math.max(goatFloor,Math.min(192,goatCapacity)))
     : budgetForStars(quality.potentialStars);
-  const estimatedBudget = isGoat ? Math.max(108, profile ? Math.round(40 + profile.score * 80) : currentBudgetForStars(quality.currentStars))
-    : profile ? Math.round(40 + profile.score * 80) : currentBudgetForStars(quality.currentStars);
   const minimumGrowth = classType === "draft" && quality.potentialStars === 2.5 ? 1 : 8;
   const baselineBudget = classType === "draft"
     ? Math.min(draftCap, Math.max(isGoat ? 108 : 0, draftCurrentBudget(quality,profile,isGoat ? null : calibration)))
-    : calibration && !isGoat ? Math.round((estimatedBudget + calibration.current) / 2) : estimatedBudget;
+    : freshmanCurrentBudget(quality.potentialStars);
+  const overallMin = classType === "freshman" ? FRESHMAN_CURRENT_MIN : DRAFT_CURRENT_MIN;
+  const overallMax = classType === "freshman" ? Math.min(FRESHMAN_CURRENT_MAX,draftCap) : draftCap;
   const requestedBudget = Math.min(potentialBudget - minimumGrowth,
-    isGoat ? Math.max(108,baselineBudget + currentAdjustment) : baselineBudget + currentAdjustment);
+    classType !== "freshman" && isGoat ? Math.max(108,baselineBudget + currentAdjustment) : baselineBudget + currentAdjustment);
   const desiredGrowth = calibration && !isGoat ? Math.round(calibration.dribbleGrowth) : 8;
   const capacity=currentMaximums.reduce((sum,value)=>sum+value-2,0);
   const floor=currentMinimums.reduce((sum,value)=>sum+value-2,0);
-  if (capacity<DRAFT_CURRENT_MIN || floor>draftCap || floor>potentialBudget ||
-      potentialBudget<DRAFT_CURRENT_MIN || currentMinimums.some((value,index)=>value>currentMaximums[index])) {
-    throw new Error("Current-rating limits cannot fit the 42% minimum or overall cap. Adjust the limits or class settings.");
+  if (capacity<overallMin || floor>overallMax || floor>potentialBudget ||
+      potentialBudget<overallMin || currentMinimums.some((value,index)=>value>currentMaximums[index])) {
+    throw new Error("Current-rating limits cannot fit the minimum or overall cap. Adjust the limits or class settings.");
   }
-  const currentBudget=Math.max(DRAFT_CURRENT_MIN,floor,Math.min(requestedBudget,draftCap,capacity,potentialBudget));
+  const currentBudget=Math.max(overallMin,floor,Math.min(requestedBudget,overallMax,capacity,potentialBudget));
   const growth = Math.max(0, Math.min(desiredGrowth, potentialBudget - currentBudget,
     potentialMaximums[dribbleIndex] - currentMinimums[dribbleIndex],
     capacity-currentBudget+potentialMaximums[dribbleIndex]-currentMaximums[dribbleIndex]));
@@ -8219,7 +8303,9 @@ function generateAppearanceRaw(gender,real=false,classYear=null,country=null) {
   const skinWeights = eastAsian ? [85,14,1,0] : european ? [90,7,2,1]
     : southAsian ? [5,45,40,10] : northAfrican ? [35,45,15,5]
     : subSaharan ? [2,8,35,55] : caribbean ? [10,20,35,35]
-    : latinAmerican ? [30,40,20,10] : country === "ZA" ? [25,20,25,30] : null;
+    : latinAmerican ? [30,40,20,10] : country === "ZA" ? [25,20,25,30]
+    : country === "US" ? [40,20,20,20] : country === "CA" ? [60,22,10,8]
+    : country === "AU" ? [65,20,10,5] : null;
   const palette =
     real ? APPEARANCE_PALETTES[1] : skinWeights
       ? weightedPick(APPEARANCE_PALETTES.map((group,index)=>[group,skinWeights[index]]))
@@ -8987,6 +9073,13 @@ function validSharedRating(code,pair,position,gender,potentialStars) {
   return true;
 }
 
+function playerCurrentMinimum(player,code) {
+  if (player.classType !== "freshman" ||
+      (code === "DNK" && (player.eraRestrictions?.noDunk || player.gender === "1")) ||
+      (code === "TPT" && player.eraRestrictions?.noThree)) return 2;
+  return 4;
+}
+
 function modernDraftQuality(sourcePlayer, gender = "0") {
   const pickNumber = Number(sourcePlayer.draftPick || sourcePlayer.projectedPick);
   const measured = Number(sourcePlayer.proPotential?.stars);
@@ -9157,13 +9250,14 @@ function applySharedRatings(player,history,imported = {}) {
       ? pairs.length ? [0,1].map(side=>Math.round((3*validUpload[side]+2*median(side))/5)) : validUpload.slice()
       : [median(0),median(1)];
     if (!["SPD","STR","STM"].includes(code)) {
-      const [currentMin,configuredCurrentMax]=attributeBounds(code,"c"), [potentialMin,configuredPotentialMax]=attributeBounds(code,"p");
+      const [configuredCurrentMin,configuredCurrentMax]=attributeBounds(code,"c"), [potentialMin,configuredPotentialMax]=attributeBounds(code,"p");
+      const currentMin=Math.max(configuredCurrentMin,playerCurrentMinimum(player,code));
       const defaultDunker=code==="DNK" && player.gender==="1" && player.reportedDunk &&
         document.getElementById("DNKcmax").dataset.userModified!=="true";
       const currentMax=defaultDunker?10:configuredCurrentMax;
       const potentialMax=defaultDunker?10:configuredPotentialMax;
       const genderMax=code==="DNK" && player.gender==="1" ? (player.reportedDunk?10:2) : 20;
-      const max=Math.min(currentMax,potentialMax,genderMax,currentPositionCap(player.pos,code,player.arc));
+      const max=Math.min(currentMax,potentialMax,genderMax,currentPositionCap(player.pos,code,player.arc,player.classType));
       if (currentMin>max || potentialMin>Math.min(potentialMax,genderMax)) {
         rejected = true;
         continue;
@@ -9179,7 +9273,7 @@ function applySharedRatings(player,history,imported = {}) {
   let updatedCurrent = ATTRS.reduce((sum,[code])=>sum+updatedAttributes[code][0]-2,0);
   while (player.draftOverallCap && updatedCurrent > player.draftOverallCap) {
     const candidates = ATTRS.map(([code])=>code)
-      .filter(code=>updatedAttributes[code][0] > attributeBounds(code,"c")[0])
+      .filter(code=>updatedAttributes[code][0] > Math.max(attributeBounds(code,"c")[0],playerCurrentMinimum(player,code)))
       .sort((a,b)=>updatedAttributes[b][0]-updatedAttributes[a][0]);
     if (!candidates.length) break;
     const code = candidates[0];
@@ -9192,7 +9286,7 @@ function applySharedRatings(player,history,imported = {}) {
       !(code==="DNK" && player.eraRestrictions?.noDunk) &&
       updatedAttributes[code][0] < Math.min(attributeBounds(code,"c")[1],attributeBounds(code,"p")[1],
         code==="DNK" && player.gender==="1" && !player.reportedDunk ? 2 : 20,
-        currentPositionCap(player.pos,code,player.arc)));
+        currentPositionCap(player.pos,code,player.arc,player.classType)));
     if (!candidates.length) break;
     const code = candidates.sort((a,b)=>updatedAttributes[b][1]-updatedAttributes[a][1])[0];
     const current=updatedAttributes[code][0]+1;
@@ -9238,8 +9332,9 @@ function applySharedRatings(player,history,imported = {}) {
     rejected = true;
     for (const [code] of ATTRS) updatedAttributes[code] = player.attributes[code];
   }
-  if (name!==player.arc && (updatedCurrent>draftOverallCap(null,player.gender,null,name) ||
-      ATTRS.some(([code])=>updatedAttributes[code][0]>currentPositionCap(player.pos,code,name)))) {
+  const newCap=player.classType==="freshman" ? player.draftOverallCap : draftOverallCap(null,player.gender,null,name);
+  if (name!==player.arc && (updatedCurrent>newCap ||
+      ATTRS.some(([code])=>updatedAttributes[code][0]>currentPositionCap(player.pos,code,name,player.classType)))) {
     rejected=true;
     name=player.arc;
   }
@@ -9248,7 +9343,7 @@ function applySharedRatings(player,history,imported = {}) {
   if (name !== player.arc && validSharedRating("arc",name,player.pos,player.gender,player.potentialStars)) {
     const style=ARCHETYPES.find(item=>item.name===name);
     player.arc=style.name;player.pri=style.pri;player.sec=style.sec;
-    player.draftOverallCap=draftOverallCap(null,player.gender,null,name);
+    player.draftOverallCap=newCap;
   } else if (name !== player.arc) rejected = true;
   if (rejected) player.appearanceWarnings.push("Some imported or shared attribute edits were incompatible with this player or era and were adjusted or not applied.");
 }
@@ -9282,7 +9377,8 @@ function makePlayer(
   id,
   tierName,
   sourcePlayer = null,
-  surnameCounts = new Map()
+  surnameCounts = new Map(),
+  firstNameCounts = new Map()
 ) {
 
   const gender = document.getElementById("gender").value;
@@ -9392,7 +9488,10 @@ const cleanedReal = sourcePlayer ? (function () {
 })() : null;
 
 const firstName =
-  cleanedReal ? cleanedReal.fn : pick(firstNames);
+  cleanedReal ? cleanedReal.fn : chooseClassSurname(firstNames, firstNameCounts);
+
+const firstNameKey = surnameKey(firstName);
+firstNameCounts.set(firstNameKey, (firstNameCounts.get(firstNameKey) || 0) + 1);
 
 const lastName =
   cleanedReal ? cleanedReal.ln : chooseClassSurname(namePool.last, surnameCounts);
@@ -9425,7 +9524,9 @@ const hometown =
       position, sourcePlayer, modernDraft ? {potentialStars:5} : quality, gender, era.noThree, era.noDunk, modernDraft
     );
 
-  const draftCap = draftOverallCap(sourcePlayer,gender,classYear,archetype.arc);
+  const draftCap = classType === "freshman"
+    ? (quality.potentialStars === 5 ? FRESHMAN_CURRENT_MAX : Math.floor(144 * 0.60))
+    : draftOverallCap(sourcePlayer,gender,classYear,archetype.arc);
   const countryAdjustment = !sourcePlayer
     ? fictionalCountryRatingAdjustment(country) : 0;
   const ratingResult = modernDraft
@@ -9545,7 +9646,10 @@ else {
       draftCap,
 
     draftOverallFloor:
-      DRAFT_CURRENT_MIN,
+      classType === "freshman" ? FRESHMAN_CURRENT_MIN : DRAFT_CURRENT_MIN,
+
+    classType:
+      classType,
 
     reportedDunk:
       reportedDunk,
@@ -9727,7 +9831,7 @@ else {
   }
   player.eraRestrictions = era;
   if (!sourcePlayer && namePool.approximateNames) {
-    player.appearanceWarnings.push("Country-specific names are unavailable; using an approximate regional or US name pool.");
+    player.appearanceWarnings.push("Country names are a small approximate list and may repeat.");
   }
   if (modernDraft) {
     const nonCore = item => Object.fromEntries(Object.entries(item || {}).filter(([code])=>
@@ -9771,7 +9875,7 @@ function playerEditNotice(warnings) {
   if (warnings.some(w => /^(The imported appearance baseline is invalid|Some community appearance values were unsupported|Some (?:imported or )?shared attribute edits were incompatible)/.test(w)))
     notices.push("Some saved edits could not be applied.");
   for (const warning of warnings) {
-    if (/^(Country-specific names are unavailable|College stats were skipped|Position was unavailable|Potential was raised)/.test(warning) &&
+    if (/^(Country names are a small approximate list|Country-specific names are unavailable|College stats were skipped|Position was unavailable|Potential was raised)/.test(warning) &&
         !notices.includes(warning)) notices.push(warning);
   }
   return notices.join(" ");
@@ -9820,14 +9924,16 @@ async function recycleClassPlayers(indexes, onProgress = () => {}) {
   onProgress(0.1);
   await window.__HOOPLAND_PREPARE_REAL_PLAYERS(chosen,state.gender);
   attachRosterAppearances(chosen,state.gender,state.type,state.year);
-  const counts=new Map();
+  const counts=new Map(), firstCounts=new Map();
   generated.forEach((player,index)=>{
     if (selected.includes(index)) return;
     const key=surnameKey(player.ln);
     counts.set(key,(counts.get(key)||0)+1);
+    const firstKey=surnameKey(player.fn);
+    firstCounts.set(firstKey,(firstCounts.get(firstKey)||0)+1);
   });
   const replacements=selected.map((index,i)=>
-    makePlayer(generated[index].id,state.tierPlan[index],chosen[i],counts));
+    makePlayer(generated[index].id,state.tierPlan[index],chosen[i],counts,firstCounts));
   selected.forEach(index=>state.excluded.add(recycleNameKey(generated[index])));
   selected.forEach((index,i)=>{generated[index]=replacements[i];});
   state.candidates=state.candidates.filter((_,index)=>!consumed.has(index));
@@ -9961,7 +10067,7 @@ async function generateClass(onProgress = () => {}) {
     }
 
 
-    const surnameCounts = new Map();
+    const surnameCounts = new Map(), firstNameCounts = new Map();
     onProgress(mode === "real" ? 0.8 : 0.1);
 
     for (
@@ -9980,7 +10086,8 @@ async function generateClass(onProgress = () => {}) {
           index,
           tierPlan[index - 1],
           sourcePlayer,
-          surnameCounts
+          surnameCounts,
+          firstNameCounts
         )
       );
       onProgress((mode === "real" ? 0.8 : 0.1) +
@@ -13463,9 +13570,9 @@ classSizePlus.addEventListener(
       const pair=physical?[player.physical[code==="STM"?"STA":code],player.physical[code==="STM"?"STA":code]]:player.attributes[code];
       for (let side=0;side<2;side++) {
         const input=document.createElement("input");
-        input.type="number";input.min=physical?"4":"1";
+        input.type="number";input.min=physical?"4":side?"1":String(playerCurrentMinimum(player,code)/2);
         const dunkLimit=code==="DNK" && player.gender==="1" ? (player.reportedDunk?5:1) : 10;
-        input.max=String(physical?10:side?dunkLimit:Math.min(dunkLimit,currentPositionCap(player.pos,code,player.arc)/2));
+        input.max=String(physical?10:side?dunkLimit:Math.min(dunkLimit,currentPositionCap(player.pos,code,player.arc,player.classType)/2));
         input.step="0.5";
         input.value=String(pair[side]/2);
         input.setAttribute("aria-label",label+" "+(side?"potential":"actual"));
@@ -13481,7 +13588,8 @@ classSizePlus.addEventListener(
             return;
           }
           if (!physical) {
-            if (next[0]>currentPositionCap(player.pos,code,player.arc) ||
+            if (next[0]<playerCurrentMinimum(player,code) ||
+                next[0]>currentPositionCap(player.pos,code,player.arc,player.classType) ||
                 next[1]>dunkLimit*2) {
               $("hlPvRatingError").textContent="Actual "+label+" exceeds the position or gender limit.";
               input.value=String(player.attributes[code][side]/2);
@@ -13540,15 +13648,16 @@ classSizePlus.addEventListener(
       $("hlPvArchetype").value=player.arc;
       return;
     }
-    if (player.currentPoints>draftOverallCap(null,player.gender,null,name) ||
-        ATTRS.some(([code])=>player.attributes[code][0]>currentPositionCap(player.pos,code,name))) {
+    const newCap=player.classType==="freshman" ? player.draftOverallCap : draftOverallCap(null,player.gender,null,name);
+    if (player.currentPoints>newCap ||
+        ATTRS.some(([code])=>player.attributes[code][0]>currentPositionCap(player.pos,code,name,player.classType))) {
       $("hlPvRatingError").textContent="Reduce actual ratings to the new archetype's limits first.";
       $("hlPvArchetype").value=player.arc;
       return;
     }
     const style=ARCHETYPES.find(item=>item.name===name);
     player.arc=style.name;player.pri=style.pri;player.sec=style.sec;
-    player.draftOverallCap=draftOverallCap(null,player.gender,null,name);
+    player.draftOverallCap=newCap;
     if(player.sharedAppearanceIdentity){
       if(!player.sharedRatingEdits)player.sharedRatingEdits={};
       player.sharedRatingEdits.arc=name;

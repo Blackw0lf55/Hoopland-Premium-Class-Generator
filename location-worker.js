@@ -795,7 +795,7 @@ window.__HOOPLAND_PREPARE_REAL_PLAYERS=async function(players,gender){
   const proPromise=(async()=>{try{
     if(type==="draft"&&Number.isInteger(year))
       await prepareProfessionalPotential(players,gender,year,new Date(),false,value=>{proDone=value;report();});
-    else if(type==="freshman"&&Number.isInteger(year)&&year<=lastCompletedProSeason(gender)-5)
+    else if(type==="freshman"&&Number.isInteger(year)&&year<lastCompletedProSeason(gender))
       await prepareProfessionalPotential(players,gender,year,new Date(),true,value=>{proDone=value;report();});
   }catch(e){console.warn("Professional potential lookup failed",e);}
   finally{proDone=1;report();}})();

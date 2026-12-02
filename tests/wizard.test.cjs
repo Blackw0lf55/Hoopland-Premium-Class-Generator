@@ -25,6 +25,7 @@ test("class feedback keeps important limitations without routine generation deta
     "Some saved edits could not be applied.");
   assert.match(playerEditNotice(["Potential was raised to accommodate starting attributes and configured minimums."]),/Potential was raised/);
   assert.match(playerEditNotice(["Country-specific names are unavailable; using an approximate regional or US name pool."]),/Country-specific names/);
+  assert.match(playerEditNotice(["Country names are a small approximate list and may repeat."]),/small approximate list/);
   assert.match(classResultMessage(0,false,"",2),/2 real players have estimated height or weight/);
   const player={ht:86,wt:200,estimatedDimensions:{ht:true,wt:true}};
   assert.equal(updatePlayerDimension(player,"ht","81"),true);

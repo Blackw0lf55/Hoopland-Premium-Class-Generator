@@ -26,7 +26,9 @@ restriction on the appearance editor or real players. Existing grayscale
 export rules still apply to historical classes through 1965.
 Fictional players use broad country/region skin-palette weights, with
 variation; East Asian, South Asian, Middle Eastern/North African and Latin
-American profiles also favor dark hair. These are generator defaults, not
+American profiles also favor dark hair. Modern hairstyles include additional
+textured styles for darker palettes and favor selected styles for Hong Kong;
+both genders retain a variety of styles. These are generator defaults, not
 demographic measurements. The appearance editor can change them.
 
 Attribute actual and potential caps adjust in 0.5 increments. The left and right
@@ -75,9 +77,8 @@ in the player preview, and reported after generation. Missing measurements use
 the same center-weighted estimates and men's height rule; supplied real measurements are not altered.
 Height (inches) and
 weight (pounds) can be corrected in Edit Attributes before download; changes
-are local to the class. Men's freshman ratings retain the previous model because
-no men's college roster was supplied. These are estimates, not verified
-rookie-season outcomes.
+are local to the class. Freshman ratings are estimates, not verified
+freshman-season outcomes.
 
 The compact reference file also stores appearance fields from the supplied
 active rosters. Real-player matches require an unambiguous name and gender;
@@ -93,8 +94,12 @@ The country selector includes every named country in the location catalog.
 Japan has a dedicated Japanese first- and last-name pool. Existing country
 pools have expanded first- and last-name lists. Additional locale pools are
 derived from [Faker](https://github.com/faker-js/faker/tree/8d7e0f2e95e5b03f6de9e8fa6d7e87560ff68703/src/locales)
-(see `data/FAKER-NAMES-LICENSE.txt`). Countries without dedicated lists use
-a regional or US fallback, which does not guarantee country-specific names.
+(see `data/FAKER-NAMES-LICENSE.txt`). The remaining selectable countries
+use small curated country-specific lists, labeled as approximate; they may
+repeat and cannot represent every language or community. Fictional first
+names and surnames favor the least-used names in each class, including when
+fictional players fill a real class. This reduces repetition without changing
+real-player names.
 Belgium remains available
 from the original selector, but has no catalog location and uses a fallback.
 For fictional men's and women's players, country weights use the same
@@ -294,15 +299,23 @@ in-game threshold is not verified.
 Growth is the assigned potential points minus current points. Tier names refer
 to potential, not guaranteed careers.
 
-For men's and women's draft and freshman classes, real and fictional players'
-current ratings use 60–115 distributable points (41.7–79.9%, displayed as
-42–80%). GOAT archetypes can reach 122 points (84.7%, displayed as 85%).
+For men's and women's draft classes, real and fictional players' current
+ratings use 60–115 distributable points (41.7–79.9%, displayed as 42–80%).
+Draft GOAT archetypes can reach 122 points (84.7%, displayed as 85%).
 Potential remains a separate career estimate. Position, era, gender and custom
 limits can prevent a player from reaching the overall maximum. Low potential
 can also limit growth; a 2-star potential is 60 points, so a player at the
 current minimum has no remaining growth. Shared and imported ratings are
 adjusted to applicable limits; incompatible edits are reported. Manual edits
 outside the range are rejected.
+
+Freshman classes use 36–86 current points (25–60%), with five-star prospects
+eligible for up to 93 points (65%). Five-star prospects normally start at
+92–93 points before fictional country adjustments; custom, positional, gender,
+era, or potential limits can reduce that figure. Current attributes are 2–5.5, or up to 6 for GOATs, subject to
+stricter position and custom limits. Women's dunking can be 1, and era-banned
+attributes remain 1. These limits apply to generated, imported, shared and
+manually edited ratings; potential limits remain separate.
 
 Regular players' current attributes start at 1 and have these position-specific
 maximums on the displayed 1–10 scale. GOAT current attributes can reach 8
@@ -320,7 +333,7 @@ instead; existing women's dunk and historical restrictions still apply.
 | FC | 7 | 7 | 7 | 6 | 6 | 7 | 4 | 5 | 7 | 7 | 6 | 7 |
 | C | 7 | 7 | 7 | 6 | 5 | 7 | 4 | 5 | 7 | 7 | 5 | 7 |
 
-For past NBA and WNBA draft classes, the generator looks up professional
+For past NBA and WNBA draft and freshman classes, the generator looks up professional
 regular-season player impact estimate (PIE) and ranks each qualifying season
 against its own league and year. The comparison group requires 400 NBA or 200
 WNBA minutes; smaller samples are shrunk toward a low baseline and flagged in
@@ -329,7 +342,10 @@ seasons (or one if that is all that qualifies) to estimate potential; the
 preview shows the seasons and flags incomplete history. Traded players use a
 combined season row, or a minutes-weighted approximation if only team stints
 are available. The search covers
-completed seasons from the draft through 32 years after it. For NBA seasons
+completed seasons from the class year through 32 years after it. Freshman
+matches must also have a reported professional-season age consistent with
+being 16–21 in the freshman year; ambiguous or unverifiable matches use a tier
+estimate instead. For NBA seasons
 before 1996–97, when NBA advanced stats are unavailable, it instead uses a
 Game Score-style box-score impact per 36 minutes, omitting steals, blocks and
 offensive rebound splits before 1973–74 and turnovers before 1977–78. That is

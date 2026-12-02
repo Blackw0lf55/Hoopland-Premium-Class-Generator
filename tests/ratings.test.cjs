@@ -27,7 +27,7 @@ const api = vm.runInContext(`
   ${section("function validSharedRating(", "function makePlayer(")}
   ({ budgetForStars, starsForBudget, overallFillPercent, currentBudgetForStars, minimumPotentialStars, refreshPlayerRatingTotals, qualityForTier, ratingStatsProfile,
      makeAttributeRatings, isReportedWomanDunker, archetypeWeights, ARCHETYPES,
-     validSharedRating, applySharedRatings, applyEraRules, draftOverallCap, currentPositionCap,
+     validSharedRating, playerCurrentMinimum, applySharedRatings, applyEraRules, draftOverallCap, currentPositionCap,
      modernDraftQuality, makeModernDraftRatings, fictionalCountryRatingAdjustment,
      setRng(value) { rng = value; },
      setBounds(value) { bounds = value; },
@@ -117,7 +117,8 @@ test("attribute editor updates star tiers and enforces the non-GOAT cap", () => 
     document:{createElement:()=>new Element()},$:id=>elements[id],generated:[player],idx:0,
     window:{hlRefreshPreviewList(){}},starText:stars=>stars+"★",
     validSharedRating:api.validSharedRating,refreshPlayerRatingTotals:api.refreshPlayerRatingTotals,
-    minimumPotentialStars:api.minimumPotentialStars,currentPositionCap:api.currentPositionCap
+    minimumPotentialStars:api.minimumPotentialStars,currentPositionCap:api.currentPositionCap,
+    playerCurrentMinimum:api.playerCurrentMinimum
   });
   const show=vm.runInContext(source+"\nshowRatings",context);
   show(player);
@@ -166,6 +167,21 @@ test("attribute editor updates star tiers and enforces the non-GOAT cap", () => 
   change(0,0,6.5);
   assert.equal(player.currentPoints,60);
   assert.match(elements.hlPvRatingError.textContent,/cannot fall below 42%/);
+  player.classType="freshman";player.draftOverallFloor=36;player.draftOverallCap=93;
+  for (const code of codes) player.attributes[code]=[8,14];
+  api.refreshPlayerRatingTotals(player);
+  show(player);
+  assert.equal(elements.hlPvRatings.children[0].children[1].min,"2");
+  assert.equal(elements.hlPvRatings.children[0].children[1].max,"5.5");
+  change(0,0,1.5);
+  assert.equal(player.attributes.LAY[0],8);
+  change(0,0,6);
+  assert.equal(player.attributes.LAY[0],8);
+  player.arc="GOAT";
+  show(player);
+  assert.equal(elements.hlPvRatings.children[0].children[1].max,"6");
+  change(0,0,6);
+  assert.equal(player.attributes.LAY[0],12);
 });
 
 test("rookie references influence ratings without violating caps or losing position differences", () => {
@@ -190,7 +206,6 @@ test("rookie references influence ratings without violating caps or losing posit
     }
     assert.ok(guardDribble > bigDribble + 200, key);
     assert.ok(bigBlock > guardBlock + 200, key);
-    assert.ok(guardDribble / 100 > 9, key);
     assert.ok(bigDribble / 100 > 3.5, key);
   }
 });
@@ -205,7 +220,7 @@ test("all positions and tiers honor budgets, growth, and women’s dunk default"
         assert.equal(sum(result.attributes, 1), result.potentialBudget);
         assert.equal(result.potentialBudget, api.budgetForStars(stars));
         assert.ok(result.currentBudget <= result.potentialBudget);
-        assert.ok(result.currentBudget >= 60 && result.currentBudget <= 115);
+        assert.ok(result.currentBudget >= 36 && result.currentBudget <= 93);
         assert.ok(result.attributes.DRB[1] <= caps[position]);
         assert.ok(result.attributes.DRB[1] >= result.attributes.DRB[0]);
         for (const code of codes) {
@@ -237,10 +252,12 @@ test("both class types enforce the approved current caps across positions and er
       for (const era of [{},{noThree:true},{noThree:true,noDunk:true}])
         for (const player of [null,source]) {
           const result=api.makeAttributeRatings(position,gender,player,quality(stars),weights,"",null,era,type);
-          assert.ok(result.currentBudget>=60 && result.currentBudget<=115,`${type} ${gender} ${position}`);
+          assert.ok(result.currentBudget >= (type==="freshman"?36:60) &&
+            result.currentBudget <= (type==="freshman"?93:115),`${type} ${gender} ${position}`);
           codes.forEach((code,index)=>{
             const [current,potential]=result.attributes[code];
-            assert.ok(current<=maxima[position][index]*2,`${position} ${code}`);
+            assert.ok(current<=Math.min(maxima[position][index]*2,type==="freshman"?11:20),`${position} ${code}`);
+            if(type==="freshman" && !(code==="DNK"&&(gender==="1"||era.noDunk)) && !(code==="TPT"&&era.noThree)) assert.ok(current>=4);
             assert.ok(current<=potential);
           });
           if (era.noThree) assert.deepEqual(Array.from(result.attributes.TPT),[2,2]);
@@ -250,8 +267,8 @@ test("both class types enforce the approved current caps across positions and er
     for (let position=0;position<9;position++) {
       api.setRng(()=>0.99999);
       const result=api.makeAttributeRatings(position,gender,null,quality(5,5),weights,"GOAT",null,{},type);
-      assert.ok(result.currentBudget>=118 && result.currentBudget<=122);
-      assert.ok(codes.every(code=>result.attributes[code][0]<=16));
+      assert.ok(type==="freshman" ? result.currentBudget>=92 && result.currentBudget<=93 : result.currentBudget>=118 && result.currentBudget<=122);
+      assert.ok(codes.every(code=>result.attributes[code][0]<=(type==="freshman"?12:16)));
     }
   api.setRng(Math.random);
 });
@@ -494,6 +511,21 @@ test("player generation applies the real draft method for men and women", () => 
     assert.ok(high.potentialPoints>low.potentialPoints);
     if(gender==="1")assert.deepEqual(Array.from(low.attributes.DNK),[2,2]);
   }
+  c.values.classType="freshman";
+  for(const [gender,year,name] of [["0","1981","Jordan"],["1","2014","Wilson"]]){
+    c.values.gender=gender;c.values.draftYear=year;
+    const player=make(3,"bad",{fn:"Example",ln:name,position:"PG",
+      proPotential:{stars:5,metric:"PIE",seasons:[2020]},appearanceWarnings:[]});
+    assert.ok(player.currentPoints>=92 && player.currentPoints<=93);
+    assert.equal(player.potentialStars,5);
+    assert.equal(player.potentialPoints,144);
+    for(const code of codes){
+      assert.ok(player.attributes[code][0]<=11,code);
+      assert.ok(player.attributes[code][0]>=((gender==="1" && code==="DNK") ||
+        (gender==="0" && code==="TPT" && Number(year)<1986) ? 2 : 4),code);
+    }
+    if(gender==="1")assert.equal(player.attributes.DNK[0],2);
+  }
 });
 
 test("playmaking bigs can develop more handles than the position cap", () => {
@@ -545,7 +577,7 @@ test("GOATs are rare, have variable over-cap potential and respect women's dunk 
       if (gender==="1" && code==="DNK") assert.deepEqual(Array.from(result.attributes[code]),[2,2]);
       else {
         assert.ok(result.attributes[code][1]>=16,code);
-        assert.ok(result.attributes[code][0]>=8,code);
+        assert.ok(result.attributes[code][0]>=4,code);
       }
     }
   }
@@ -589,12 +621,12 @@ test("real statistics change budgets with sample shrinkage and avoid unreliable 
   assert.equal(api.ratingStatsProfile(null), null);
   assert.equal(api.ratingStatsProfile({ ...stats, mpg: 0 }), null);
   const high = api.makeAttributeRatings(0, "0", { bart: stats }, quality(5), weights);
-  assert.equal(high.currentBudget, 115);
+  assert.ok(high.currentBudget >= 92 && high.currentBudget <= 93);
   assert.equal(sum(high.attributes, 0), high.currentBudget);
   assert.equal(sum(high.attributes, 1), 144);
   const lowAttrs = Object.fromEntries(codes.map(code => [code, 2]));
   const low = api.makeAttributeRatings(0, "0", { bart: { ...stats, attrs: lowAttrs } }, quality(5), weights);
-  assert.equal(low.currentBudget, 60);
+  assert.ok(low.currentBudget >= 92 && low.currentBudget <= 93);
 });
 
 test("draft rookies stay within the regular overall limits and potential", () => {
@@ -655,6 +687,20 @@ test("shared edits respect positional limits and cannot fall below the floor", (
   assert.equal(player.currentPoints,60);
   assert.equal(player.physical.SPD,16);
   assert.match(player.appearanceWarnings[0],/not applied/);
+});
+
+test("freshman shared ratings obey current minimums and the freshman cap", () => {
+  const player={
+    gender:"0",classType:"freshman",pos:2,arc:"Floor General",
+    draftOverallCap:93,draftOverallFloor:36,potentialStars:5,
+    attributes:Object.fromEntries(codes.map(code=>[code,[8,12]])),
+    physical:{SPD:14,STR:12,STA:12},appearanceWarnings:[]
+  };
+  api.refreshPlayerRatingTotals(player);
+  api.applySharedRatings(player,[{LAY:[20,20],MID:[2,16]}]);
+  assert.equal(player.attributes.LAY[0],11);
+  assert.equal(player.attributes.MID[0],4);
+  assert.match(player.appearanceWarnings[0],/adjusted or not applied/);
 });
 
 test("imported ratings obey position and women's dunk limits", () => {

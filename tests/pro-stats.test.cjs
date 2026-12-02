@@ -158,7 +158,7 @@ test("peak averages best available seasons, excludes future classes and rejects 
   assert.equal(api.proPotentialStars(.75),4);
 });
 
-test("historical freshmen can use matching professional decline without changing freshman potential", async () => {
+test("historical freshmen use matching professional potential and decline while rejecting wrong ages", async () => {
   const impacts=[.12,.18,.19,.175,.13,.12];
   const context=vm.createContext({AbortSignal,console:{warn(){}},fetch:async url=>{
     const year=Number(new URL(url,"https://example.test").searchParams.get("year"));
@@ -173,11 +173,31 @@ test("historical freshmen can use matching professional decline without changing
   const players=[{fn:"Example",ln:"Player"},{fn:"Wrong",ln:"Age"}];
   await prepare(players,"0",1995,new Date("2005-11-01T00:00:00Z"),true);
   assert.equal(players[0].historicalRegression.age,22);
-  assert.equal(players[0].proPotential,undefined);
+  assert.equal(players[0].proPotential.stars,4);
+  assert.equal(players[1].proPotential,undefined);
   assert.equal(players[1].historicalRegression,undefined);
+  assert.match(players[1].proPotentialStatus,/identity could not be verified/);
 });
 
-test("historical freshman preparation requests regression-only professional history", async () => {
+test("freshman and draft professional peaks use the same potential standards", async () => {
+  const context=vm.createContext({AbortSignal,console:{warn(){}},fetch:async url=>{
+    const year=Number(new URL(url,"https://example.test").searchParams.get("year"));
+    const rows=year>=2018 && year<=2023
+      ? [{id:"1",name:"Elite Player",age:year-1996,minutes:1200,impact:.2,percentile:year===2020?.99:.98}]
+      : [];
+    return Response.json({ok:true,gender:"women",year,metric:"PIE",rows});
+  }});
+  const prepare=vm.runInContext(`${clientCode};prepareProfessionalPotential`,context);
+  const freshman={fn:"Elite",ln:"Player"}, draft={fn:"Elite",ln:"Player",draftPick:1};
+  const now=new Date("2023-11-01T00:00:00Z");
+  await prepare([freshman],"1",2014,now,true);
+  await prepare([draft],"1",2018,now,false);
+  assert.equal(freshman.proPotential.stars,5);
+  assert.equal(freshman.proPotential.stars,draft.proPotential.stars);
+  assert.deepEqual(Array.from(freshman.proPotential.seasons),Array.from(draft.proPotential.seasons));
+});
+
+test("historical freshman preparation requests professional history with age verification", async () => {
   const {default:worker}=await import("../location-worker.js");
   const csv=fs.readFileSync(path.join(__dirname,"..","data/location-catalog.csv"),"utf8");
   const env={ASSETS:{fetch:async r=>new URL(r.url).pathname.endsWith(".csv")?new Response(csv):new Response(html)}};
