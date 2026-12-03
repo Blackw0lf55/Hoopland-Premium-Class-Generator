@@ -377,6 +377,16 @@ test("reported invalid coordinates are excluded from the location catalog", () =
   }
 });
 
+test("Philippines catalog contains each supplied coordinate exactly once", () => {
+  const csv = fs.readFileSync(path.join(__dirname,"..","data/location-catalog.csv"),"utf8");
+  const points=csv.split(/\r?\n/).filter(row=>row.startsWith("Philippines,"))
+    .map(row=>row.split(",").slice(-2).join(",")).sort();
+  const supplied=["611,12517","692,12208","719,12546","848,12465","895,12554","1032,12389","1064,12297","1072,12256",
+    "1441,12104","1444,12098","1448,12102","1452,12106","1455,12102","1458,12109","1460,12098",
+    "1463,12106","1463,12112","1468,12104","1481,12105","1503,12068"];
+  assert.deepEqual(points,supplied.sort());
+});
+
 test("all named catalog countries are selectable and resolve fictional players within that country", async () => {
   const {default:worker}=await import("../location-worker.js");
   const html=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");

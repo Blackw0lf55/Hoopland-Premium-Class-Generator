@@ -180,47 +180,56 @@ test("country chances use NBA counts, retain a fallback and redistribute selecte
   assert.equal(only.get("IN"),1);
 });
 
-test("country buttons update chances on deselection and retain one selected country", () => {
+test("country editor replaces, adds and removes countries without discarding percentages", () => {
   const countriesCode = html.slice(html.indexOf("const NBA_COUNTRY_COUNTS = {"), html.indexOf("const NAMES = {"));
   const selectorCode = html.slice(html.indexOf("  const flag=code=>{"), html.indexOf("\n  let page=0;", html.indexOf("  const flag=code=>{")));
-  const box = {children:[],appendChild(child){this.children.push(child);}};
-  const options = {};
-  const attrContinue = {};
-  const mode = {value:"fictional",addEventListener(type,fn){this.change=fn;}};
+  function element(){
+    return {
+      children:[],attributes:{},
+      set innerHTML(value){this.children=[];},
+      appendChild(child){this.children.push(child);},
+      append(...children){this.children.push(...children);},
+      scrollIntoView(){},
+      setAttribute(name,value){this.attributes[name]=value;},
+      addEventListener(type,fn){this[type]=fn;}
+    };
+  }
+  const box=element(), grid=element(), options=element(), attrContinue=element();
+  const add=element(), cancel=element(), picker=element(), remaining=element();
+  const mode=element();mode.value="fictional";
   const window = {};
-  const document = {createElement:()=>({
-    attributes:{}, children:[], classList:{toggle(){}},
-    append(...children){this.children.push(...children);},
-    setAttribute(name,value){this.attributes[name]=value;},
-    addEventListener(type,fn){this[type]=fn;}
-  })};
+  const document = {createElement:element};
   const api = vm.runInNewContext(`${countriesCode}\n${selectorCode}\n({countries:COUNTRIES,chances:countryChances,valid:validCountryPercentages})`,
-    {window,document,setStatus(){},$:id=>({hlCountries:box,hlCountryOptions:options,hlAttrContinue:attrContinue,mode})[id]});
-  const container = code => box.children[api.countries.findIndex(([c])=>c===code)];
-  const button = code => container(code).children[1];
-  const input = code => container(code).children[0];
+    {window,document,setStatus(){},$:id=>({hlCountries:box,hlCountryOptions:options,hlAttrContinue:attrContinue,
+      hlCountryPicker:picker,hlCountryGrid:grid,hlAddCountry:add,hlCountryCancel:cancel,hlCountryRemaining:remaining,mode})[id]});
+  const container = code => box.children[[...window.ENABLED_COUNTRIES].indexOf(code)];
+  const input = code => container(code).children[3];
+  const choice = code => grid.children[api.countries.findIndex(([c])=>c===code)];
+  assert.equal(window.ENABLED_COUNTRIES.size,10);
+  assert.deepEqual([...window.ENABLED_COUNTRIES],["US","FR","CA","AU","DE","NG","RS","ES","BS","CM"]);
   assert.equal(api.valid(),true);
-  assert.equal(container("US").children.length,3);
-  assert.equal(container("IN").children.length,3);
-  button("US").click();
-  assert.equal(input("US").value,"0.00");
-  assert.equal(button("US").attributes["aria-pressed"],"false");
+  const share=window.COUNTRY_PERCENTAGES.get("FR");
+  container("FR").children[0].click();
+  assert.equal(picker.hidden,false);
+  assert.equal(choice("US").disabled,true);
+  choice("PH").click();
+  assert.equal(picker.hidden,true);
+  assert.equal(window.COUNTRY_PERCENTAGES.get("PH"),share);
+  assert.equal(window.ENABLED_COUNTRIES.has("FR"),false);
   assert.equal(api.valid(),true);
-  for(const [code] of api.countries) if(code!=="IN" && window.ENABLED_COUNTRIES.has(code)) button(code).click();
-  assert.equal(input("IN").value,"100.00");
-  button("IN").click();
-  assert.equal(button("IN").attributes["aria-pressed"],"true");
-  button("US").click();
-  input("US").value="70";input("US").input();
-  input("IN").value="30";input("IN").input();
+  add.click();choice("FR").click();
+  assert.equal(window.COUNTRY_PERCENTAGES.get("FR"),0);
+  container("FR").children[4].click();
+  assert.equal(window.COUNTRY_PERCENTAGES.get("FR"),1);
+  assert.equal(api.valid(),false);
+  assert.match(remaining.textContent,/-1.00%/);
+  input("FR").value="";input("FR").input();
+  assert.equal(api.valid(),false);
+  container("FR").children[5].click();
   assert.equal(api.valid(),true);
-  assert.equal(window.COUNTRY_PERCENTAGES.get("US"),70);
-  input("IN").value="";input("IN").input();
-  assert.equal(api.valid(),false);
-  input("IN").value="30.001";input("IN").input();
-  assert.equal(api.valid(),false);
-  input("IN").value="29";input("IN").input();
-  assert.equal(api.valid(),false);
+  assert.equal(window.COUNTRY_PERCENTAGES.get("PH"),share);
+  for(const code of [...window.ENABLED_COUNTRIES]) if(code!=="PH") container(code).children[5].click();
+  assert.equal(container("PH").children[5].disabled,true);
   assert.equal(options.hidden,false);
   mode.value="real";
   mode.change();
@@ -230,8 +239,8 @@ test("country buttons update chances on deselection and retain one selected coun
   mode.change();
   assert.equal(options.hidden,false);
   assert.equal(attrContinue.textContent,"CONTINUE ▶");
-  assert.equal(button("IN").attributes["aria-pressed"],"true");
-  assert.equal(button("CA").attributes["aria-pressed"],"false");
+  assert.equal(window.ENABLED_COUNTRIES.has("PH"),true);
+  assert.equal(window.ENABLED_COUNTRIES.has("CA"),false);
 });
 
 test("wizard titles and progress reflect country selection and real-class skipping", () => {

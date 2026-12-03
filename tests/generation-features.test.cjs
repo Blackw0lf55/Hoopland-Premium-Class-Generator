@@ -149,6 +149,9 @@ test("all selectable countries produce varied fictional appearances for both gen
     function buildAccessories(){return []}
     ${selector}\n${appearance}
     ({countries:COUNTRIES.map(([code])=>code),generate:generateAppearance})`);
+  const phSkins=new Set(["7A444A","A05B53","BF7958"]);
+  const phHair=new Set([0,1,2,4,5,7,8,9,10,11,12,13,14,15,16,18,19,30,33,36,41,42,46,47,51,56,59,60,61,65,83,84,86,88,90,92,93,94,95,96,97,98,99,100,101,102,103,104,105,132,133,134,136,138]);
+  const phFacial=new Set([0,1,2,5,7,10,15,16,25,26,27,28,29]);
   for(const country of api.countries) for(const gender of ["0","1"]){
     const skins=new Set(),styles=new Set();
     for(let i=0;i<80;i++){
@@ -156,9 +159,18 @@ test("all selectable countries produce varied fictional appearances for both gen
       skins.add(a.skinC);styles.add(a.hair);
       assert.match(a.hair,/^\d{4}$/);
       assert.ok(Number(a.hair)<=170);
+      if(country==="PH"){
+        assert.ok(phSkins.has(a.skinC),a.skinC);
+        assert.ok(["141020","262539"].includes(a.hairC),a.hairC);
+        assert.ok(gender==="1" ? Number(a.fHair)===0 : phHair.has(Number(a.hair)) && phFacial.has(Number(a.fHair)));
+      }
     }
     assert.ok(skins.size>1,`${country} ${gender} skin variation`);
     assert.ok(styles.size>1,`${country} ${gender} hairstyle variation`);
+  }
+  for(let i=0;i<80;i++){
+    const a=api.generate("0",false,1950,"PH");
+    assert.ok(phHair.has(Number(a.hair)) && phFacial.has(Number(a.fHair)));
   }
 });
 

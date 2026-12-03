@@ -2153,12 +2153,16 @@ html body .hl-physical-row input{width:100%;min-width:0;padding:6px 2px;text-ali
 
 html body #secAttr,html body #secPhys,html body #secAppear,html body #secGen,html body #secPreview{display:none!important;}
 .hl-sub{margin:14px 6px 8px;}
-.hl-countries{display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:12px;margin:0 6px 16px;}
-.hl-country{text-align:center;min-width:0;}
-html body .hl-country input[type=number]{width:100%;min-width:0;min-height:44px;height:44px;margin:3px 0;padding:4px 2px!important;text-align:center;font-size:.8rem;}
-html body .hl-country button.secondary{display:block;width:44px;height:44px;min-height:44px;margin:4px auto 0;padding:0!important;box-shadow:none!important;font-size:1.2rem;line-height:1;opacity:.5;}
-html body .hl-country.on button.secondary{opacity:1;}
-.hl-country .code{display:block;margin-top:2px;font-size:.7rem;font-weight:700;line-height:1.2;}
+.hl-countries{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:10px;margin:0 0 16px;}
+.hl-country{display:flex;align-items:center;gap:6px;min-width:0;padding:8px;border:2px solid #2783c9;background:#164a8e;}
+html body .hl-country input[type=number]{width:65px;min-width:0;min-height:44px;height:44px;margin:0;padding:4px!important;text-align:center;}
+html body .hl-country button.secondary{min-width:42px;width:42px;height:44px;min-height:44px;margin:0;padding:0!important;box-shadow:none!important;}
+html body .hl-country .hl-country-flag{font-size:1.5rem;}
+.hl-country-name{flex:1;min-width:0;font-size:.82rem;overflow-wrap:anywhere;}
+.hl-country-picker{margin:12px 0;padding:12px;border:2px solid #2783c9;background:#164a8e;}
+.hl-country-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:8px;margin:10px 0;}
+html body .hl-country-grid button.secondary{min-width:0;padding:5px!important;font-size:1.4rem;}
+.hl-country-grid button span{display:block;font-size:.7rem;}
 .hl-pager{height:min(52vh,430px);overflow:auto;margin:0 6px;}
 .hl-list{display:flex;flex-direction:column;gap:6px;height:100%;}
 .hl-entry{display:flex;flex:0 0 44px;min-height:44px;gap:4px;}
@@ -2527,8 +2531,15 @@ html{background-color:#06143a!important;}
   <div class="hl-page" data-page="4">
     <div id="hlCountryOptions">
       <div class="hl-q-label hl-sub">Countries</div>
-      <p class="hl-hint">Edit percentages to total 100%. Tap a flag to include or exclude a country.</p>
+      <p class="hl-hint">Edit percentages to total 100%. Tap a flag to replace a country, or add another.</p>
       <div id="hlCountries" class="hl-countries"></div>
+      <button type="button" class="secondary" id="hlAddCountry">ADD COUNTRY</button>
+      <p id="hlCountryRemaining" role="status" aria-live="polite"></p>
+      <div id="hlCountryPicker" class="hl-country-picker" hidden>
+        <div class="hl-q-label hl-sub">Select country</div>
+        <div id="hlCountryGrid" class="hl-country-grid"></div>
+        <button type="button" class="secondary" id="hlCountryCancel">CANCEL</button>
+      </div>
     </div>
     <div id="hlStatusSlot"></div>
     <div class="hl-nav"><button type="button" class="secondary" data-back="3">◀ BACK</button><button type="button" class="primary" id="hlSubmit">SUBMIT CLASS</button></div>
@@ -2952,9 +2963,11 @@ const NBA_COUNTRY_COUNTS = {
 const COUNTRIES = [
   "US","CA","AU","FR","UK","DE","ES","RS","BE",
   "DZ","AT","BS","BB","BA","BG","CM","KY","HR","CU","EC","EG","FI","HT",
-  "HK","HU","IN","IE","JP","LY","LT","ME","NL","NG","PS","PA","PR","RO",
+  "HK","HU","IN","IE","JP","LY","LT","ME","NL","NG","PS","PA","PH","PR","RO",
   "RU","SN","SI","ZA","CH","SY","TT","TR","UG","AE","UY","UZ"
 ].map(code => [code, NBA_COUNTRY_COUNTS[code] || 0.1]);
+
+const DEFAULT_COUNTRIES = Object.keys(NBA_COUNTRY_COUNTS).slice(0,10);
 
 function selectedCountryWeights(enabled, percentages) {
   return COUNTRIES.filter(([code]) => !enabled || enabled.has(code))
@@ -3523,6 +3536,11 @@ const ADDITIONAL_COUNTRY_NAMES = Object.fromEntries(Object.entries({
   ME:["Aleksandar Bojan Ivan Luka Marko Milos Nikola Petar","Ana Ivana Jelena Katarina Milica Milena Nina Tamara","Bulatovic Djukanovic Ivanovic Jovanovic Markovic Popovic Radovic Vukovic"],
   PS:["Ahmad Ali Fadi Khalil Mahmoud Mohammad Omar Yazan","Amal Hala Lina Malak Mariam Noor Rania Yasmin","AbuSalah Barghouti Hamdan Khalil Mansour Nasser Saleh Tamimi"],
   PA:["Alberto Carlos Edwin Gabriel Jose Luis Miguel Ricardo","Ana Carla Daniela Gabriela Karla Maria Paola Yaritza","Alvarado Castillo Chen Gonzalez Herrera Morales Quintero Rodriguez"],
+  PH:[
+    "Aaron Abel Abraham Adrian Albert Alden Alejandro Alexander Alfred Alvin Andre Andres Andrew Angelo Anthony Antonio Arnel Arthur Benedict Benjamin Bernard Brian Carl Carlo Carlos Cedric Christian Christopher Clarence Claudio Conrad Daniel Danilo Darwin David Dennis Diego Dominic Edgar Edmund Eduardo Elijah Emmanuel Enrico Enzo Eric Ernesto Ferdinand Fernando Francis Francisco Franco Franklin Gabriel Genesis Gerald Gilbert Giovanni Grant Hector Ian Inigo Isaac Ivan Jacob Jake James Jared Jasper Jay Jerome Jericho Jim Joaquin Joel John Jonathan Jorge Joseph Joshua Josue Juan Julian Julius Justin Karl Ken Kenneth Kevin Kim Kurt Lawrence Lorenzo Luis Manuel Marco Marcus Mario Mark Martin Marvin Matthew Melvin Michael Micah Miguel Mike Nathan Neil Nicolas Noel Oliver Paolo Patrick Paul Pedro Philip Rafael Ramon Raymond Rene Ricardo Richard Roberto Robert Rolando Ronald Ryan Samuel Santiago Sean Sebastian Seth Tristan Vincent Victor",
+    "Abigail Adela Adelaida Agnes Aileen Aimee Alicia Alyssa Amanda Amara Amelia Amihan Ana Andrea Angela Angelica Angelique Anita Anne Antonia Arlene Aurora Beatriz Belinda Bernadette Bianca Brenda Camilia Camille Carla Carmen Carolina Cassandra Catalina Catherine Cecilia Celeste Charity Charmaine Cheryl Christina Christine Clara Clarissa Corazon Cristina Daisy Danica Daphne Diana Diane Divina Dolores Dorothy Elaine Elena Elisa Elizabeth Ella Ellen Eloisa Emilia Emma Erica Erika Esther Eva Evelyn Faith Fatima Felisa Frances Francisca Gabriela Gemma Gertrudes Gina Gloria Grace Hannah Hazel Imelda Irene Isabel Isabella Jasmine Jean Jenny Jennifer Jessica Jill Joanna Jocelyn Johanna Josephine Joy Joyce Judith Julia Juliana Karen Karina Katherine Katrina Kristine Lea Leah Leni Leonora Lilia Liza Lorraine Lourdes Lucia Lucille Luisa Luz Maita Manuela Mara Margarita Maria Marian Maribel Maricel Mariel Marigold Marina Marisol Marissa Martha May Melanie Melissa Mercedes Mia Michelle Mikaela Milagros Miriam Monica Myra Nancy Natalia Natividad Nerissa Nicole Nina Norma Olivia Patricia Paula Pilar Rebecca Regina Remedios Rhea Rita Rosa Rosario Rose Rosita Rowena Ruby Ruth Sabrina Samantha Sandra Sarah Sheila Sofia Sophia Stephanie Susan Teresa Theresa Victoria Vilma Virginia Yvonne Zenaida",
+    "Abad Abalos Abaya Abella Abesamis Abreu Acosta Adriano Agbayani Aguilar Aguinaldo Aguirre Alcaraz Alcantara Alejandrino Alfaro Alonzo Alvarez Ambrosio Angeles Antonio Aquino Aragon Arce Arellano Arriola Asuncion Austria Avila Bacani Balagtas Balbuena Baltazar Bautista Belmonte Bernal Borja Buenaventura Caballero Cabrera Calma Campos Canlas Caparas Carlos Carpio Castillo Castro Cayetano Chavez Cojuangco Concepcion Constantino Corpuz Coronel Cruz Cuenca DelaCruz DelaRosa DelaTorre DelosReyes DelosSantos DeGuzman DeJesus DeLeon DelRosario Diaz Dimagiba Dizon Domingo Enriquez Escobar Espinosa Estrella Evangelista Fabian Fajardo Fernandez Ferrer Flores Francisco Fuentes Galang Garcia Garces Gomez Gonzales Guerrero Gutierrez Guzman Hernandez Herrera Ignacio Jacinto Javier Jimenez Labrador Lacson Laurel Lazaro Lim Lopez Lorenzo Lozano Lucero Luna Macapagal Magno Manalo Manansala Manansay Mangubat Mariano Marquez Martinez Medina Mejia Mendoza Mercado Miranda Molina Montero Morales Moreno Navarro Neri Nicolas Ong Ocampo Ochoa Padilla Panganiban Pascual Paterno Perez Pineda Ponce Quijano Quinto Ramirez Ramos Regalado Reyes Rivera Robles Rodriguez Rosario Roxas Salazar Salvador Sanchez Santiago Santos Serrano Soriano Suarez Tan Tiu Tolentino Torres Trinidad Uy Valencia Valdez Valenzuela Vargas Velasco Ventura Vergara Villanueva Zamora"
+  ],
   PR:["Alejandro Carlos Christian Jose Luis Miguel Rafael Roberto","Adriana Carla Daniela Elena Gabriela Isabel Sofia Valeria","Colon Cruz Garcia Gonzalez Rivera Rodriguez Santiago Torres"],
   SY:["Ahmad Ali Firas Khaled Mahmoud Mohammad Omar Samer","Dima Hala Lama Lina Nour Rania Rima Sara","Ali Darwish Haddad Hamdan Hassan Ibrahim Khalil Saleh"],
   TT:["Andre Darren Dwayne Jaden Kieron Marcus Nicholas Terrence","Alicia Anika Candice Janelle Keisha Latoya Sasha Shania","Ali Charles Joseph Mohammed Ramdass Roberts Singh Williams"],
@@ -6517,6 +6535,11 @@ const JAPAN_HAIR_STYLES = {
   women:[128,127,80,65,53,18,19]
 };
 
+const PHILIPPINES_SKINS = ["7A444A","A05B53","BF7958"];
+const PHILIPPINES_HAIR = [0,1,2,4,5,7,8,9,10,11,12,13,14,15,16,18,19,30,33,36,41,42,46,47,51,56,59,60,61,65,83,84,86,88,90,92,93,94,95,96,97,98,99,100,101,102,103,104,105,132,133,134,136,138];
+const PHILIPPINES_FACIAL_HAIR = [0,1,2,5,7,10,15,16,25,26,27,28,29];
+const PHILIPPINES_HAIR_COLORS = ["141020","262539"];
+
 function chooseHairStyle(
   gender,
   palette,
@@ -6524,6 +6547,7 @@ function chooseHairStyle(
   classYear,
   country
 ){
+  if(country==="PH"&&gender==="0")return pick(PHILIPPINES_HAIR);
   if(country==="JP")return pick(gender==="1"?JAPAN_HAIR_STYLES.women:JAPAN_HAIR_STYLES.men);
   const era=HISTORICAL_HAIR_POOLS.find(pool=>Number.isInteger(classYear)&&classYear<=pool.through);
   if(era){
@@ -8312,10 +8336,11 @@ function generateAppearanceRaw(gender,real=false,classYear=null,country=null) {
       : pick(APPEARANCE_PALETTES);
 
   const skinC =
-    real ? palette.skins[2] : pick(palette.skins);
+    real ? palette.skins[2] : country==="PH" ? pick(PHILIPPINES_SKINS) : pick(palette.skins);
 
   let hairChoice;
   if (real) hairChoice = {group:"black",color:"202020"};
+  else if (country==="PH") hairChoice = {group:"black",color:pick(PHILIPPINES_HAIR_COLORS)};
   else if (country==="JP") hairChoice = {group:"black",color:"201B00"};
   else if (eastAsian || southAsian || northAfrican || latinAmerican) {
     const groups = [["black",75],["brunette",23],["blonde",1],["red",1]]
@@ -8344,7 +8369,8 @@ function generateAppearanceRaw(gender,real=false,classYear=null,country=null) {
       : "FFFFFF";
 
   let facialHair = 0;
-  if(!real&&gender==="0"&&rng()<.26)facialHair=pick(country==="JP"?[5,18]:MEN_FACIAL_HAIR.filter(id=>id!==0));
+  if(!real&&gender==="0"&&country==="PH")facialHair=pick(PHILIPPINES_FACIAL_HAIR);
+  else if(!real&&gender==="0"&&rng()<.26)facialHair=pick(country==="JP"?[5,18]:MEN_FACIAL_HAIR.filter(id=>id!==0));
 
   return {
     skinC,
@@ -9003,7 +9029,7 @@ const COUNTRY_HEIGHT_DIFFERENCES = {
   KY:[-4.4,-2.9],HR:[3.7,2.1],CU:[-5.1,-5.6],EC:[-10.1,-9.3],EG:[-10.4,-6.2],
   FI:[2.5,2.4],HT:[-4.5,-4.8],HK:[-3.5,-4.5],HU:[0.1,0.1],IN:[-12.2,-10.9],
   IE:[1.8,1.6],JP:[-6.3,-5.2],LY:[-3.6,-1.5],LT:[1.9,3.1],ME:[1.1,1.3],
-  NL:[5.4,5.2],NG:[-11.2,-7.2],PS:[-5,-4.8],PA:[-8.6,-8.1],PR:[-5,-4.3],
+  NL:[5.4,5.2],NG:[-11.2,-7.2],PS:[-5,-4.8],PA:[-8.6,-8.1],PH:[-13.9,-13.9],PR:[-5,-4.3],
   RO:[-2.4,-0.8],RU:[-0.7,1.7],SN:[-4,-1],SI:[2.7,2.5],ZA:[-10.5,-5.5],
   CH:[1.3,-0.1],SY:[-6.7,-4.9],TT:[-3.4,-2.9],TR:[-2.9,-3],UG:[-11.5,-6.8],
   AE:[-6.7,-4.9],UY:[-3.7,-1.4],UZ:[-7.7,-5.7]
@@ -13098,9 +13124,10 @@ classSizePlus.addEventListener(
     return String.fromCodePoint(...[...iso].map(c=>127397+c.charCodeAt(0)));
   };
   const countryNames=new Intl.DisplayNames(["en"],{type:"region"});
-  window.ENABLED_COUNTRIES=new Set(COUNTRIES.map(c=>c[0]));
+  window.ENABLED_COUNTRIES=new Set(DEFAULT_COUNTRIES);
   window.COUNTRY_PERCENTAGES=new Map();
   const box=$("hlCountries");
+  const picker=$("hlCountryPicker"), grid=$("hlCountryGrid");
   function updateCountryVisibility(){
     const fictional=$("mode").value==="fictional";
     $("hlCountryOptions").hidden=!fictional;
@@ -13109,7 +13136,7 @@ classSizePlus.addEventListener(
   $("mode").addEventListener("change",updateCountryVisibility);
   updateCountryVisibility();
   const controls=new Map();
-  function resetCountryChances(){
+  function initializeCountryChances(){
     const chances=countryChances(window.ENABLED_COUNTRIES);
     const shares=COUNTRIES.map(([code])=>{
       const exact=chances.get(code)*10000;
@@ -13121,17 +13148,13 @@ classSizePlus.addEventListener(
       item.units++;
     }
     for(const {code,units} of shares) window.COUNTRY_PERCENTAGES.set(code,units/100);
-    updateCountryControls();
+    renderCountries();
   }
-  function updateCountryControls(){
-    for(const [code,{container,input,button}] of controls){
-      const selected=window.ENABLED_COUNTRIES.has(code);
-      input.disabled=!selected;
-      input.value=window.COUNTRY_PERCENTAGES.get(code).toFixed(2);
-      container.classList.toggle("on",selected);
-      button.setAttribute("aria-pressed",String(selected));
-      button.setAttribute("aria-label",button.title+(selected?", included":", excluded"));
-    }
+  function updateCountryRemaining(){
+    let total=0;
+    for(const code of window.ENABLED_COUNTRIES) total+=Math.round(window.COUNTRY_PERCENTAGES.get(code)*100);
+    $("hlCountryRemaining").textContent=Number.isFinite(total)
+      ? `Remaining: ${((10000-total)/100).toFixed(2)}%` : "Enter valid percentages.";
   }
   function validCountryPercentages(){
     let total=0;
@@ -13143,39 +13166,79 @@ classSizePlus.addEventListener(
     }
     return total===10000;
   }
-  COUNTRIES.forEach(([code])=>{
-    const container=document.createElement("div");
-    container.className="hl-country on";
-    const input=document.createElement("input");
-    input.type="number";input.min="0";input.max="100";input.step="0.01";
-    input.setAttribute("aria-label",countryNames.of(code==="UK"?"GB":code)+" percentage");
-    input.addEventListener("input",()=>{
-      const value=Number(input.value);
-      window.COUNTRY_PERCENTAGES.set(code,input.value.trim()===""?NaN:value);
-      setStatus("","");
-    });
-    const b=document.createElement("button");
-    b.type="button";
-    b.className="secondary";
-    b.textContent=flag(code);
-    b.title=countryNames.of(code==="UK"?"GB":code);
-    const label=document.createElement("span");
-    label.className="code";label.textContent=code;
-    controls.set(code,{container,input,button:b});
-    b.addEventListener("click",()=>{
-      const set=window.ENABLED_COUNTRIES;
-      if(set.has(code)){
-        if(set.size===1)return;
-        set.delete(code);
+  function countryName(code){return countryNames.of(code==="UK"?"GB":code);}
+  function openCountryPicker(replace=null){
+    grid.innerHTML="";
+    for(const [code] of COUNTRIES){
+      const button=document.createElement("button");
+      button.type="button";button.className="secondary";
+      button.disabled=window.ENABLED_COUNTRIES.has(code);
+      button.setAttribute("aria-label",countryName(code));
+      button.textContent=flag(code);
+      const label=document.createElement("span");label.textContent=code;button.appendChild(label);
+      button.addEventListener("click",()=>{
+        if(replace){
+          const previous=window.COUNTRY_PERCENTAGES.get(replace);
+          window.ENABLED_COUNTRIES=new Set([...window.ENABLED_COUNTRIES].map(item=>item===replace?code:item));
+          window.COUNTRY_PERCENTAGES.set(code,previous);
+          window.COUNTRY_PERCENTAGES.delete(replace);
+        }else{
+          window.ENABLED_COUNTRIES.add(code);
+          window.COUNTRY_PERCENTAGES.set(code,0);
+        }
+        picker.hidden=true;
+        renderCountries();
+        setStatus("","");
+      });
+      grid.appendChild(button);
+    }
+    picker.hidden=false;
+    picker.scrollIntoView({behavior:"smooth",block:"start"});
+  }
+  $("hlAddCountry").addEventListener("click",()=>openCountryPicker());
+  $("hlCountryCancel").addEventListener("click",()=>{picker.hidden=true;});
+  function renderCountries(){
+    box.innerHTML="";
+    controls.clear();
+    for(const code of window.ENABLED_COUNTRIES){
+      const container=document.createElement("div");container.className="hl-country";
+      const b=document.createElement("button");b.type="button";b.className="secondary hl-country-flag";
+      b.textContent=flag(code);b.setAttribute("aria-label",`Replace ${countryName(code)}`);
+      b.addEventListener("click",()=>openCountryPicker(code));
+      const label=document.createElement("span");label.className="hl-country-name";label.textContent=countryName(code);
+      const input=document.createElement("input");
+      input.type="number";input.min="0";input.max="100";input.step="0.01";
+      input.value=String(window.COUNTRY_PERCENTAGES.get(code));
+      input.setAttribute("aria-label",`${countryName(code)} percentage`);
+      input.addEventListener("input",()=>{
+        window.COUNTRY_PERCENTAGES.set(code,input.value.trim()===""?NaN:Number(input.value));
+        updateCountryRemaining();setStatus("","");
+      });
+      function adjust(delta){
+        const current=window.COUNTRY_PERCENTAGES.get(code);
+        input.value=String(Math.max(0,Math.min(10000,Math.round((Number.isFinite(current)?current:0)*100)+delta*100))/100);
+        window.COUNTRY_PERCENTAGES.set(code,Number(input.value));
+        updateCountryRemaining();setStatus("","");
       }
-      else set.add(code);
-      resetCountryChances();
-      setStatus("","");
-    });
-    container.append(input,b,label);
-    box.appendChild(container);
-  });
-  resetCountryChances();
+      const minus=document.createElement("button");minus.type="button";minus.className="secondary";
+      minus.textContent="−";minus.setAttribute("aria-label",`Decrease ${countryName(code)} percentage`);
+      minus.addEventListener("click",()=>adjust(-1));
+      const plus=document.createElement("button");plus.type="button";plus.className="secondary";
+      plus.textContent="+";plus.setAttribute("aria-label",`Increase ${countryName(code)} percentage`);
+      plus.addEventListener("click",()=>adjust(1));
+      const remove=document.createElement("button");remove.type="button";remove.className="secondary";
+      remove.textContent="🗑";remove.setAttribute("aria-label",`Remove ${countryName(code)}`);
+      remove.disabled=window.ENABLED_COUNTRIES.size===1;
+      remove.addEventListener("click",()=>{
+        window.ENABLED_COUNTRIES.delete(code);window.COUNTRY_PERCENTAGES.delete(code);
+        picker.hidden=true;renderCountries();setStatus("","");
+      });
+      controls.set(code,{container,input});
+      container.append(b,label,minus,input,plus,remove);box.appendChild(container);
+    }
+    updateCountryRemaining();
+  }
+  initializeCountryChances();
 
   let page=0;
   const perPage=()=>{

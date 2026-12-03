@@ -24,6 +24,9 @@ hair pools and hair color `201B00`, regardless of year. Country is not a
 measure of ethnicity; this is a country-specific generation setting, not a
 restriction on the appearance editor or real players. Existing grayscale
 export rules still apply to historical classes through 1965.
+Fictional players from the Philippines use the three skin tones and dark hair
+colors in the supplied class. Men use its hairstyle and facial-hair IDs;
+women use the usual hairstyle rules. Real players and manual edits are unaffected.
 Fictional players use broad country/region skin-palette weights, with
 variation; East Asian, South Asian, Middle Eastern/North African and Latin
 American profiles also favor dark hair. Modern hairstyles include additional
@@ -109,10 +112,12 @@ For fictional men's and women's players, country weights use the same
 minus 125 international players gives the US weight of 394; available
 international countries use the NBA's listed counts. Countries with no
 listed players receive a small fallback weight of 0.1 player. Counts for
-countries unavailable in the selector are excluded, then selected weights are
-normalized to 100%; deselecting or reselecting a country resets the shares to
-their proportional defaults. Percentages can be edited to two decimal places
-and must total exactly 100% before generating. The selector has its own
+countries unavailable in the selector are excluded. The default ten countries
+are the largest listed counts, normalized to 100% across those ten (ties
+follow the snapshot ordering). Tap a flag to replace a country, add another
+at 0%, or remove one; existing percentages are preserved. Percentages can be
+edited to two decimal places and must total exactly 100% before generating.
+The selector has its own
 screen after Spec Limits; both screens are skipped for
 real classes: real players retain their sourced country, and any fictional fill
 players use all available country weights.

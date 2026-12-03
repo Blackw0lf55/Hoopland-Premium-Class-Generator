@@ -14,10 +14,11 @@ test("worker transforms retain location and player export fields", async () => {
   for (const text of ["__HOOPLAND_RESOLVE_LOCATION(player)","assignedLocation.loc","isReal: Boolean"])assert.ok(transformed.includes(text),text);
   assert.match(transformed,/STR:\s*\[\s*player\.physical\.STR,\s*player\.physical\.STR/);
   assert.ok(!transformed.includes("__HOOPLAND_SAMPLE_HEADSHOT"));
+  const jerseyCode=transformed.slice(transformed.indexOf("function generateJerseyNumber("),transformed.indexOf("function collectAppearanceImports("));
   const code=transformed.slice(transformed.indexOf("function makeHoopLandPlayer("),transformed.indexOf("function downloadHoopLand()"));
-  const exportPlayer=vm.runInNewContext(code+"\nmakeHoopLandPlayer",{
+  const exportPlayer=vm.runInNewContext(jerseyCode+code+"\nmakeHoopLandPlayer",{
     window:{__HOOPLAND_RESOLVE_LOCATION:()=>({home:"",loc:{x:1,y:2}})},
-    randomInteger:()=>1,document:{getElementById:()=>({value:"0"})},makeEmptyStatLine:()=>({})
+    rng:()=>0.5,randomInteger:min=>min,document:{getElementById:()=>({value:"0"})},makeEmptyStatLine:()=>({})
   });
 
   await test("location assignment fails closed when the catalog or transform is unavailable", async () => {
@@ -45,11 +46,11 @@ test("worker transforms retain location and player export fields", async () => {
     const env={ASSETS:{fetch:async r=>new URL(r.url).pathname.endsWith(".csv")?new Response(csv):new Response(html)}};
     const page=await (await worker.fetch(new Request("https://example.test/"),env)).text();
     const script=page.match(/<script>\nwindow\.__HOOPLAND_LOCATION_RECORDS[\s\S]*?<\/script>/)[0].slice(8,-9);
-    const context=vm.createContext({window:{},console:{warn(){}},randomInteger:()=>1,
+    const context=vm.createContext({window:{},console:{warn(){}},rng:()=>0.5,randomInteger:min=>min,
       document:{getElementById:()=>({value:"0"})},makeEmptyStatLine:()=>({})});
     vm.runInContext(script,context);
     const exportCode=page.slice(page.indexOf("function makeHoopLandPlayer("),page.indexOf("function downloadHoopLand()"));
-    const exportPlayer=vm.runInContext(exportCode+"\nmakeHoopLandPlayer",context);
+    const exportPlayer=vm.runInContext(jerseyCode+exportCode+"\nmakeHoopLandPlayer",context);
     const player={fn:"Test",ln:"Player",ctry:"US",age:20,ht:78,wt:200,year:1,pos:4,arc:"GOAT",pot:10,regressionAge:32,
       appearance:{skinC:"AD795C",eyeC:"090502",browC:"202020",hair:"0001",hairC:"202020",fHair:"0000",fHairC:"202020",accessories:[]},
       attributes:{},physical:{STR:10,SPD:10,STA:10},tendencies:{}};
@@ -76,6 +77,7 @@ test("worker transforms retain location and player export fields", async () => {
   const exported=exportPlayer(player,0);
   assert.equal(exported.ht,78);
   assert.equal(exported.wt,200);
+  assert.equal(exported.num,10);
   assert.equal(exported.arc,"GOAT");
   assert.equal(exported.pot,10);
   assert.equal(exported.pot,player.pot);
