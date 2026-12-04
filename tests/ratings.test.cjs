@@ -566,7 +566,7 @@ test("player generation applies the real draft method for men and women", () => 
     if(gender==="1")assert.equal(player.attributes.DNK[0],2);
   }
   for(const [gender,fn,ln,draftYear,freshmanYear] of [
-    ["0","LeBron","James","2003","2002"],["0","Michael","Jordan","1984","1981"],
+    ["0","LeBron","James","2003","2002"],["0","Michael","Jordan","1984","1981"],["0","Kobe","Bryant","1996","1995"],
     ["1","A’ja","Wilson","2018","2014"],["1","Diana","Taurasi","2004","2000"]
   ]) for(const [classType,year] of [["draft",draftYear],["freshman",freshmanYear]]) {
     c.values.gender=gender;c.values.classType=classType;c.values.draftYear=year;
@@ -581,7 +581,7 @@ test("player generation applies the real draft method for men and women", () => 
     assert.match(player.ratingSource,/Named GOAT potential/);
     if(classType==="freshman" && year==="1981") assert.deepEqual(Array.from(player.attributes.TPT),[2,2]);
   }
-  for(const [gender,fn,ln] of [["0","Michael","Jordan"],["1","Aja","Wilson"],["1","Diana","Turassi"]]) {
+  for(const [gender,fn,ln] of [["0","Michael","Jordan"],["0","Kobe","Bryant"],["1","Aja","Wilson"],["1","Diana","Taurasi"],["1","Diana","Turassi"]]) {
     assert.equal(api.qualityForTier("bad",{fn,ln,proPotential:{stars:2.5}},gender).potentialStars,5);
     assert.equal(api.modernDraftQuality({fn,ln,proPotential:{stars:2.5}},gender).potentialStars,5);
     assert.equal(api.archetypeWeights(0,{fn,ln},quality(5),gender).arc,"GOAT");

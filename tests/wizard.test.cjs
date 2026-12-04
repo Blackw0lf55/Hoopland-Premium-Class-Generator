@@ -229,6 +229,10 @@ test("country editor replaces, adds and removes countries without discarding per
   assert.equal(window.COUNTRY_PERCENTAGES.get("PH"),share);
   assert.equal(window.ENABLED_COUNTRIES.has("FR"),false);
   assert.equal(api.valid(),true);
+  add.click();choice("ID").click();
+  assert.equal(window.COUNTRY_PERCENTAGES.get("ID"),0);
+  assert.equal(window.ENABLED_COUNTRIES.has("ID"),true);
+  container("ID").children[5].click();
   add.click();choice("FR").click();
   assert.equal(window.COUNTRY_PERCENTAGES.get("FR"),0);
   container("FR").children[4].click();

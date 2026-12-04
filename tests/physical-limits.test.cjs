@@ -44,8 +44,10 @@ test("fictional country heights and weights use conservative shifts within posit
     for(let i=0;i<1000;i++){
       context.rng=()=>(i+0.5)/1000;
       const us=api.generate(3,gender,null,"US"), jp=api.generate(3,gender,null,"JP");
+      const indonesia=api.generate(3,gender,null,"ID");
       const [minH,maxH,minW,maxW]=api.limits(3);
       assert.ok(jp.height>=minH && jp.height<=maxH && jp.weight>=minW && jp.weight<=maxW);
+      assert.ok(indonesia.height>=minH && indonesia.height<=maxH && indonesia.weight>=minW && indonesia.weight<=maxW);
       usH+=us.height;jpH+=jp.height;usW+=us.weight;jpW+=jp.weight;
     }
     assert.ok(usH-jpH>500,gender);

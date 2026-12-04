@@ -2996,7 +2996,7 @@ const NBA_COUNTRY_COUNTS = {
 const COUNTRIES = [
   "US","CA","AU","FR","UK","DE","ES","RS","BE",
   "DZ","AT","BS","BB","BA","BG","CM","KY","HR","CU","EC","EG","FI","HT",
-  "HK","HU","IN","IE","JP","LY","LT","ME","NL","NG","PS","PA","PH","PR","RO",
+  "HK","HU","IN","ID","IE","JP","LY","LT","ME","NL","NG","PS","PA","PH","PR","RO",
   "RU","SN","SI","ZA","CH","SY","TT","TR","UG","AE","UY","UZ"
 ].map(code => [code, NBA_COUNTRY_COUNTS[code] || 0.1]);
 
@@ -3563,6 +3563,11 @@ const ADDITIONAL_COUNTRY_NAMES = Object.fromEntries(Object.entries({
   EG:["Ahmed Amr Hassan Karim Mahmoud Mohamed Mostafa Omar","Aya Dina Fatma Hanan Mai Mariam Mona Nour","Abdelaziz Abdelrahman Ali Elmasry Hassan Ibrahim Mahmoud Mohamed"],
   HT:["Alain Davidson Jean Junior Mackenson Ricardo Samuel Wilner","Carline Esther Fabienne Guerline Manouchka Nadine Rose Widline","Baptiste Charles Desir Dorvil Jean Louis Pierre Saintil"],
   HK:["Cheuk Chun Ho Ka Kin Lok Man Wai","Ching Hoi Ka Mei Pui Sze Wing Yan","Chan Cheung Chow Ho Lam Lau Lee Wong"],
+  ID:[
+    "Abdul Abdurrahman Adam Adi Adit Aditya Adnan Agus Ahmad Akbar Alamsyah Aldi Aldo Ali Alif Alwi Andika Andi Andy Angga Anggoro Anwar Ardi Arief Arif Arifin Ari Arman Arsyad Arya Aryo Aslam Asep Aulia Bagas Bambang Bayu Beni Bima Bintang Budi Cahyo Candra Chandra Damar Dani Danu Dedi Deddy Denny Dika Dimas Doni Dwi Eko Endra Erwin Fadhlan Fajar Farel Farhan Fauzan Ferry Firman Fitriansyah Galang Ganjar Gilang Gunawan Hafiz Hakim Hamzah Hanif Hari Hartono Hendra Hendri Henry Herman Hidayat Hilman Ilham Imam Indra Irfan Irwan Ismail Iwan Jafar Jaka Joko Joni Junaidi Kamil Khaerul Lukman Mahendra Malik Maulana Miftah Muhammad Mukhlis Mulyadi Nanang Nanda Naufal Nazar Niko Nur Arifandy Osbert Prasetyo Pratama Putra Rachmat Raden Rahmat Raka Ramadhan Rangga Reza Rizal Rizky Rudi Salman Samsul Satria Setiawan Slamet Sugeng Suharto Sulaiman Suparman Supardi Suprianto Surya Sutrisno Taufik Teguh Wahyu Wahyudi Yanto Yudha Yudi Yusuf Zainal",
+    "Adele Adelia Adinda Agustina Aisyah Ajeng Alia Alika Alya Amelia Amelinda Amira Ananda Andini Anggraini Anggun Anita Anisa Annisa Anwarina Aprilia Ardini Ariani Ariesta Arini Astari Astuti Atika Aulia Ayu Azizah Bella Berlian Bunga Cahaya Cahyani Citra Cut Dara Dayu Della Desi Dewi Dian Dinda Dini Dita Dwi Eka Elok Emilia Endah Erna Esa Esti Fadhilah Farah Farida Fatimah Febri Febriani Felicia Fitri Fitriana Gita Hana Hanifa Hanifah Hani Hapsari Harini Hasna Indah Indira Intan Ira Irawati Kartika Kasih Kencana Kirana Laila Laras Larasati Lestari Lia Lila Lintang Maharani Maya Melati Mentari Meutia Mira Mutiara Nadia Nadira Nanda Natasya Nia Nila Nindi Ningsih Nisa Nita Novita Nur Nuraini Nurul Paramita Pertiwi Pratiwi Puspita Putri Putu Rahayu Rahma Rahmawati Ratih Ratna Rina Rini Riska Rizka Rosita Safira Sari Sekar Shinta Sinta Siti Sri Sundari Susanti Tania Tari Tiara Tri Utami Wati Widyastuti Wulan Yani Yuliana Yuni Yunita Zahra",
+    "Abdullah Adinata Adiputra Adiwijaya Agustian Alamsyah Alim Ananda Anggoro Anwar Ardiansyah Arifin Aryawan Astuti Aulia Aziz Azwar Bahar Bahri Bakti Baskoro Cahyadi Cahyani Chandra Darmawan Darwis Dewi Dharmawan Effendi Erlangga Faisal Fajar Firmansyah Gunawan Hadikusuma Hakim Handayani Hartono Hasan Hasanah Hasibuan Hidayat Hidayatullah Husein Indrawan Irawan Iskandar Ismail Jaya Kamil Kartika Kurnia Kurniawan Kusuma Kusumawardani Laksana Lestari Lubis Mahendra Mahmud Maulana Mulyadi Mulyana Nasution Nasruddin Nugraha Nugroho Ningsih Nurhayati Permana Perdana Pertiwi Prabowo Prasetyo Pratama Pratiwi Pratomo Priyanto Purnama Purnomo Puspita Putra Putri Rahayu Rahman Rahmawati Ramadhan Ramli Rangkuti Saputra Saputri Sari Saragih Santoso Setiawan Setiawati Simanjuntak Siregar Sitompul Subagyo Sudirman Sugiharto Suharto Sukardi Sukma Sulaiman Sumanto Sumarni Sunandar Suryadi Susanti Susanto Sutanto Sutrisno Syahputra Tan Tanjung Utami Utomo Wahyudi Wahyuni Wati Wibowo Widodo Widjaja Wijaya Wirawan Wiratama Yulianto Yusuf Zainuddin"
+  ],
   IE:["Aidan Cian Conor Darragh Eoin Liam Niall Sean","Aoife Ciara Eimear Fiona Maeve Niamh Orla Siobhan","Byrne Gallagher Kelly Murphy OBrien OConnor Ryan Walsh"],
   LY:["Ahmed Ali Anas Fathi Khaled Mohamed Omar Salem","Aisha Amal Fatima Hanan Khadija Mariam Salma Zahra","Abdallah Ali Bensalem Elabbar Ibrahim Mansour Mohamed Salem"],
   LT:["Darius Domantas Jonas Lukas Mantas Mindaugas Paulius Tomas","Aiste Ausra Dalia Egle Gintare Jurate Rasa Vilma","Jankauskas Kazlauskas Petrauskas Stankevicius Vaitkus"],
@@ -6572,6 +6577,10 @@ const PHILIPPINES_SKINS = ["7A444A","A05B53","BF7958"];
 const PHILIPPINES_HAIR = [0,1,2,4,5,7,8,9,10,11,12,13,14,15,16,18,19,30,33,36,41,42,46,47,51,56,59,60,61,65,83,84,86,88,90,92,93,94,95,96,97,98,99,100,101,102,103,104,105,132,133,134,136,138];
 const PHILIPPINES_FACIAL_HAIR = [0,1,2,5,7,10,15,16,25,26,27,28,29];
 const PHILIPPINES_HAIR_COLORS = ["141020","262539"];
+const INDONESIA_SKINS = ["EEA160","BF7958","F4CCA1"];
+const INDONESIA_HAIR = [1,2,4,5,6,7,8,9,10,11,12,13,14,15,16,33,36,41,56,59,60,65,84,86,88,90,92,93,94,95,96,97,98,99,100,101,102,103,104,105,132,133,134,136];
+const INDONESIA_FACIAL_HAIR = [0,1,2,5,7,10,15,16,25,26,27,28,29];
+const INDONESIA_HAIR_COLORS = ["141020","262539"];
 
 function chooseHairStyle(
   gender,
@@ -6581,6 +6590,7 @@ function chooseHairStyle(
   country
 ){
   if(country==="PH"&&gender==="0")return pick(PHILIPPINES_HAIR);
+  if(country==="ID"&&gender==="0")return pick(INDONESIA_HAIR);
   if(country==="JP")return pick(gender==="1"?JAPAN_HAIR_STYLES.women:JAPAN_HAIR_STYLES.men);
   const era=HISTORICAL_HAIR_POOLS.find(pool=>Number.isInteger(classYear)&&classYear<=pool.through);
   if(era){
@@ -7767,7 +7777,7 @@ function proNameKey(value) {
 function isNamedGoat(player, gender) {
   if (!player) return false;
   const name = proNameKey([player.fn,player.ln].filter(Boolean).join(" "));
-  return gender === "0" ? ["lebron james","michael jordan"].includes(name)
+  return gender === "0" ? ["lebron james","michael jordan","kobe bryant"].includes(name)
     : gender === "1" && ["aja wilson","diana taurasi","diana turassi"].includes(name);
 }
 
@@ -8415,11 +8425,13 @@ function generateAppearanceRaw(gender,real=false,classYear=null,country=null) {
       : pick(APPEARANCE_PALETTES);
 
   const skinC =
-    real ? palette.skins[2] : country==="PH" ? pick(PHILIPPINES_SKINS) : pick(palette.skins);
+    real ? palette.skins[2] : country==="PH" ? pick(PHILIPPINES_SKINS)
+      : country==="ID" ? pick(INDONESIA_SKINS) : pick(palette.skins);
 
   let hairChoice;
   if (real) hairChoice = {group:"black",color:"202020"};
   else if (country==="PH") hairChoice = {group:"black",color:pick(PHILIPPINES_HAIR_COLORS)};
+  else if (country==="ID") hairChoice = {group:"black",color:pick(INDONESIA_HAIR_COLORS)};
   else if (country==="JP") hairChoice = {group:"black",color:"201B00"};
   else if (eastAsian || southAsian || northAfrican || latinAmerican) {
     const groups = [["black",75],["brunette",23],["blonde",1],["red",1]]
@@ -8449,6 +8461,7 @@ function generateAppearanceRaw(gender,real=false,classYear=null,country=null) {
 
   let facialHair = 0;
   if(!real&&gender==="0"&&country==="PH")facialHair=pick(PHILIPPINES_FACIAL_HAIR);
+  else if(!real&&gender==="0"&&country==="ID")facialHair=pick(INDONESIA_FACIAL_HAIR);
   else if(!real&&gender==="0"&&rng()<.26)facialHair=pick(country==="JP"?[5,18]:MEN_FACIAL_HAIR.filter(id=>id!==0));
 
   return {
@@ -9106,7 +9119,7 @@ const COUNTRY_HEIGHT_DIFFERENCES = {
   ES:[-0.5,-0.1],RS:[3.4,4.2],BE:[4.6,2],DZ:[-7.1,-4.4],AT:[0.3,1.1],
   BS:[-4.4,-2.9],BB:[-1.2,1.7],BA:[3.7,2.3],BG:[1.1,1.3],CM:[-9.3,-4.7],
   KY:[-4.4,-2.9],HR:[3.7,2.1],CU:[-5.1,-5.6],EC:[-10.1,-9.3],EG:[-10.4,-6.2],
-  FI:[2.5,2.4],HT:[-4.5,-4.8],HK:[-3.5,-4.5],HU:[0.1,0.1],IN:[-12.2,-10.9],
+  FI:[2.5,2.4],HT:[-4.5,-4.8],HK:[-3.5,-4.5],HU:[0.1,0.1],IN:[-12.2,-10.9],ID:[-13.5,-10.7],
   IE:[1.8,1.6],JP:[-6.3,-5.2],LY:[-3.6,-1.5],LT:[1.9,3.1],ME:[1.1,1.3],
   NL:[5.4,5.2],NG:[-11.2,-7.2],PS:[-5,-4.8],PA:[-8.6,-8.1],PH:[-13.9,-13.9],PR:[-5,-4.3],
   RO:[-2.4,-0.8],RU:[-0.7,1.7],SN:[-4,-1],SI:[2.7,2.5],ZA:[-10.5,-5.5],

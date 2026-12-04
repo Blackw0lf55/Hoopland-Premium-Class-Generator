@@ -85,14 +85,16 @@ test("large female classes use a broader pool without repeating first names prem
   assert.equal(new Set(selected.map(key)).size,300);
 });
 
-test("Philippines has large distinct Latin-letter pools for both genders", () => {
-  const pool=poolForCountry("PH");
-  for(const field of ["male","female","last"]){
-    assert.ok(pool[field].length>=120,`${field}: ${pool[field].length}`);
-    assert.equal(new Set(pool[field].map(key)).size,pool[field].length,field);
-    assert.ok(pool[field].every(name=>/^[A-Za-z]+$/.test(name)),field);
-    const counts=new Map();
-    assert.equal(new Set(Array.from({length:120},()=>key(draw(pool[field],counts)))).size,120,field);
+test("Philippines and Indonesia have large distinct name pools for both genders", () => {
+  for(const country of ["PH","ID"]) {
+    const pool=poolForCountry(country);
+    for(const field of ["male","female","last"]){
+      assert.ok(pool[field].length>=120,`${country} ${field}: ${pool[field].length}`);
+      assert.equal(new Set(pool[field].map(key)).size,pool[field].length,field);
+      assert.ok(pool[field].every(name=>/^[A-Za-z]+$/.test(name)),field);
+      const counts=new Map();
+      assert.equal(new Set(Array.from({length:120},()=>key(draw(pool[field],counts)))).size,120,field);
+    }
   }
 });
 

@@ -27,6 +27,9 @@ export rules still apply to historical classes through 1965.
 Fictional players from the Philippines use the three skin tones and dark hair
 colors in the supplied class. Men use its hairstyle and facial-hair IDs;
 women use the usual hairstyle rules. Real players and manual edits are unaffected.
+Indonesia uses the same approach with its supplied skin tones, dark hair colors,
+and men's hairstyle and facial-hair IDs. Its name pools are approximations:
+many Indonesians do not use hereditary surnames, though the export requires a last name.
 Fictional players use broad country/region skin-palette weights, with
 variation; East Asian, South Asian, Middle Eastern/North African and Latin
 American profiles also favor dark hair. Modern hairstyles include additional
@@ -486,7 +489,7 @@ have at least 8/10 in each non-exempt potential attribute and, in draft
 classes, at least 4/10 current ability; freshman minimums are position-specific.
 Women's dunk and historical restrictions still apply. Their exported `pot`
 remains 5 stars.
-Real LeBron James, Michael Jordan, A'ja Wilson, and Diana Taurasi default to
+Real LeBron James, Michael Jordan, Kobe Bryant, A'ja Wilson, and Diana Taurasi default to
 GOAT and five-star potential in draft and freshman classes, even if a pro
 estimate is unavailable; conflicting shared archetypes do not override this.
 GOAT appears in the preview's archetype field and its player's name is

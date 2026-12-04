@@ -35,6 +35,12 @@ test("generated hairstyles follow the class year without changing the modern poo
   assert.ok(styles("0",2026).includes(170));
   assert.ok(styles("1",2026).includes(167));
   assert.ok(styles("0",2026).every(id=>Number.isInteger(id)&&id>=0&&id<=170));
+  for (const year of [1950,1975,2026]) {
+    choose("1",{group:"light"},"black",year,"ID");
+    const indonesia=context.picked;
+    choose("1",{group:"light"},"black",year,"US");
+    assert.deepEqual(indonesia,context.picked);
+  }
 });
 
 test("fictional Japanese appearances use the requested styles and color across eras", () => {
@@ -152,6 +158,9 @@ test("all selectable countries produce varied fictional appearances for both gen
   const phSkins=new Set(["7A444A","A05B53","BF7958"]);
   const phHair=new Set([0,1,2,4,5,7,8,9,10,11,12,13,14,15,16,18,19,30,33,36,41,42,46,47,51,56,59,60,61,65,83,84,86,88,90,92,93,94,95,96,97,98,99,100,101,102,103,104,105,132,133,134,136,138]);
   const phFacial=new Set([0,1,2,5,7,10,15,16,25,26,27,28,29]);
+  const idSkins=new Set(["EEA160","BF7958","F4CCA1"]);
+  const idHair=new Set([1,2,4,5,6,7,8,9,10,11,12,13,14,15,16,33,36,41,56,59,60,65,84,86,88,90,92,93,94,95,96,97,98,99,100,101,102,103,104,105,132,133,134,136]);
+  const idFacial=new Set([0,1,2,5,7,10,15,16,25,26,27,28,29]);
   for(const country of api.countries) for(const gender of ["0","1"]){
     const skins=new Set(),styles=new Set();
     for(let i=0;i<80;i++){
@@ -164,6 +173,12 @@ test("all selectable countries produce varied fictional appearances for both gen
         assert.ok(["141020","262539"].includes(a.hairC),a.hairC);
         assert.ok(gender==="1" ? Number(a.fHair)===0 : phHair.has(Number(a.hair)) && phFacial.has(Number(a.fHair)));
       }
+      if(country==="ID"){
+        assert.ok(idSkins.has(a.skinC),a.skinC);
+        assert.ok(["141020","262539"].includes(a.hairC),a.hairC);
+        assert.equal(a.fHairC,a.hairC);
+        assert.ok(gender==="1" ? Number(a.fHair)===0 : idHair.has(Number(a.hair)) && idFacial.has(Number(a.fHair)));
+      }
     }
     assert.ok(skins.size>1,`${country} ${gender} skin variation`);
     assert.ok(styles.size>1,`${country} ${gender} hairstyle variation`);
@@ -171,7 +186,13 @@ test("all selectable countries produce varied fictional appearances for both gen
   for(let i=0;i<80;i++){
     const a=api.generate("0",false,1950,"PH");
     assert.ok(phHair.has(Number(a.hair)) && phFacial.has(Number(a.fHair)));
+    const indo=api.generate("0",false,1950,"ID");
+    assert.ok(idHair.has(Number(indo.hair)) && idFacial.has(Number(indo.fHair)));
   }
+  const real=api.generate("0",true,2026,"ID");
+  assert.equal(real.hair,"0001");
+  assert.equal(real.hairC,"202020");
+  assert.equal(real.fHair,"0000");
 });
 
 test("appearance generation receives the class year and keeps real-player placeholders neutral", () => {

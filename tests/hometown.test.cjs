@@ -387,6 +387,18 @@ test("Philippines catalog contains each supplied coordinate exactly once", () =>
   assert.deepEqual(points,supplied.sort());
 });
 
+test("Indonesia catalog contains each supplied coordinate exactly once", () => {
+  const csv=fs.readFileSync(path.join(__dirname,"..","data/location-catalog.csv"),"utf8");
+  const all=csv.split(/\r?\n/).slice(1).filter(Boolean).map(row=>row.split(","));
+  const supplied=["-687,10754","-726,11275","-515,11943","-50,11715","-618,10663",
+    "-660,10682","-126,11685","-691,10761","-621,10685","-865,11522",
+    "-602,10605","-797,11263","-95,10035","360,9867","-623,10699",
+    "-611,10615","51,10145","-540,10526","-292,10475","-697,11042"];
+  const indonesian=all.filter(row=>row[0]==="Indonesia").map(row=>row.slice(-2).join(","));
+  assert.deepEqual(indonesian.sort(),supplied.sort());
+  for(const point of supplied) assert.equal(all.filter(row=>row.slice(-2).join(",")===point).length,1,point);
+});
+
 test("all named catalog countries are selectable and resolve fictional players within that country", async () => {
   const {default:worker}=await import("../location-worker.js");
   const html=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
