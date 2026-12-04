@@ -118,8 +118,8 @@ test("loading trivia always shows its answer immediately after the question", ()
   });
 });
 
-test("actual and potential limits change by half steps and render both halves", () => {
-    const code=html.slice(html.indexOf("function buildInputs()"),html.indexOf("function attributeBounds("));
+test("actual defaults follow class type and preserve explicit overrides", () => {
+    const code=html.slice(html.indexOf("function buildInputs()"),html.indexOf("function allocatePoints("));
     const elements={}, handlers={};
     const element=()=>({children:[],dataset:{},style:{values:{},setProperty(k,v){this.values[k]=v}},
       classList:{add(){}},appendChild(child){this.children.push(child);},addEventListener(type,fn){handlers[type]=fn},
@@ -129,17 +129,29 @@ test("actual and potential limits change by half steps and render both halves", 
         }}});
     elements.attrGrid=element();
     elements.gender={value:"0",addEventListener(){}};
+    elements.classType={value:"draft",addEventListener(type,fn){this[type]=fn;}};
     const context=vm.createContext({ATTRS:[["LAY","Layup"]],document:{getElementById:id=>elements[id],createElement:()=>element()},
-      window:{},clamp:(v,a,b)=>Math.max(a,Math.min(b,v))});
+      window:{},numberValue:(id,fallback)=>elements[id]?Number(elements[id].value):fallback,
+      clamp:(v,a,b)=>Math.max(a,Math.min(b,v))});
     vm.runInContext(code+"\nbuildInputs()",context);
+    const bounds=vm.runInContext("attributeBounds",context);
     const click=(side,delta)=>handlers.click({target:{closest:()=>({dataset:{code:"LAY",side,delta:String(delta)}})}});
+    assert.equal(Number(elements.LAYcmax.value),14);
+    assert.equal(bounds("LAY","c")[1],20);
     click("actual",-1);
-    assert.equal(Number(elements.LAYcmax.value),19);
-    assert.equal(elements.LAYcmaxValue.textContent,"9.5");
-    assert.deepEqual(elements.LAYLimitBar.children[9].style.values,{"--limit-left":"#09bf60","--limit-right":"#030712"});
+    assert.equal(bounds("LAY","c")[1],13);
+    assert.equal(elements.LAYcmaxValue.textContent,"6.5");
+    elements.classType.value="freshman";elements.classType.change();
+    assert.equal(Number(elements.LAYcmax.value),13);
+    click("actual",-1);click("actual",-1);
+    assert.equal(Number(elements.LAYcmax.value),11);
+    assert.equal(bounds("LAY","c")[1],20);
+    elements.classType.value="draft";elements.classType.change();
+    assert.equal(Number(elements.LAYcmax.value),14);
+    assert.deepEqual(elements.LAYLimitBar.children[6].style.values,{"--limit-left":"#09bf60","--limit-right":"#09bf60"});
     click("potential",-1);
     assert.equal(Number(elements.LAYpmax.value),19);
-    assert.deepEqual(elements.LAYLimitBar.children[9].style.values,{"--limit-left":"#09bf60","--limit-right":"transparent"});
+    assert.deepEqual(elements.LAYLimitBar.children[9].style.values,{"--limit-left":"#030712","--limit-right":"transparent"});
 });
 
 test("country chances use NBA counts, retain a fallback and redistribute selected weights", () => {

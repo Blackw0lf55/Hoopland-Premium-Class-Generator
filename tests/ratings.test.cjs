@@ -39,6 +39,37 @@ const sum = (attrs, side) => codes.reduce((total, code) => total + attrs[code][s
 const weights = codes.map(() => 1);
 const quality = (potentialStars, currentStars = 5) => ({ potentialStars, currentStars });
 
+test("positional current minimums apply across draft and freshman generation", () => {
+  const expected=[
+    {LAY:[4,3],DRB:[5,4],PAS:[4,3],STL:[3,2.5]},
+    {LAY:[4,3],DRB:[4,3],PAS:[3,2.5],STL:[3,2.5]},
+    {LAY:[4,3],DRB:[4,3],PAS:[3,2.5],STL:[3,2.5]},
+    {LAY:[3.5,3],INS:[3,2.5],DRB:[3,2.5],PAS:[3,2.5],DRE:[3,2.5],STL:[2.5,2]},
+    {LAY:[3.5,3],INS:[3,2.5],DRB:[3,2.5],PAS:[3,2.5],DRE:[3,2.5],STL:[2.5,2]},
+    {LAY:[3,2.5],INS:[3.5,3],ORE:[3,2.5],DRE:[3.5,3],BLK:[2.5,2]},
+    {LAY:[3,2.5],INS:[3.5,3],ORE:[3,2.5],DRE:[3.5,3],BLK:[2.5,2]},
+    {LAY:[3,2.5],INS:[4,3],ORE:[3.5,2.5],DRE:[4,3],BLK:[3,2.5]},
+    {LAY:[3,2.5],INS:[4,3],ORE:[3.5,2.5],DRE:[4,3],BLK:[3,2.5]}
+  ];
+  api.setRng(()=>0.4);
+  for(let pos=0;pos<9;pos++) for(const gender of ["0","1"]) for(const classType of ["draft","freshman"]) {
+    const result=api.makeAttributeRatings(pos,gender,null,quality(2.5,2.5),weights,"",null,{},classType);
+    for(const code of codes) {
+      const minimum=code==="DNK" && gender==="1" ? 1 : (expected[pos][code]?.[classType==="freshman"?1:0] ?? 2);
+      assert.equal(api.playerCurrentMinimum({pos,gender,classType},code),minimum*2,`${pos} ${classType} ${code}`);
+      assert.ok(result.attributes[code][0]>=minimum*2,`${pos} ${classType} ${gender} ${code}`);
+    }
+    if(classType==="draft"){
+      const style=api.archetypeWeights(pos,null,quality(4),gender,false,false,true);
+      const modern=api.makeModernDraftRatings(pos,{draftPick:20},style,null,gender);
+      for(const code of codes) assert.ok(modern.attributes[code][0]>=api.playerCurrentMinimum({pos,gender,classType},code));
+    }
+  }
+  assert.equal(api.playerCurrentMinimum({pos:0,gender:"0",classType:"freshman",eraRestrictions:{noDunk:true}},"DNK"),2);
+  assert.equal(api.playerCurrentMinimum({pos:0,gender:"0",classType:"draft",eraRestrictions:{noThree:true}},"TPT"),2);
+  api.setRng(Math.random);
+});
+
 test("potential caps and overall use the requested point scale", () => {
   for (const [stars, cap] of [[2,60], [2.5,74], [3,88], [3.5,102], [4,116], [4.5,130], [5,144]]) {
     assert.equal(api.budgetForStars(stars), cap);
@@ -108,6 +139,8 @@ test("attribute editor updates star tiers and enforces the non-GOAT cap", () => 
   const elements=Object.fromEntries(["hlPvRatings","hlPvRatingSummary","hlPvRatingError","hlPvArchetype"]
     .map(id=>[id,new Element()]));
   const attributes=Object.fromEntries(codes.map((code,index)=>[code,[2,index<7?20:index===7?6:2]]));
+  attributes.LAY[0]=8;
+  attributes.PAS[0]=6;
   const player={attributes,gender:"0",pos:2,arc:"Floor General",physical:{SPD:14,STR:12,STA:12}};
   api.refreshPlayerRatingTotals(player);
   assert.equal(player.potentialPoints,130);
@@ -132,11 +165,12 @@ test("attribute editor updates star tiers and enforces the non-GOAT cap", () => 
   assert.equal(player.potentialStars,5);
   assert.equal(player.pot,10);
   change(0,0,7);
-  assert.equal(player.currentPoints,12);
-  assert.equal(player.currentStars,12*5/144);
+  assert.equal(player.currentPoints,16);
+  assert.equal(player.currentStars,16*5/144);
   change(0,0,7.5);
   assert.match(elements.hlPvRatingError.textContent,/position or gender limit/);
   for (const code of codes) player.attributes[code]=[2,14];
+  player.attributes.LAY[0]=8;
   api.refreshPlayerRatingTotals(player);
   show(player);
   change(0,1,7.5);
@@ -171,7 +205,7 @@ test("attribute editor updates star tiers and enforces the non-GOAT cap", () => 
   for (const code of codes) player.attributes[code]=[8,14];
   api.refreshPlayerRatingTotals(player);
   show(player);
-  assert.equal(elements.hlPvRatings.children[0].children[1].min,"2");
+  assert.equal(elements.hlPvRatings.children[0].children[1].min,"3");
   assert.equal(elements.hlPvRatings.children[0].children[1].max,"5.5");
   change(0,0,1.5);
   assert.equal(player.attributes.LAY[0],8);
@@ -675,12 +709,18 @@ test("shared edits respect positional limits and cannot fall below the floor", (
     attributes:Object.fromEntries(codes.map(code=>[code,[7,12]])),
     physical:{SPD:14,STR:12,STA:12},appearanceWarnings:[]
   };
+  player.attributes.LAY[0]=8;
+  player.attributes.DRB[0]=8;
+  player.attributes.MID[0]=5;
   api.refreshPlayerRatingTotals(player);
   assert.equal(player.currentPoints,60);
   api.applySharedRatings(player,[{DRB:[18,18]}]);
   assert.equal(player.attributes.DRB[0],14);
   assert.match(player.appearanceWarnings[0],/not applied/);
   for (const code of codes) player.attributes[code]=[7,14];
+  player.attributes.LAY[0]=8;
+  player.attributes.DRB[0]=8;
+  player.attributes.MID[0]=5;
   api.refreshPlayerRatingTotals(player);
   player.appearanceWarnings=[];
   api.applySharedRatings(player,[{LAY:[6,14],SPD:[16,16]}]);
@@ -701,6 +741,21 @@ test("freshman shared ratings obey current minimums and the freshman cap", () =>
   assert.equal(player.attributes.LAY[0],11);
   assert.equal(player.attributes.MID[0],4);
   assert.match(player.appearanceWarnings[0],/adjusted or not applied/);
+});
+
+test("shared ratings cannot drop a point guard's dribbling below the positional floor", () => {
+  for(const classType of ["draft","freshman"]) {
+    const result=api.makeAttributeRatings(0,"0",null,quality(5,5),weights,"",null,{},classType);
+    const player={
+      gender:"0",classType,pos:0,arc:"Floor General",
+      draftOverallCap:classType==="draft"?115:93,draftOverallFloor:classType==="draft"?60:36,
+      attributes:result.attributes,physical:{SPD:14,STR:12,STA:12},appearanceWarnings:[]
+    };
+    api.refreshPlayerRatingTotals(player);
+    api.applySharedRatings(player,[{DRB:[2,16]}]);
+    assert.equal(player.attributes.DRB[0],classType==="draft"?10:8);
+    assert.match(player.appearanceWarnings[0],/adjusted or not applied/);
+  }
 });
 
 test("imported ratings obey position and women's dunk limits", () => {

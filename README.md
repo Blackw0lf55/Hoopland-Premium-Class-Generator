@@ -34,8 +34,13 @@ textured styles for darker palettes and favor selected styles for Hong Kong;
 both genders retain a variety of styles. These are generator defaults, not
 demographic measurements. The appearance editor can change them.
 
-Attribute actual and potential caps adjust in 0.5 increments. The left and right
-halves of each bar segment show the corresponding half-point limits.
+Attribute actual and potential caps adjust in 0.5 increments. Actual defaults
+show the normal class ceiling (7 for draft, 5.5 for freshmen, and 1 for
+women's dunking); position and era limits can be stricter. GOATs and reported
+women dunkers retain their exceptions when the default is unchanged. An
+explicitly adjusted actual maximum applies to all players, and returning it to
+the default restores the exceptions. The left and right halves of each bar
+segment show the corresponding half-point limits.
 
 Draft players can receive one level-1 starter skill (HIG, SPA, CLA or DIM),
 with higher current ability making a skill more likely. HIG is limited to men
@@ -322,7 +327,19 @@ stricter position and custom limits. Women's dunking can be 1, and era-banned
 attributes remain 1. These limits apply to generated, imported, shared and
 manually edited ratings; potential limits remain separate.
 
-Regular players' current attributes start at 1 and have these position-specific
+Current attributes have a baseline minimum of 2, except women's dunking and
+era-banned attributes, which can be 1. Position-specific minimums (draft /
+freshman, on the displayed 1–10 scale) are:
+
+| Position | LAY | INS | DRB | PAS | ORE | DRE | STL | BLK |
+|---|---|---|---|---|---|---|---|---|
+| PG | 4 / 3 | 2 / 2 | 5 / 4 | 4 / 3 | 2 / 2 | 2 / 2 | 3 / 2.5 | 2 / 2 |
+| G, SG | 4 / 3 | 2 / 2 | 4 / 3 | 3 / 2.5 | 2 / 2 | 2 / 2 | 3 / 2.5 | 2 / 2 |
+| GF, SF | 3.5 / 3 | 3 / 2.5 | 3 / 2.5 | 3 / 2.5 | 2 / 2 | 3 / 2.5 | 2.5 / 2 | 2 / 2 |
+| F, PF | 3 / 2.5 | 3.5 / 3 | 2 / 2 | 2 / 2 | 3 / 2.5 | 3.5 / 3 | 2 / 2 | 2.5 / 2 |
+| FC, C | 3 / 2.5 | 4 / 3 | 2 / 2 | 2 / 2 | 3.5 / 2.5 | 4 / 3 | 2 / 2 | 3 / 2.5 |
+
+Other attributes use the baseline. Regular players have these position-specific
 maximums on the displayed 1–10 scale. GOAT current attributes can reach 8
 instead; existing women's dunk and historical restrictions still apply.
 
