@@ -1063,7 +1063,7 @@ async function cachedClassData(request, context, load) {
   const cache=globalThis.caches?.default;
   if (!cache || request.method !== "GET" || !Number.isInteger(year) || year<1900 || year>2100 ||
       params.get("year") !== String(year) || params.get("gender") !== gender || params.get("type") !== type) return load();
-  const key=new URL("/__class-cache/v1",request.url);
+  const key=new URL("/__class-cache/v2",request.url);
   key.search=new URLSearchParams({gender,type,year:String(year)}).toString();
   try {
     const hit=await cache.match(key.toString());

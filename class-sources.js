@@ -836,13 +836,13 @@ export async function handleClassData(request, options = {}) {
   if (sourceUnavailable && loaded.players.length) loaded.warning = [loaded.warning,
     "Some class sources were unavailable; the player list may be incomplete."].filter(Boolean).join(" ");
 
-  if (gender === "women" && type === "draft" && loaded.players.length) {
+  if (gender === "women" && type === "draft" && loaded.diagnostics.projected && loaded.players.length) {
     const filtered = await filterWomenDraftSeniors(loaded.players, year, options.verifySenior);
     loaded.players = filtered.players;
     loaded.diagnostics.seniorVerification = {unverified:filtered.unverified,notSenior:filtered.notSenior,foreign:filtered.foreign};
     if (filtered.unverified) loaded.warning = [loaded.warning,
       `${filtered.unverified} prospect(s) were excluded because their senior status could not be verified.`].filter(Boolean).join(" ");
-    if (loaded.diagnostics.projected) loaded.players.forEach((player,index)=>{player.projectedPick=index+1;});
+    loaded.players.forEach((player,index)=>{player.projectedPick=index+1;});
     if (!loaded.players.length) loaded.error = `No verified senior prospects were available for the ${year} women's draft class.`;
   }
   if (!loaded.players.length) {

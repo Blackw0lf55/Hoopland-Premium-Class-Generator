@@ -410,10 +410,12 @@ Incomplete or warning-bearing results are not cached. Cache availability varies
 by edge location, so the first request can still take longer. Uploaded and
 community player details are loaded separately after the class list.
 
-For real women's drafts, US prospects must be verified as seniors on their
-college roster for the draft season; prospects identified by the source as
-foreign can be included without senior status. Unverified US prospects are
-excluded, not assumed to be seniors. The bundled
+For projected women's drafts and the 2026 prospect board, US prospects must be
+verified as seniors on their college roster for the draft season; prospects
+identified by the source as foreign can be included without senior status.
+Unverified US prospects are excluded, not assumed to be seniors. Actual draft
+selections are included without requiring historical college roster verification.
+The bundled
 [Sports Roster Data](https://github.com/Sports-Roster-Data/womens-college-basketball)
 Division I rosters for 2020–21 through 2026–27 (snapshot from November 19,
 2026) provide school-sourced class years and jersey numbers; matching requires

@@ -96,6 +96,44 @@ test("completed ESPN draft selections are a fallback when other draft sources fa
   } finally { global.fetch = original; }
 });
 
+test("historical women's draft selections do not require senior roster verification", async () => {
+  const {handleClassData}=await import("../class-sources.js");
+  const original=global.fetch;
+  let verifications=0;
+  try {
+    global.fetch=async input=>{
+      const url=new URL(input);
+      if(url.hostname==="en.wikipedia.org") return Response.json({parse:{text:
+        '<table><tr><th>Pick</th><th>Player</th><th>College</th></tr>' +
+        '<tr><td>1</td><td>A&#39;ja Wilson</td><td>South Carolina</td></tr>' +
+        '<tr><td>2</td><td>Early Entrant</td><td>School</td></tr></table>'}});
+      return new Response("",{status:503});
+    };
+    const response=await handleClassData(
+      new Request("https://example.test/api/class-data?type=draft&gender=women&year=2018"),
+      {verifySenior:async()=>{verifications++;return null;}});
+    const body=await response.json();
+    assert.equal(response.status,200);
+    assert.deepEqual(body.players.map(p=>[p.fn,p.ln,p.draftPick]),
+      [["A'ja","Wilson",1],["Early","Entrant",2]]);
+    assert.equal(verifications,0);
+    assert.equal(body.source.seniorVerification,undefined);
+
+    global.fetch=async input=>new URL(input).hostname==="site.api.espn.com"
+      ? Response.json({displayName:"2018 WNBA Draft",picks:[
+        {overall:1,status:"SELECTION_MADE",athlete:{displayName:"A'ja Wilson"}}
+      ]}) : new Response("",{status:503});
+    const fallback=await handleClassData(
+      new Request("https://example.test/api/class-data?type=draft&gender=women&year=2018"),
+      {verifySenior:async()=>{verifications++;return false;}});
+    const fallbackBody=await fallback.json();
+    assert.equal(fallback.status,200);
+    assert.equal(fallbackBody.players[0].ln,"Wilson");
+    assert.equal(fallbackBody.source.fallback,"ESPN draft selections");
+    assert.equal(verifications,0);
+  } finally {global.fetch=original;}
+});
+
 test("the curated 2026 WNBA route also attaches ESPN draft identities", async () => {
   const { default: worker } = await import("../location-worker.js");
   const { default: existingWorker } = await import("../worker.js");

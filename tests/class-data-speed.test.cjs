@@ -40,6 +40,29 @@ test("slow class sources time out and complete verified draft lists are cached",
   } finally {global.fetch=originalFetch;global.caches=originalCaches;AbortSignal.timeout=timeout;}
 });
 
+test("historical women's draft does not reuse an old filtered cache entry", async()=>{
+  const {default:worker}=await import("../location-worker.js");
+  const originalFetch=global.fetch, originalCaches=global.caches;
+  const entries=new Map([["https://example.test/__class-cache/v1?gender=women&type=draft&year=2018",
+    Response.json({players:[{fn:"Missing",ln:"Wilson"}]})]]);
+  try {
+    global.caches={default:{
+      async match(key){return entries.get(key)?.clone();},
+      async put(key,response){entries.set(key,response.clone());}
+    }};
+    global.fetch=async input=>new URL(input).hostname==="site.api.espn.com"
+      ? Response.json({displayName:"2018 WNBA Draft",picks:[
+        {overall:1,status:"SELECTION_MADE",athlete:{displayName:"A'ja Wilson"}}
+      ]}) : new Response("",{status:503});
+    const response=await worker.fetch(
+      new Request("https://example.test/api/class-data?type=draft&gender=women&year=2018"),{});
+    const body=await response.json();
+    assert.equal(response.status,200);
+    assert.equal(body.players[0].fn,"A'ja");
+    assert.ok(entries.has("https://example.test/__class-cache/v2?gender=women&type=draft&year=2018"));
+  } finally {global.fetch=originalFetch;global.caches=originalCaches;}
+});
+
 test("incomplete or failed class lists are never cached", async()=>{
   const {default:worker}=await import("../location-worker.js");
   const originalFetch=global.fetch, originalCaches=global.caches;
