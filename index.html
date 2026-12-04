@@ -7421,7 +7421,7 @@ function archetypeWeights(position, sourcePlayer = null, quality = null, gender 
     !((women || noDunk) && archetypeUsesDunking(style)) && !(noThree && archetypeUsesThree(style)));
   const profile = ratingStatsProfile(sourcePlayer?.bart);
   let style = explicit;
-  if (!style && !sourcePlayer && quality?.potentialStars === 5 && rng() < 0.001) {
+  if (!style && !sourcePlayer && rng() < 0.015) {
     let potentialCapacity = 0, potentialFloor = 0, currentCapacity = 0, currentFloor = 0, compatible = true;
     for (const [code] of ATTRS) {
       if ((code === "TPT" && noThree) || (code === "DNK" && noDunk)) continue;
@@ -9618,18 +9618,19 @@ const hometown =
       document.getElementById("mode").value === "fictional"
     );
 
-  const potentialStars =
-    quality.potentialStars;
-
-
-  const potentialRaw =
-    quality.potentialRaw;
-
-
   const archetype =
     archetypeWeights(
       position, sourcePlayer, modernDraft ? {potentialStars:5} : quality, gender, era.noThree, era.noDunk, modernDraft, classType
     );
+
+  if (!sourcePlayer && archetype.arc === "GOAT") {
+    quality.tier = "hof";
+    quality.tierName = TIER_RULES.hof.name;
+    quality.potentialStars = 5;
+    quality.potentialRaw = 10;
+  }
+  const potentialStars = quality.potentialStars;
+  const potentialRaw = quality.potentialRaw;
 
   const draftCap = classType === "freshman"
     ? (quality.potentialStars === 5 ? FRESHMAN_CURRENT_MAX : Math.floor(144 * 0.60))

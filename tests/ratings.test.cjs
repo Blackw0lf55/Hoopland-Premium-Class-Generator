@@ -503,7 +503,8 @@ test("player generation applies the real draft method for men and women", () => 
     POS_PROFILE:Array.from({length:9},()=>[64,72,130,200,15,10]),
     generatePlayerDimensions:()=>({height:72,weight:180,giantOutlier:false}),
     countryFromSource:()=>"US",
-    weightedChoice:items=>items[0][0],
+    weightedChoice:items=>items[0][0], selectedCountryWeights:()=>[["US",1]],
+    fictionalCountryRatingAdjustment:()=>0,
     surnameKey:name=>name.toLowerCase(),
     chooseClassSurname:names=>names[0],
     generatePhysicalRatings:()=>({SPD:14,STR:12,STA:12}),
@@ -586,6 +587,31 @@ test("player generation applies the real draft method for men and women", () => 
     assert.equal(api.archetypeWeights(0,{fn,ln},quality(5),gender).arc,"GOAT");
     assert.notEqual(api.archetypeWeights(0,{fn,ln},quality(5),gender==="0"?"1":"0").arc,"GOAT");
   }
+  c.values.mode="fictional";c.values.draftYear="2025";
+  c.roll=()=>0.01;
+  vm.runInContext("rng=roll",c);
+  for(const gender of ["0","1"]) for(const classType of ["draft","freshman"]) {
+    c.values.gender=gender;c.values.classType=classType;
+    const player=make(5,"bad");
+    assert.equal(player.arc,"GOAT");
+    assert.equal(player.potentialStars,5);
+    assert.equal(player.pot,10);
+    assert.equal(player.tier,"hof");
+    assert.equal(player.tierName,"Hall of Fame");
+    assert.ok(player.potentialPoints>144);
+    assert.ok(codes.some(code=>player.attributes[code][0]>
+      api.currentPositionCap(player.pos,code,"",classType)),`${gender} ${classType} GOAT current caps`);
+    for (const code of codes) {
+      if (gender==="1" && code==="DNK") continue;
+      assert.ok(player.attributes[code][1]>=16,`${gender} ${classType} ${code} potential`);
+    }
+  }
+  c.roll=()=>0.5;
+  vm.runInContext("rng=roll",c);
+  const regular=make(6,"bad");
+  assert.notEqual(regular.arc,"GOAT");
+  assert.equal(regular.tier,"bad");
+  assert.ok(regular.potentialStars<5);
 });
 
 test("playmaking bigs can develop more handles than the position cap", () => {
@@ -616,10 +642,28 @@ test("archetype priorities change current and potential ratings within the same 
   assert.ok(shooter[1]>interior[1]+100);
 });
 
+test("fictional prospects at every position and tier have a 1.5% GOAT chance", () => {
+  for (const classType of ["draft","freshman"]) for (const gender of ["0","1"]) {
+    for (let position=0;position<9;position++) for (const stars of [2,3,4.5,5]) {
+      let goats=0;
+      for(let i=0;i<1000;i++) {
+        api.setRng(()=>i/1000);
+        if(api.archetypeWeights(position,null,quality(stars),gender,false,false,false,classType).arc==="GOAT") goats++;
+      }
+      assert.equal(goats,15,`${classType} ${gender} position ${position} stars ${stars}`);
+      api.setRng(()=>0.014999);
+      assert.equal(api.archetypeWeights(position,null,quality(stars),gender,false,false,false,classType).arc,"GOAT");
+      api.setRng(()=>0.015);
+      assert.notEqual(api.archetypeWeights(position,null,quality(stars),gender,false,false,false,classType).arc,"GOAT");
+    }
+  }
+  api.setRng(Math.random);
+});
+
 test("GOATs are rare, have variable over-cap potential and respect women's dunk rules", () => {
   api.setRng(()=>0.0005);
   assert.equal(api.archetypeWeights(4,null,quality(5)).arc,"GOAT");
-  assert.notEqual(api.archetypeWeights(4,null,quality(4.5)).arc,"GOAT");
+  assert.equal(api.archetypeWeights(4,null,quality(4.5)).arc,"GOAT");
   assert.notEqual(api.archetypeWeights(4,{fn:"Real",ln:"Player"},quality(5)).arc,"GOAT");
   api.setBounds({ TPTp:[2,12] });
   assert.notEqual(api.archetypeWeights(4,null,quality(5)).arc,"GOAT");
@@ -674,7 +718,7 @@ test("GOATs can be generated in historical eras without banned attributes", () =
           assert.ok(result.attributes[code][1]>=16,code);
         }
       }
-  api.setRng(()=>0.001);
+  api.setRng(()=>0.015);
   assert.notEqual(api.archetypeWeights(0,null,quality(5,5),"0",true,false,false,"freshman").arc,"GOAT");
   api.setRng(Math.random);
 });

@@ -477,8 +477,10 @@ Wing, Point Forward, Stretch Big, Post Scorer, Rim Runner, Rim Protector,
 Playmaking Big or GOAT. Position-appropriate archetypes prioritize different
 attributes within the player's tier budget; reliable college statistics help
 choose an archetype for real players, otherwise the choice is an estimate.
-For fictional 5-star prospects there is a 0.1% chance of GOAT, provided the
-selected attribute limits permit it, including in historical eras. GOATs can exceed the normal 144-point
+Each fictional draft or freshman player has a 1.5% chance of receiving the GOAT
+archetype, regardless of position or initial tier, provided the selected
+attribute limits permit it, including in historical eras. GOATs automatically
+receive five-star potential and can exceed the normal 144-point
 limit; their generated potential varies rather than being fixed at 192. They
 have at least 8/10 in each non-exempt potential attribute and, in draft
 classes, at least 4/10 current ability; freshman minimums are position-specific.
