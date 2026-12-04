@@ -155,6 +155,7 @@ test("attribute editor updates star tiers and enforces the non-GOAT cap", () => 
   });
   const show=vm.runInContext(source+"\nshowRatings",context);
   show(player);
+  assert.ok(!elements.hlPvArchetype.children.some(option=>option.value==="GOAT"));
   const change=(row,side,value)=>{
     const input=elements.hlPvRatings.children[row].children[side+1];
     input.value=String(value);
@@ -178,6 +179,8 @@ test("attribute editor updates star tiers and enforces the non-GOAT cap", () => 
   assert.match(elements.hlPvRatingError.textContent,/144 points/);
   player.arc="GOAT";
   show(player);
+  assert.ok(elements.hlPvArchetype.children.some(option=>option.value==="GOAT"));
+  assert.equal(elements.hlPvArchetype.value,"GOAT");
   change(0,1,7.5);
   assert.equal(player.potentialPoints,145);
   assert.equal(player.pot,10);
@@ -365,7 +368,8 @@ test("shared edits enforce normal potential caps while allowing GOAT exceptions"
   assert.equal(player.potentialPoints,144);
   assert.match(player.appearanceWarnings[0],/not applied/);
   player.appearanceWarnings=[];
-  api.applySharedRatings(player,[{LAY:[2,15],arc:"GOAT"}]);
+  player.arc="GOAT";player.pri=2;player.sec=1;
+  api.applySharedRatings(player,[{LAY:[8,15]}]);
   assert.equal(player.potentialPoints,145);
   assert.equal(player.arc,"GOAT");
   assert.equal(player.pot,10);
@@ -560,6 +564,28 @@ test("player generation applies the real draft method for men and women", () => 
     }
     if(gender==="1")assert.equal(player.attributes.DNK[0],2);
   }
+  for(const [gender,fn,ln,draftYear,freshmanYear] of [
+    ["0","LeBron","James","2003","2002"],["0","Michael","Jordan","1984","1981"],
+    ["1","A’ja","Wilson","2018","2014"],["1","Diana","Taurasi","2004","2000"]
+  ]) for(const [classType,year] of [["draft",draftYear],["freshman",freshmanYear]]) {
+    c.values.gender=gender;c.values.classType=classType;c.values.draftYear=year;
+    const player=make(4,"bad",{fn,ln,position:"PG",draftPick:50,
+      proPotential:{stars:2.5,metric:"PIE",seasons:[2020]},appearanceWarnings:[],
+      sharedRatings:[{arc:"Floor General"}]});
+    assert.equal(player.arc,"GOAT",`${fn} ${ln} ${classType}`);
+    assert.equal(player.pri,2);
+    assert.equal(player.sec,1);
+    assert.equal(player.potentialStars,5);
+    assert.ok(player.potentialPoints>130);
+    assert.match(player.ratingSource,/Named GOAT potential/);
+    if(classType==="freshman" && year==="1981") assert.deepEqual(Array.from(player.attributes.TPT),[2,2]);
+  }
+  for(const [gender,fn,ln] of [["0","Michael","Jordan"],["1","Aja","Wilson"],["1","Diana","Turassi"]]) {
+    assert.equal(api.qualityForTier("bad",{fn,ln,proPotential:{stars:2.5}},gender).potentialStars,5);
+    assert.equal(api.modernDraftQuality({fn,ln,proPotential:{stars:2.5}},gender).potentialStars,5);
+    assert.equal(api.archetypeWeights(0,{fn,ln},quality(5),gender).arc,"GOAT");
+    assert.notEqual(api.archetypeWeights(0,{fn,ln},quality(5),gender==="0"?"1":"0").arc,"GOAT");
+  }
 });
 
 test("playmaking bigs can develop more handles than the position cap", () => {
@@ -623,6 +649,33 @@ test("GOATs are rare, have variable over-cap potential and respect women's dunk 
   const limited=api.makeAttributeRatings(4,"0",null,quality(5,3.5),limitedStyle.weights,"GOAT");
   assert.ok(limited.potentialBudget>=168 && limited.potentialBudget<=180);
   api.setBounds({});
+  api.setRng(Math.random);
+});
+
+test("GOATs can be generated in historical eras without banned attributes", () => {
+  api.setRng(()=>0.0005);
+  for (const classType of ["draft","freshman"]) for (const gender of ["0","1"])
+    for (const era of [{noThree:true},{noDunk:true},{noThree:true,noDunk:true}])
+      for (let position=0;position<9;position++) {
+        const style=api.archetypeWeights(position,null,quality(5,5),gender,era.noThree,era.noDunk,false,classType);
+        assert.equal(style.arc,"GOAT",`${classType} ${gender} ${position} ${JSON.stringify(era)}`);
+        let result;
+        try {
+          result=api.makeAttributeRatings(position,gender,null,quality(5,5),style.weights,style.arc,null,era,classType,
+            classType==="freshman"?93:122);
+        } catch(error) {
+          throw new Error(`${classType} ${gender} ${position} ${JSON.stringify(era)}: ${error.message}`);
+        }
+        assert.ok(result.potentialBudget>144);
+        if(era.noThree) assert.deepEqual(Array.from(result.attributes.TPT),[2,2]);
+        if(era.noDunk || gender==="1") assert.deepEqual(Array.from(result.attributes.DNK),[2,2]);
+        for(const code of codes) {
+          if((code==="TPT" && era.noThree) || (code==="DNK" && (era.noDunk || gender==="1"))) continue;
+          assert.ok(result.attributes[code][1]>=16,code);
+        }
+      }
+  api.setRng(()=>0.001);
+  assert.notEqual(api.archetypeWeights(0,null,quality(5,5),"0",true,false,false,"freshman").arc,"GOAT");
   api.setRng(Math.random);
 });
 
@@ -782,6 +835,18 @@ test("shared archetype changes cannot bypass regular caps", () => {
   api.applySharedRatings(player,[{arc:"Sharpshooter"}]);
   assert.equal(player.arc,"GOAT");
   assert.equal(player.draftOverallCap,122);
+  assert.match(player.appearanceWarnings[0],/not applied/);
+});
+
+test("shared ratings cannot promote a regular player to GOAT", () => {
+  const player={
+    gender:"0",pos:2,arc:"Floor General",pri:6,sec:5,potentialStars:5,draftOverallCap:115,draftOverallFloor:60,
+    attributes:Object.fromEntries(codes.map(code=>[code,[8,14]])),
+    physical:{SPD:14,STR:12,STA:12},appearanceWarnings:[]
+  };
+  api.refreshPlayerRatingTotals(player);
+  api.applySharedRatings(player,[{arc:"GOAT"}]);
+  assert.equal(player.arc,"Floor General");
   assert.match(player.appearanceWarnings[0],/not applied/);
 });
 

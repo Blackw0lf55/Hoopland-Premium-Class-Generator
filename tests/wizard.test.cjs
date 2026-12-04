@@ -255,6 +255,57 @@ test("country editor replaces, adds and removes countries without discarding per
   assert.equal(window.ENABLED_COUNTRIES.has("CA"),false);
 });
 
+test("class preview paginates ten players and highlights GOAT rows", () => {
+  const start=html.indexOf("  let page=0;",html.indexOf("  const flag=code=>{"));
+  const end=html.indexOf("  function createLoadingMessages(){",start);
+  const elements={};
+  function element(){
+    return {
+      children:[],attributes:{},style:{},handlers:{},classes:new Set(),
+      set innerHTML(text){
+        this.children=[];
+        if(text.includes('class="nm"')){
+          this.children=Array.from({length:5},()=>element());
+          this.children[4].children=[element(),element()];
+        }
+      },
+      appendChild(child){this.children.push(child);},
+      setAttribute(name,value){this.attributes[name]=value;},
+      addEventListener(type,fn){this.handlers[type]=fn;},
+      get classList(){return {toggle:(name,on)=>on?this.classes.add(name):this.classes.delete(name)};}
+    };
+  }
+  for(const id of ["hlList","hlPageNum","hlPrev","hlNextPg","hlClassNotes","hlRecycleHint","hlRecyclePlayers"]) elements[id]=element();
+  const head=element(), window={addEventListener(type,fn){this[type]=fn;}};
+  const generated=Array.from({length:25},(_,i)=>({fn:"Player",ln:String(i+1),pos:0,jersey:i,isReal:true,arc:i===0?"GOAT":"Floor General",potentialStars:5,currentPoints:80}));
+  const context={window,generated,recycleState:null,POS:[["0","PG"]],overallFillPercent:()=>56,
+    document:{createElement:element,querySelector:()=>head},$:id=>elements[id]};
+  vm.runInNewContext(html.slice(start,end),context);
+  const rows=()=>elements.hlList.children.map(entry=>entry.children[0]);
+  window.hlRefreshPreviewList();
+  assert.equal(rows().length,10);
+  assert.equal(elements.hlPageNum.textContent,"1/3");
+  assert.ok(rows()[0].classes.has("hl-goat-row"));
+  assert.ok(rows()[0].children[1].classes.has("hl-goat-name"));
+  assert.equal(rows()[0].children[3].textContent,"GOAT");
+  assert.ok(!rows()[1].classes.has("hl-goat-row"));
+  elements.hlNextPg.handlers.click();
+  assert.equal(rows().length,10);
+  assert.equal(rows()[0].children[1].textContent,"Player 11");
+  context.recycleState={selected:new Set()};
+  window.hlRefreshPreviewList();
+  elements.hlList.children[0].children[1].handlers.click();
+  assert.ok(context.recycleState.selected.has(10));
+  assert.equal(elements.hlList.children[0].children[1].attributes["aria-pressed"],"true");
+  window.resize();
+  assert.equal(elements.hlPageNum.textContent,"2/3");
+  elements.hlNextPg.handlers.click();
+  assert.equal(rows().length,5);
+  assert.equal(elements.hlNextPg.disabled,true);
+  elements.hlPrev.handlers.click();
+  assert.equal(rows()[0].children[1].textContent,"Player 11");
+});
+
 test("wizard titles and progress reflect country selection and real-class skipping", () => {
   const start = html.indexOf("  function showPage(n,back){");
   const end = html.indexOf('  $("hlToPage2").addEventListener',start);

@@ -2173,6 +2173,10 @@ html body .hl-recycle-toggle:disabled,html body #hlRecyclePlayers:disabled{opaci
 .hl-row .n{font-family:"Press Start 2P",monospace;font-size:.5rem;}
 .hl-row .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .hl-row .archetype{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.7rem;}
+.hl-goat-name{color:#ffe28a;}
+@supports ((-webkit-background-clip:text) or (background-clip:text)){
+  .hl-goat-name{background:linear-gradient(90deg,#ffe28a,#ffb8cb,#dfc4ff,#aeeaff,#a7f2ce,#ffe28a);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;}
+}
 .hl-list-head{display:grid;grid-template-columns:2.1em minmax(0,1.3fr) 2.1em minmax(0,1fr) 5.3em;gap:5px;padding:2px 8px;font-size:.85rem;font-weight:bold;}
 .hl-list-head span{font-size:.65rem;overflow:hidden;text-overflow:clip;}
 .hl-list-head.recycling{padding-right:46px;}
@@ -2231,7 +2235,33 @@ html body button{transition:none!important;}
 html body #hlReviewNav button{flex:1;min-width:0;min-height:44px;margin:2px;padding:8px 4px;font-size:.75rem;line-height:1.2;}
 html body #hlReviewNav #hlDownload{flex:1.6;}
 #hlRecyclePlayers[hidden]{display:none;}
-.hl-page[data-page="5"]{padding-bottom:100px;}
+.hl-page[data-page="5"].on{
+  position:fixed;z-index:20;inset:0;left:50%;transform:translateX(-50%);
+  width:min(100%,1144px);height:100dvh;display:flex;flex-direction:column;
+  padding:clamp(6px,1.2dvh,12px) clamp(8px,2vw,16px) calc(8px + env(safe-area-inset-bottom));
+  background:var(--px-fill);border:3px solid var(--px);overflow:hidden;
+}
+html:has(.hl-page[data-page="5"].on),body:has(.hl-page[data-page="5"].on){overflow:hidden;}
+.hl-review-heading{font-family:"Press Start 2P",monospace;text-align:center;font-size:clamp(.55rem,1.7dvh,.85rem);line-height:1.3;padding:clamp(4px,1dvh,10px);background:#100f1e;border:2px solid #65c6ff;}
+.hl-page[data-page="5"] .hl-page-title{font-size:clamp(.5rem,1.6dvh,.7rem);line-height:1.3;margin:clamp(4px,1dvh,9px) 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:none;}
+.hl-page[data-page="5"] .hl-hint{font-size:clamp(.65rem,1.6dvh,.8rem);line-height:1.15;margin:0 0 4px;}
+.hl-page[data-page="5"] #hlClassNotes{flex:none;max-height:10dvh;overflow:auto;margin:0 0 3px;}
+.hl-page[data-page="5"] .hl-list-head{flex:none;font-size:.75rem;padding:1px 5px;}
+.hl-page[data-page="5"] .hl-list-head span{font-size:.6rem;}
+.hl-page[data-page="5"] .hl-pager{display:flex;align-items:center;flex:1;min-height:0;height:auto;margin:0;overflow:hidden;}
+.hl-page[data-page="5"] .hl-list{display:grid;width:100%;max-height:467px;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(10,minmax(0,1fr));gap:3px;height:100%;}
+.hl-page[data-page="5"] .hl-entry{min-height:0;}
+.hl-page[data-page="5"] .hl-row{border:2px solid #fff;padding:0 5px;font-size:clamp(.62rem,1.8dvh,.8rem);gap:4px;}
+.hl-page[data-page="5"] .hl-row.hl-goat-row{border-color:#ffcb35;}
+.hl-page[data-page="5"] .hl-row .archetype{font-size:.9em;}
+html body .hl-page[data-page="5"] .hl-recycle-toggle{min-height:0;}
+.hl-page[data-page="5"] .hl-pagebar{flex:none;margin:5px 0 7px;gap:16px;}
+.hl-page[data-page="5"].on > #hlReviewNav{position:static;transform:none;width:100%;flex:none;padding:4px 0 0;margin:0;background:transparent;box-shadow:none;}
+.hl-page[data-page="5"] #hlResultStatus{max-height:6dvh;overflow:auto;}
+@media(orientation:landscape) and (max-height:500px){
+  .hl-page[data-page="5"] .hl-list{max-height:232px;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));}
+  .hl-page[data-page="5"] .hl-list-head{display:none;}
+}
 main{padding-bottom:calc(100px + env(safe-area-inset-bottom));}
 .hl-modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:8px;}
 .hl-modal.hidden{display:none;}
@@ -2545,6 +2575,7 @@ html{background-color:#06143a!important;}
     <div class="hl-nav"><button type="button" class="secondary" data-back="3">◀ BACK</button><button type="button" class="primary" id="hlSubmit">SUBMIT CLASS</button></div>
   </div>
   <div class="hl-page" data-page="5">
+    <div class="hl-review-heading">CLASS PREVIEW</div>
     <div class="hl-page-title" id="hlResultTitle"></div>
     <p class="hl-hint">Tap a player to edit.<span id="hlRecycleHint" hidden> Tap ♻ to select for recycling.</span></p>
     <details id="hlClassNotes" hidden><summary>Generation notes</summary><p id="hlClassNotesText"></p></details>
@@ -7380,7 +7411,7 @@ const ARCHETYPES = [
 
 function archetypeWeights(position, sourcePlayer = null, quality = null, gender = "0", noThree = false, noDunk = false, deterministic = false, classType = "draft") {
   const women = gender === "1";
-  let explicit = ARCHETYPES.find(style => style.name === sourcePlayer?.arc);
+  let explicit = ARCHETYPES.find(style => style.name === (isNamedGoat(sourcePlayer,gender) ? "GOAT" : sourcePlayer?.arc));
   if ((women || noDunk) && explicit && archetypeUsesDunking(explicit)) explicit = undefined;
   if (noThree && explicit && archetypeUsesThree(explicit)) explicit = undefined;
   if (explicit?.name === "GOAT" && quality?.potentialStars !== 5) {
@@ -7390,24 +7421,28 @@ function archetypeWeights(position, sourcePlayer = null, quality = null, gender 
     !((women || noDunk) && archetypeUsesDunking(style)) && !(noThree && archetypeUsesThree(style)));
   const profile = ratingStatsProfile(sourcePlayer?.bart);
   let style = explicit;
-  if (!style && !sourcePlayer && !noThree && !noDunk && quality?.potentialStars === 5 && rng() < 0.001) {
+  if (!style && !sourcePlayer && quality?.potentialStars === 5 && rng() < 0.001) {
     let potentialCapacity = 0, potentialFloor = 0, currentCapacity = 0, currentFloor = 0, compatible = true;
     for (const [code] of ATTRS) {
+      if ((code === "TPT" && noThree) || (code === "DNK" && noDunk)) continue;
       const [cMin, cMax] = attributeBounds(code, "c");
       const [pMin, pMax] = attributeBounds(code, "p");
       const femaleDunk = gender === "1" && code === "DNK";
       const max = femaleDunk ? Math.min(pMax, 2) : pMax;
       const min = Math.max(pMin, femaleDunk ? 2 : 16);
-      const base = Math.max(cMin,playerCurrentMinimum({pos:position,classType,gender},code),femaleDunk ? 2 : 8);
-      const currentMax = Math.min(cMax, currentPositionCap(position,code,"GOAT"), max, code === "DRB" ? max - 8 : max);
+      const base = Math.max(cMin,playerCurrentMinimum({pos:position,classType,gender},code),
+        femaleDunk || classType === "freshman" ? 2 : 8);
+      const currentMax = Math.min(cMax, currentPositionCap(position,code,"GOAT",classType), max, code === "DRB" ? max - 8 : max);
       compatible &&= min <= max && base <= currentMax;
       potentialCapacity += max - 2;
       potentialFloor += min - 2;
       currentCapacity += currentMax - 2;
       currentFloor += base - 2;
     }
-    const budget = Math.max(108, currentBudgetForStars(quality.currentStars));
-    if (compatible && potentialCapacity >= Math.max(145, potentialFloor) && currentCapacity >= budget && currentFloor <= budget) {
+    const minimumBudget = classType === "freshman" ? FRESHMAN_CURRENT_MIN : 108;
+    const maximumBudget = classType === "freshman" ? FRESHMAN_CURRENT_MAX : 122;
+    if (compatible && potentialCapacity >= Math.max(145, potentialFloor) &&
+        currentCapacity >= minimumBudget && currentFloor <= maximumBudget) {
       style = ARCHETYPES.find(item => item.name === "GOAT");
     }
   }
@@ -7729,6 +7764,13 @@ function proNameKey(value) {
     .replace(/[’']/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 
+function isNamedGoat(player, gender) {
+  if (!player) return false;
+  const name = proNameKey([player.fn,player.ln].filter(Boolean).join(" "));
+  return gender === "0" ? ["lebron james","michael jordan"].includes(name)
+    : gender === "1" && ["aja wilson","diana taurasi","diana turassi"].includes(name);
+}
+
 function proPotentialStars(percentile) {
   return percentile >= 0.97 ? 5 : percentile >= 0.90 ? 4.5 : percentile >= 0.75 ? 4
     : percentile >= 0.55 ? 3.5 : percentile >= 0.30 ? 3 : 2.5;
@@ -7860,7 +7902,7 @@ function qualityForTier(
 ) {
 
   const pickNumber = Number(sourcePlayer && (sourcePlayer.draftPick || sourcePlayer.projectedPick));
-  const measuredStars = Number(sourcePlayer && sourcePlayer.proPotential && sourcePlayer.proPotential.stars);
+  const measuredStars = isNamedGoat(sourcePlayer,gender) ? 5 : Number(sourcePlayer && sourcePlayer.proPotential && sourcePlayer.proPotential.stars);
   const validMeasured = [2.5, 3, 3.5, 4, 4.5, 5].includes(measuredStars);
   if (Number.isInteger(pickNumber) && pickNumber > 0) {
     const cutoffs = gender === "1" ? [3, 8, 18, 30] : [3, 10, 25, 45];
@@ -8037,9 +8079,11 @@ function makeAttributeRatings(position, gender, sourcePlayer, quality, weights, 
     currentMaximums[index] = Math.min(currentMaximums[index], potentialMaximums[index]);
   });
 
-  if (isGoat && (era.noThree || era.noDunk)) throw new Error("GOAT archetype is incompatible with this era's attribute restrictions.");
+  const goatPotentialFloor = index =>
+    (ATTRS[index][0] === "TPT" && era.noThree) ||
+    (ATTRS[index][0] === "DNK" && (era.noDunk || gender === "1")) ? 2 : 16;
   const goatFloor = potentialMinimums.reduce((sum,value,index) =>
-    sum + Math.max(value, gender === "1" && index === dunkIndex ? 2 : 16) - 2, 0);
+    sum + Math.max(value, goatPotentialFloor(index)) - 2, 0);
   const goatCapacity = potentialMaximums.reduce((sum,value)=>sum+value-2,0);
   if (isGoat && goatCapacity < Math.max(145, goatFloor)) {
     throw new Error("Potential limits cannot fit a GOAT prospect. Increase the limits or change the class settings.");
@@ -8062,8 +8106,11 @@ function makeAttributeRatings(position, gender, sourcePlayer, quality, weights, 
     throw new Error("Current-rating limits cannot fit the minimum or overall cap. Adjust the limits or class settings.");
   }
   const currentBudget=Math.max(overallMin,floor,Math.min(requestedBudget,overallMax,capacity,potentialBudget));
+  const otherPotentialFloor = currentMinimums.reduce((sum,value,index) => index === dribbleIndex ? sum
+    : sum + Math.max(value,potentialMinimums[index],isGoat ? goatPotentialFloor(index) : 2) - 2,0);
   const growth = Math.max(0, Math.min(desiredGrowth, potentialBudget - currentBudget,
     potentialMaximums[dribbleIndex] - currentMinimums[dribbleIndex],
+    potentialBudget - otherPotentialFloor + 2 - currentMinimums[dribbleIndex],
     capacity-currentBudget+potentialMaximums[dribbleIndex]-currentMaximums[dribbleIndex]));
   currentMaximums[dribbleIndex] = Math.min(
     currentMaximums[dribbleIndex], potentialMaximums[dribbleIndex] - growth
@@ -8087,7 +8134,7 @@ function makeAttributeRatings(position, gender, sourcePlayer, quality, weights, 
   // Reserve enough potential points for mandatory floors without changing the current budget.
   const floorFor = index => Math.max(
     potentialMinimums[index],
-    isGoat && !(index === dunkIndex && gender === "1") ? 16 : 2
+    isGoat ? goatPotentialFloor(index) : 2
   );
   const growthFor = index => index === dribbleIndex ? growth : 0;
   const requiredTotal = () => current.reduce(
@@ -8103,7 +8150,7 @@ function makeAttributeRatings(position, gender, sourcePlayer, quality, weights, 
     current[donor]--;
   }
   const requiredPotential = potentialMinimums.map((value, index) => {
-    const goatFloor = isGoat && !(index === dunkIndex && gender === "1") ? 16 : 2;
+    const goatFloor = isGoat ? goatPotentialFloor(index) : 2;
     return Math.max(value, goatFloor, current[index] + (index === dribbleIndex ? growth : 0));
   });
   const potential = allocatePoints(potentialBudget, requiredPotential, potentialMaximums, adjustedWeights);
@@ -9140,7 +9187,7 @@ function playerCurrentMinimum(player,code) {
 
 function modernDraftQuality(sourcePlayer, gender = "0") {
   const pickNumber = Number(sourcePlayer.draftPick || sourcePlayer.projectedPick);
-  const measured = Number(sourcePlayer.proPotential?.stars);
+  const measured = isNamedGoat(sourcePlayer,gender) ? 5 : Number(sourcePlayer.proPotential?.stars);
   let stars = [2.5, 3, 3.5, 4, 4.5, 5].includes(measured) ? measured : null;
   if (stars === null) {
     const cutoffs = gender === "1" ? [3,8,13,18,30] : [3,10,17,25,45];
@@ -9370,6 +9417,7 @@ function applySharedRatings(player,history,imported = {}) {
   const styleValues=history.filter(item=>item && Object.hasOwn(item,"arc")).map(item=>item.arc);
   const styles=styleValues.filter(value=>
     validSharedRating("arc",value,player.pos,player.gender,updatedStars) &&
+    (value!=="GOAT" || player.arc==="GOAT") &&
     !(player.eraRestrictions?.noThree && archetypeUsesThree(ARCHETYPES.find(style=>style.name===value))) &&
     !(player.eraRestrictions?.noDunk && archetypeUsesDunking(ARCHETYPES.find(style=>style.name===value))));
   if (styles.length!==styleValues.length) rejected = true;
@@ -9796,6 +9844,7 @@ else {
                 ? " • Community ratings blended" : "")
             : Object.keys(sourcePlayer.importedRatings || {}).length ? "Uploaded roster attributes"
             : ratingStatsProfile(sourcePlayer.bart) ? "College stats estimate" : "Tier estimate (no college stats)") +
+          (isNamedGoat(sourcePlayer,gender) ? " • Named GOAT potential" : "") +
           (sourcePlayer.proPotential
             ? " • Pro peak " + sourcePlayer.proPotential.metric + " " + sourcePlayer.proPotential.seasons.join("/") +
               (sourcePlayer.proPotential.partial ? " (incomplete history)" : "") +
@@ -9894,7 +9943,7 @@ else {
   }
   if (modernDraft) {
     const nonCore = item => Object.fromEntries(Object.entries(item || {}).filter(([code])=>
-      !ATTRS.some(([name])=>name===code)));
+      !ATTRS.some(([name])=>name===code) && !(code==="arc" && isNamedGoat(sourcePlayer,gender))));
     const history = (sourcePlayer.sharedRatings || []).map(nonCore);
     const imported = nonCore(sourcePlayer.importedRatings);
     if (history.length || Object.keys(imported).length) applySharedRatings(player,history,imported);
@@ -9903,7 +9952,11 @@ else {
     if (ratingResult.adjusted) player.appearanceWarnings.push("Some imported or shared attribute edits were incompatible with this player and were adjusted or not applied.");
     if (ratingResult.raisedPotential) player.appearanceWarnings.push("Potential was raised to accommodate starting attributes and configured minimums.");
   } else if (sourcePlayer?.sharedRatings?.length || Object.keys(sourcePlayer?.importedRatings || {}).length) {
-    applySharedRatings(player,sourcePlayer.sharedRatings || [],sourcePlayer.importedRatings || {});
+    const history=isNamedGoat(sourcePlayer,gender)
+      ? (sourcePlayer.sharedRatings || []).map(item=>item && typeof item==="object" && !Array.isArray(item)
+          ? Object.fromEntries(Object.entries(item).filter(([code])=>code!=="arc")) : item)
+      : sourcePlayer.sharedRatings || [];
+    applySharedRatings(player,history,sourcePlayer.importedRatings || {});
   }
   if (sourcePlayer?.importedTendencies) Object.assign(player.tendencies,sourcePlayer.importedTendencies);
   if (player.attributes.DNK[0]<8) player.skills=player.skills.filter(skill=>skill.id!=="HIG");
@@ -13273,18 +13326,8 @@ classSizePlus.addEventListener(
   initializeCountryChances();
 
   let page=0;
-  const perPage=()=>{
-    const land=matchMedia("(orientation:landscape) and (max-height:500px)").matches;
-    const pager=$("hlPager");
-    const below=$("hlPageNum").parentNode.offsetHeight+$("hlReviewNav").offsetHeight+24;
-    const fit=innerHeight-pager.getBoundingClientRect().top-below;
-    pager.style.height=Math.max(44,Math.min(520,fit))+"px";
-    const h=pager.clientHeight||300;
-    const rows=Math.max(1,Math.floor((h+6)/50));
-    return land?rows*2:rows;
-  };
   function drawList(){
-    const size=perPage();
+    const size=10;
     const pages=Math.max(1,Math.ceil(generated.length/size));
     page=Math.min(Math.max(page,0),pages-1);
     const list=$("hlList");
@@ -13301,11 +13344,13 @@ classSizePlus.addEventListener(
       entry.className="hl-entry";
       const row=document.createElement("div");
       row.className="hl-row";
+      row.classList.toggle("hl-goat-row",player.arc==="GOAT");
       const stars="<i>★</i>".repeat(5);
       row.innerHTML='<span></span><span class="nm"></span><span></span><span class="archetype"></span><span class="hl-stars" role="img"><span aria-hidden="true">'+stars+'</span><span aria-hidden="true">'+stars+'</span></span>';
       const cells=row.children;
       cells[0].textContent=pos;
       cells[1].textContent=player.fn+" "+player.ln;
+      cells[1].classList.toggle("hl-goat-name",player.arc==="GOAT");
       cells[2].textContent="#"+player.jersey;
       cells[3].textContent=player.arc;
       cells[4].children[0].style.width=(Math.max(0,Math.min(5,player.potentialStars))/5*100)+"%";
@@ -13647,6 +13692,7 @@ classSizePlus.addEventListener(
     const selector=$("hlPvArchetype");
     selector.replaceChildren();
     for (const style of ARCHETYPES.filter(style=>
+      (style.name!=="GOAT" || player.arc==="GOAT") &&
       (style.name===player.arc || validSharedRating("arc",style.name,player.pos,player.gender,player.potentialStars)) &&
       !(player.eraRestrictions?.noThree && archetypeUsesThree(style)) &&
       !(player.eraRestrictions?.noDunk && archetypeUsesDunking(style)))) {
@@ -13732,10 +13778,12 @@ classSizePlus.addEventListener(
   $("hlPvArchetype").addEventListener("change",()=>{
     const player=generated[idx];
     const name=$("hlPvArchetype").value;
-    if (!validSharedRating("arc",name,player.pos,player.gender,player.potentialStars) ||
+    if ((name==="GOAT" && player.arc!=="GOAT") ||
+        !validSharedRating("arc",name,player.pos,player.gender,player.potentialStars) ||
         (player.eraRestrictions?.noThree && archetypeUsesThree(ARCHETYPES.find(style=>style.name===name))) ||
         (player.eraRestrictions?.noDunk && archetypeUsesDunking(ARCHETYPES.find(style=>style.name===name)))) {
       $("hlPvRatingError").textContent="That archetype is not available for this player.";
+      $("hlPvArchetype").value=player.arc;
       return;
     }
     if (name !== "GOAT" && player.potentialPoints > 144) {
@@ -13753,10 +13801,13 @@ classSizePlus.addEventListener(
     const style=ARCHETYPES.find(item=>item.name===name);
     player.arc=style.name;player.pri=style.pri;player.sec=style.sec;
     player.draftOverallCap=newCap;
+    $("hlPvName").classList.toggle("hl-goat-name",name==="GOAT");
+    showPlayerMeta(player);
     if(player.sharedAppearanceIdentity){
       if(!player.sharedRatingEdits)player.sharedRatingEdits={};
       player.sharedRatingEdits.arc=name;
     }
+    showRatings(player);
     if(window.hlRefreshPreviewList)window.hlRefreshPreviewList();
   });
 
@@ -13785,6 +13836,7 @@ classSizePlus.addEventListener(
     idx=(i+generated.length)%generated.length;
     const p=generated[idx];
     $("hlPvName").textContent=p.fn+" "+p.ln;
+    $("hlPvName").classList.toggle("hl-goat-name",p.arc==="GOAT");
     showPlayerMeta(p);
     $("hlPvHeight").value=String(p.ht);
     $("hlPvWeight").value=String(p.wt);

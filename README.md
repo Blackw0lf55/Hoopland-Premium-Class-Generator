@@ -476,11 +476,18 @@ Playmaking Big or GOAT. Position-appropriate archetypes prioritize different
 attributes within the player's tier budget; reliable college statistics help
 choose an archetype for real players, otherwise the choice is an estimate.
 For fictional 5-star prospects there is a 0.1% chance of GOAT, provided the
-selected attribute limits permit it. GOATs can exceed the normal 144-point
+selected attribute limits permit it, including in historical eras. GOATs can exceed the normal 144-point
 limit; their generated potential varies rather than being fixed at 192. They
-have at least 8/10 in each non-exempt potential attribute and at least 4/10
-current ability; women's dunk restrictions still apply. Their exported `pot`
+have at least 8/10 in each non-exempt potential attribute and, in draft
+classes, at least 4/10 current ability; freshman minimums are position-specific.
+Women's dunk and historical restrictions still apply. Their exported `pot`
 remains 5 stars.
+Real LeBron James, Michael Jordan, A'ja Wilson, and Diana Taurasi default to
+GOAT and five-star potential in draft and freshman classes, even if a pro
+estimate is unavailable; conflicting shared archetypes do not override this.
+GOAT appears in the preview's archetype field and its player's name is
+highlighted. It cannot be assigned manually or via shared ratings to a
+non-GOAT player.
 Compatibility of over-144-point players with Hoop Land has not been verified.
 
 Maximum dribbling potential on the displayed 1–10 scale is PG 10, G 9, SG 8,
