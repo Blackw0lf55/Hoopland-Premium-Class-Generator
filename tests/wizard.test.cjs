@@ -122,6 +122,7 @@ test("actual defaults follow class type and preserve explicit overrides", () => 
     const code=html.slice(html.indexOf("function buildInputs()"),html.indexOf("function allocatePoints("));
     const minDefaults=html.slice(html.indexOf("const POSITION_CURRENT_MIN ="),html.indexOf("function currentPositionCap("));
     const elements={}, handlers={};
+    let confirmed=false, prompts=0;
     const element=()=>({children:[],dataset:{},style:{values:{},setProperty(k,v){this.values[k]=v}},
       classList:{add(){}},appendChild(child){this.children.push(child);},addEventListener(type,fn){handlers[type]=fn},
       set innerHTML(text){this.children=[];for(const m of text.matchAll(/id="([^"]+)"[^>]*value="([^"]*)"/g))elements[m[1]]={value:m[2],dataset:{}};
@@ -132,7 +133,8 @@ test("actual defaults follow class type and preserve explicit overrides", () => 
     elements.gender={value:"0",addEventListener(){}};
     elements.classType={value:"draft",addEventListener(type,fn){this[type]=fn;}};
     const context=vm.createContext({ATTRS:[["LAY","Layup"]],document:{getElementById:id=>elements[id],createElement:()=>element()},
-      window:{},numberValue:(id,fallback)=>elements[id]?Number(elements[id].value):fallback,
+      window:{confirm(message){prompts++;assert.match(message,/default attribute and overall limits/);return confirmed;}},
+      numberValue:(id,fallback)=>elements[id]?Number(elements[id].value):fallback,
       clamp:(v,a,b)=>Math.max(a,Math.min(b,v))});
     vm.runInContext(minDefaults+"\n"+code+"\nbuildInputs()",context);
     const bounds=vm.runInContext("attributeBounds",context);
@@ -142,18 +144,28 @@ test("actual defaults follow class type and preserve explicit overrides", () => 
     assert.equal(Number(elements.LAYpmin.value),6);
     assert.equal(elements.LAYcminValue.textContent,"3");
     assert.equal(bounds("LAY","c")[1],20);
+    click("potential",1);
+    assert.equal(prompts,0);
     click("minimum",-1);
+    assert.equal(prompts,1);
+    assert.equal(Number(elements.LAYcmin.value),6);
+    assert.equal(elements.LAYcmin.dataset.userModified,undefined);
+    confirmed=true;
+    click("minimum",-1);
+    assert.equal(prompts,2);
     assert.equal(Number(elements.LAYcmin.value),5);
     assert.equal(Number(elements.LAYpmin.value),5);
     click("minimum",1);
     assert.equal(Number(elements.LAYcmin.value),6);
     click("actual",-1);
+    assert.equal(prompts,2);
     assert.equal(bounds("LAY","c")[1],13);
     assert.equal(elements.LAYcmaxValue.textContent,"6.5");
     elements.classType.value="freshman";elements.classType.change();
     assert.equal(Number(elements.LAYcmax.value),13);
     assert.equal(Number(elements.LAYcmin.value),5);
     click("actual",-1);click("actual",-1);
+    assert.equal(prompts,2);
     assert.equal(Number(elements.LAYcmax.value),11);
     assert.equal(bounds("LAY","c")[1],20);
     elements.classType.value="draft";elements.classType.change();
@@ -161,6 +173,7 @@ test("actual defaults follow class type and preserve explicit overrides", () => 
     assert.equal(Number(elements.LAYcmin.value),6);
     assert.deepEqual(elements.LAYLimitBar.children[6].style.values,{"--limit-left":"#09bf60","--limit-right":"#09bf60"});
     click("potential",-1);
+    assert.equal(prompts,2);
     assert.equal(Number(elements.LAYpmax.value),19);
     assert.deepEqual(elements.LAYLimitBar.children[9].style.values,{"--limit-left":"#030712","--limit-right":"transparent"});
 });

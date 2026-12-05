@@ -45,8 +45,14 @@ and 1 for women's dunking). Unchanged maximums retain position, gender, and era
 limits; explicitly adjusted maximums override position-specific caps for all
 players. GOATs and reported women dunkers retain their exceptions while the
 relevant maximum is unchanged. Returning it to its default restores the
-exception. The left and right halves of each bar segment show the corresponding
-half-point limits.
+exception. Edited minimums and maximums take precedence over conflicting
+automatic position floors and overall budgets; potential is raised or lowered
+as needed to fit the selected ranges. Explicit minimums also override
+conflicting historical attribute bans. GOATs still require five-star potential.
+The first adjustment asks for confirmation; canceling leaves the defaults in
+place. Returning all limits to their defaults restores the automatic rules.
+The left and right halves of each bar segment show the corresponding half-point
+limits.
 
 Draft players can receive one level-1 starter skill (HIG, SPA, CLA or DIM),
 with higher current ability making a skill more likely. HIG is limited to men

@@ -12,8 +12,8 @@ const api = vm.runInContext(`
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
   let rng = Math.random;
   const randomInteger = (min, max) => min + Math.floor(rng() * (max - min + 1));
-  const dunkInput = { dataset: {} };
-  const document = { getElementById: () => dunkInput };
+  const inputs = {};
+  const document = { getElementById: id => inputs[id] || {dataset:{}} };
   let bounds = {};
   const pick = items => items[Math.floor(rng() * items.length)];
   const weightedPick = items => {let value=rng()*items.reduce((sum,item)=>sum+item[1],0);
@@ -27,11 +27,18 @@ const api = vm.runInContext(`
   ${section("function validSharedRating(", "function makePlayer(")}
   ({ budgetForStars, starsForBudget, overallFillPercent, currentBudgetForStars, minimumPotentialStars, refreshPlayerRatingTotals, qualityForTier, ratingStatsProfile,
      makeAttributeRatings, isReportedWomanDunker, archetypeWeights, ARCHETYPES,
-     validSharedRating, playerCurrentMinimum, applySharedRatings, applyEraRules, draftOverallCap, currentPositionCap,
+     validSharedRating, playerCurrentMinimum, applySharedRatings, applyEraRules, eraRestrictions, draftOverallCap, currentPositionCap,
      modernDraftQuality, makeModernDraftRatings, fictionalCountryRatingAdjustment,
      setRng(value) { rng = value; },
      setBounds(value) { bounds = value; },
-     setDunkEdited(edited) { dunkInput.dataset.userModified = edited ? "true" : ""; },
+     setDunkEdited(edited) {
+       for (const [code] of ATTRS) for (const suffix of ["cmax","pmax"])
+         inputs[code+suffix] = {dataset:{userModified:edited?"true":""}};
+     },
+     setModified(ids) {
+       for (const id of Object.keys(inputs)) delete inputs[id];
+       for (const id of ids) inputs[id]={dataset:{userModified:"true"}};
+     },
      attributeBounds })
 `, context);
 
@@ -111,6 +118,59 @@ test("custom attribute maximums override position caps and minimums raise both r
   api.setDunkEdited(false);
 });
 
+test("custom limits override conflicting position floors and overall budgets", () => {
+  try {
+    api.setRng(()=>0.5);
+    api.setModified(["DRBcmin"]);
+    api.setBounds({DRBc:[4,20]});
+    assert.equal(api.playerCurrentMinimum({pos:0,gender:"0",classType:"draft"},"DRB"),4);
+    api.setModified(["DRBcmax"]);
+    api.setBounds({DRBc:[2,6]});
+    for (const type of ["draft","freshman"]) {
+      const generated=api.makeAttributeRatings(0,"0",null,quality(3),weights,"",null,{},type);
+      assert.ok(generated.attributes.DRB[0]<=6);
+    }
+    const modern=api.makeModernDraftRatings(0,{draftPick:20},{arc:"Floor General",weights},null,"0");
+    assert.ok(modern.attributes.DRB[0]<=6);
+    api.setModified(codes.map(code=>code+"cmin"));
+    api.setBounds(Object.fromEntries(codes.flatMap(code=>[[code+"c",[15,20]],[code+"p",[15,20]]])));
+    for (const type of ["draft","freshman"]) {
+      const generated=api.makeAttributeRatings(0,"0",null,quality(2.5),weights,"",null,{},type);
+      assert.ok(codes.every(code=>generated.attributes[code][0]>=15 && generated.attributes[code][1]>=15));
+      assert.ok(generated.currentBudget>122 && generated.potentialBudget>144);
+    }
+    const raised=api.makeModernDraftRatings(0,{draftPick:50},{arc:"Floor General",weights},null,"0");
+    assert.ok(codes.every(code=>raised.attributes[code][0]>=15 && raised.attributes[code][1]>=15));
+    api.setModified(codes.flatMap(code=>[code+"cmax",code+"pmax"]));
+    api.setBounds(Object.fromEntries(codes.flatMap(code=>[[code+"c",[2,4]],[code+"p",[2,4]]])));
+    for (const type of ["draft","freshman"]) {
+      const lowered=api.makeAttributeRatings(0,"0",null,quality(5),weights,"",null,{},type);
+      assert.ok(codes.every(code=>lowered.attributes[code][0]<=4 && lowered.attributes[code][1]<=4));
+      assert.ok(lowered.currentBudget<53);
+    }
+    const lowered=api.makeModernDraftRatings(0,{draftPick:1},{arc:"Floor General",weights},null,"0");
+    assert.ok(codes.every(code=>lowered.attributes[code][0]<=4 && lowered.attributes[code][1]<=4));
+    assert.ok(lowered.overallFloor<53);
+  } finally {api.setBounds({});api.setModified([]);api.setRng(Math.random);}
+});
+
+test("custom settings override GOAT and historical automatic limits without changing five-star status", () => {
+  try {
+    api.setRng(()=>0.5);
+    api.setModified(["DRBcmax","DRBpmax","TPTcmin"]);
+    api.setBounds({DRBc:[2,6],DRBp:[2,6],TPTc:[6,20],TPTp:[6,20]});
+    const era=api.eraRestrictions("draft","0",1960);
+    assert.equal(era.noThree,false);
+    const goat=api.makeAttributeRatings(0,"0",null,quality(5),weights,"GOAT",null,era,"draft");
+    assert.ok(goat.attributes.DRB[0]<=6 && goat.attributes.DRB[1]<=6);
+    assert.ok(goat.attributes.TPT[0]>=6);
+    assert.ok(goat.potentialBudget>=131);
+    const modern=api.makeModernDraftRatings(0,{draftPick:1},{arc:"GOAT",weights},null,"0");
+    assert.ok(modern.attributes.DRB[0]<=6 && modern.attributes.DRB[1]<=6);
+    assert.ok(modern.potentialBudget>=131);
+  } finally {api.setBounds({});api.setModified([]);api.setRng(Math.random);}
+});
+
 test("fictional country rating adjustments average five points below the US with positive exceptions", () => {
   let total=0,positive=0;
   for(let i=0;i<1600;i++){
@@ -170,7 +230,7 @@ test("attribute editor updates star tiers and enforces the non-GOAT cap", () => 
   const source=section("  function showRatings(player){", '  $("hlPvArchetype").addEventListener');
   const context=vm.createContext({
     ATTRS:codes.map(code=>[code,code]),ARCHETYPES:api.ARCHETYPES,
-    document:{createElement:()=>new Element()},$:id=>elements[id],generated:[player],idx:0,
+    document:{createElement:()=>new Element(),getElementById:()=>null},$:id=>elements[id],generated:[player],idx:0,
     window:{hlRefreshPreviewList(){}},starText:stars=>stars+"★",
     validSharedRating:api.validSharedRating,refreshPlayerRatingTotals:api.refreshPlayerRatingTotals,
     minimumPotentialStars:api.minimumPotentialStars,currentPositionCap:api.currentPositionCap,

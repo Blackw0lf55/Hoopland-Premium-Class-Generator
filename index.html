@@ -6913,6 +6913,7 @@ function starText(value) {
 
 function buildInputs() {
 
+  let attributeChangeConfirmed = false;
   const attributeGrid =
     document.getElementById("attrGrid");
 
@@ -7024,6 +7025,16 @@ function renderBar(code) {
         potentialInput.value
       );
 
+    const previous = side === "minimum" ? Number(minimumInput.value) :
+      side === "actual" ? actual : potential;
+    const next = side === "minimum" ? clamp(previous + delta,2,Math.min(actual,potential)) :
+      side === "actual" ? clamp(previous + delta,2,20) : clamp(previous + delta,actual,20);
+    if (next === previous) return;
+    if (!attributeChangeConfirmed) {
+      if (!window.confirm("Adjusting values overrides conflicting default attribute and overall limits. Are you sure you want to continue?")) return;
+      attributeChangeConfirmed = true;
+    }
+
     const setMinimum = value => {
       minimumInput.value = value;
       potentialMinimumInput.value = value;
@@ -7037,20 +7048,14 @@ function renderBar(code) {
     };
 
     if (side === "minimum") {
-      const minimum = clamp(Number(minimumInput.value) + delta,2,Math.min(actual,potential));
-      setMinimum(minimum);
+      setMinimum(next);
       renderBar(code);
       return;
     }
 
     if (side === "actual") {
 
-      actual =
-        clamp(
-          actual + delta,
-          2,
-          20
-        );
+      actual = next;
 
       if (
         actual > potential
@@ -7063,12 +7068,7 @@ function renderBar(code) {
     }
     else {
 
-      potential =
-        clamp(
-          potential + delta,
-          actual,
-          20
-        );
+      potential = next;
     }
 
 
@@ -7448,7 +7448,14 @@ function currentPositionCap(position,code,arc,classType = "draft") {
   const maximumInput=document.getElementById(code+"cmax");
   if (maximumInput?.dataset?.userModified==="true") return attributeBounds(code,"c")[1];
   const cap = (arc==="GOAT" ? 8 : POSITION_CURRENT_MAX[position][index])*2;
-  return classType === "freshman" ? Math.min(cap,arc==="GOAT" ? 12 : 11) : cap;
+  const normalCap=classType === "freshman" ? Math.min(cap,arc==="GOAT" ? 12 : 11) : cap;
+  return document.getElementById(code+"cmin")?.dataset?.userModified==="true"
+    ? Math.max(normalCap,attributeBounds(code,"c")[0]) : normalCap;
+}
+
+function hasCustomAttributeLimits() {
+  return ATTRS.some(([code])=>["cmin","cmax","pmin","pmax"].some(suffix=>
+    document.getElementById(code+suffix)?.dataset?.userModified==="true"));
 }
 
 // Hoop Land archetype ids: 1 None, 2 All Around, 3 Athletic Finisher, 4 Interior Defender,
@@ -7494,17 +7501,22 @@ function archetypeWeights(position, sourcePlayer = null, quality = null, gender 
   const profile = ratingStatsProfile(sourcePlayer?.bart);
   let style = explicit;
   if (!style && !sourcePlayer && rng() < 0.015) {
+    const customLimits=hasCustomAttributeLimits();
     let potentialCapacity = 0, potentialFloor = 0, currentCapacity = 0, currentFloor = 0, compatible = true;
     for (const [code] of ATTRS) {
       if ((code === "TPT" && noThree) || (code === "DNK" && noDunk)) continue;
       const [cMin, cMax] = attributeBounds(code, "c");
       const [pMin, pMax] = attributeBounds(code, "p");
       const femaleDunk = gender === "1" && code === "DNK";
-      const max = femaleDunk ? Math.min(pMax, 2) : pMax;
-      const min = Math.max(pMin, femaleDunk ? 2 : 16);
+      const customCurrent=document.getElementById(code+"cmax")?.dataset?.userModified==="true";
+      const customPotential=document.getElementById(code+"pmax")?.dataset?.userModified==="true";
+      const max = femaleDunk && !customPotential ? Math.min(pMax, 2) : pMax;
+      const goatFloor=femaleDunk ? 2 : 16;
+      const min = Math.max(pMin,customPotential ? Math.min(goatFloor,max) : goatFloor,cMin);
       const base = Math.max(cMin,playerCurrentMinimum({pos:position,classType,gender},code),
-        femaleDunk || classType === "freshman" ? 2 : 8);
-      const currentMax = Math.min(cMax, currentPositionCap(position,code,"GOAT",classType), max, code === "DRB" ? max - 8 : max);
+        femaleDunk || classType === "freshman" ? 2 : customCurrent ? Math.min(8,cMax) : 8);
+      const currentMax = Math.min(cMax, currentPositionCap(position,code,"GOAT",classType), max,
+        femaleDunk && !customCurrent ? 2 : 20, code === "DRB" && !customLimits ? max - 8 : max);
       compatible &&= min <= max && base <= currentMax;
       potentialCapacity += max - 2;
       potentialFloor += min - 2;
@@ -7513,8 +7525,8 @@ function archetypeWeights(position, sourcePlayer = null, quality = null, gender 
     }
     const minimumBudget = classType === "freshman" ? FRESHMAN_CURRENT_MIN : 108;
     const maximumBudget = classType === "freshman" ? FRESHMAN_CURRENT_MAX : 122;
-    if (compatible && potentialCapacity >= Math.max(145, potentialFloor) &&
-        currentCapacity >= minimumBudget && currentFloor <= maximumBudget) {
+    if (compatible && potentialCapacity >= Math.max(customLimits ? 131 : 145, potentialFloor) &&
+        (customLimits || (currentCapacity >= minimumBudget && currentFloor <= maximumBudget))) {
       style = ARCHETYPES.find(item => item.name === "GOAT");
     }
   }
@@ -8110,6 +8122,7 @@ function isReportedWomanDunker(sourcePlayer) {
 
 function makeAttributeRatings(position, gender, sourcePlayer, quality, weights, arc = "", calibration = null, era = {}, classType = "freshman", draftCap = draftOverallCap(sourcePlayer,gender,null,arc), currentAdjustment = 0) {
   const isGoat = arc === "GOAT";
+  const customLimits = hasCustomAttributeLimits();
   if (isGoat && quality.potentialStars !== 5) throw new Error("GOAT archetypes require 5-star potential.");
   const profile = ratingStatsProfile(sourcePlayer && sourcePlayer.bart);
   const currentMinimums = [], currentMaximums = [], potentialMinimums = [], potentialMaximums = [];
@@ -8134,13 +8147,15 @@ function makeAttributeRatings(position, gender, sourcePlayer, quality, weights, 
       document.getElementById("DNKpmax")?.dataset?.userModified !== "true";
     const customPotentialMaximum = document.getElementById(code+"pmax")?.dataset?.userModified==="true";
     const positionMin = playerCurrentMinimum({pos:position,classType,gender,eraRestrictions:era},code);
+    const goatCurrentFloor=classType !== "freshman" && isGoat && !(index === dunkIndex && gender === "1") ? 8 : 2;
     currentMinimums.push(Math.max(currentMin, positionMin,
-      classType !== "freshman" && isGoat && !(index === dunkIndex && gender === "1") ? 8 : 2));
+      document.getElementById(code+"cmax")?.dataset?.userModified==="true" ? Math.min(goatCurrentFloor,currentMax) : goatCurrentFloor));
     let currentMaximum=Math.min(defaultDunkerCurrent ? 10 : currentMax,currentPositionCap(position,code,arc,classType));
     if(index===dunkIndex&&gender==="1"&&!era.noDunk&&document.getElementById("DNKcmax")?.dataset?.userModified!=="true")
       currentMaximum=Math.min(currentMaximum,reportedDunk?10:2);
     currentMaximums.push(currentMaximum);
-    const maleFloor = gender === "0" ? (code === "LAY" ? 10 : code === "DNK" ? 8 : 2) : 2;
+    let maleFloor = gender === "0" ? (code === "LAY" ? 10 : code === "DNK" ? 8 : 2) : 2;
+    if(customPotentialMaximum) maleFloor=Math.min(maleFloor,potentialMax);
     if (maleFloor > potentialMax) {
       throw new Error(`${code} potential limits conflict with the male minimum of ${maleFloor / 2}. Increase the potential maximum.`);
     }
@@ -8148,7 +8163,7 @@ function makeAttributeRatings(position, gender, sourcePlayer, quality, weights, 
     let maximum=defaultDunkerPotential ? 10 : potentialMax;
     if (index === dribbleIndex) {
       const bonus = arc === "Playmaking Big" || arc === "Point Forward" ? 2 : 0;
-      if(!customPotentialMaximum)maximum=Math.min(maximum,isGoat?20:dribbleCaps[position]+bonus);
+      if(!customPotentialMaximum)maximum=Math.min(maximum,Math.max(currentMin,isGoat?20:dribbleCaps[position]+bonus));
     }
     if (index === dunkIndex && gender === "1") {
       if(!customPotentialMaximum)maximum=Math.min(maximum,reportedDunk?10:2);
@@ -8157,28 +8172,37 @@ function makeAttributeRatings(position, gender, sourcePlayer, quality, weights, 
     currentMaximums[index] = Math.min(currentMaximums[index], potentialMaximums[index]);
   });
 
-  const goatPotentialFloor = index =>
-    (ATTRS[index][0] === "TPT" && era.noThree) ||
-    (ATTRS[index][0] === "DNK" && (era.noDunk || gender === "1")) ? 2 : 16;
+  const goatPotentialFloor = index => {
+    const code=ATTRS[index][0];
+    const base=(code === "TPT" && era.noThree) ||
+      (code === "DNK" && (era.noDunk || gender === "1")) ? 2 : 16;
+    return document.getElementById(code+"pmax")?.dataset?.userModified==="true"
+      ? Math.min(base,potentialMaximums[index]) : base;
+  };
   const goatFloor = potentialMinimums.reduce((sum,value,index) =>
     sum + Math.max(value, goatPotentialFloor(index)) - 2, 0);
   const goatCapacity = potentialMaximums.reduce((sum,value)=>sum+value-2,0);
-  if (isGoat && goatCapacity < Math.max(145, goatFloor)) {
+  const goatMinimum=customLimits ? Math.max(131,Math.min(145,goatCapacity)) : 145;
+  if (isGoat && goatCapacity < Math.max(goatMinimum, goatFloor)) {
     throw new Error("Potential limits cannot fit a GOAT prospect. Increase the limits or change the class settings.");
   }
-  const potentialBudget = isGoat ? randomInteger(Math.max(145,goatFloor),Math.max(goatFloor,Math.min(192,goatCapacity)))
+  let potentialBudget = isGoat ? randomInteger(Math.max(goatMinimum,goatFloor),Math.max(goatMinimum,goatFloor,Math.min(192,goatCapacity)))
     : budgetForStars(quality.potentialStars);
   const minimumGrowth = classType === "draft" && quality.potentialStars === 2.5 ? 1 : 8;
   const baselineBudget = classType === "draft"
     ? Math.min(draftCap, Math.max(isGoat ? 108 : 0, draftCurrentBudget(quality,profile,isGoat ? null : calibration)))
     : freshmanCurrentBudget(quality.potentialStars);
-  const overallMin = classType === "freshman" ? FRESHMAN_CURRENT_MIN : DRAFT_CURRENT_MIN;
-  const overallMax = classType === "freshman" ? Math.min(FRESHMAN_CURRENT_MAX,draftCap) : draftCap;
+  const capacity=currentMaximums.reduce((sum,value)=>sum+value-2,0);
+  const floor=currentMinimums.reduce((sum,value)=>sum+value-2,0);
+  const potentialFloor=potentialMinimums.reduce((sum,value,index)=>sum+Math.max(value,currentMinimums[index])-2,0);
+  if(customLimits) potentialBudget=clamp(potentialBudget,potentialFloor,goatCapacity);
+  const standardMin = classType === "freshman" ? FRESHMAN_CURRENT_MIN : DRAFT_CURRENT_MIN;
+  const standardMax = classType === "freshman" ? Math.min(FRESHMAN_CURRENT_MAX,draftCap) : draftCap;
+  const overallMin = customLimits ? Math.min(standardMin,capacity) : standardMin;
+  const overallMax = customLimits ? Math.max(standardMax,floor) : standardMax;
   const requestedBudget = Math.min(potentialBudget - minimumGrowth,
     classType !== "freshman" && isGoat ? Math.max(108,baselineBudget + currentAdjustment) : baselineBudget + currentAdjustment);
   const desiredGrowth = calibration && !isGoat ? Math.round(calibration.dribbleGrowth) : 8;
-  const capacity=currentMaximums.reduce((sum,value)=>sum+value-2,0);
-  const floor=currentMinimums.reduce((sum,value)=>sum+value-2,0);
   if (capacity<overallMin || floor>overallMax || floor>potentialBudget ||
       potentialBudget<overallMin || currentMinimums.some((value,index)=>value>currentMaximums[index])) {
     throw new Error("Current-rating limits cannot fit the minimum or overall cap. Adjust the limits or class settings.");
@@ -8227,6 +8251,7 @@ function makeAttributeRatings(position, gender, sourcePlayer, quality, weights, 
     current[receiver]++;
     current[donor]--;
   }
+  if(customLimits) potentialBudget=Math.max(potentialBudget,requiredTotal());
   const requiredPotential = potentialMinimums.map((value, index) => {
     const goatFloor = isGoat ? goatPotentialFloor(index) : 2;
     return Math.max(value, goatFloor, current[index] + (index === dribbleIndex ? growth : 0));
@@ -9260,11 +9285,15 @@ function validSharedRating(code,pair,position,gender,potentialStars) {
 }
 
 function playerCurrentMinimum(player,code) {
-  if ((code === "DNK" && (player.eraRestrictions?.noDunk || player.gender === "1")) ||
+  if ((code === "DNK" && player.eraRestrictions?.noDunk) ||
       (code === "TPT" && player.eraRestrictions?.noThree)) return 2;
+  if (code === "DNK" && player.gender === "1") return attributeBounds(code,"c")[0];
   const floor = POSITION_CURRENT_MIN[player.pos]?.[code];
-  return Math.max(attributeBounds(code,"c")[0],
-    floor ? floor[player.classType === "freshman" ? 1 : 0] * 2 : 4);
+  const positionFloor=floor ? floor[player.classType === "freshman" ? 1 : 0] * 2 : 4;
+  const [minimum,maximum]=attributeBounds(code,"c");
+  if(document.getElementById(code+"cmin")?.dataset?.userModified==="true") return minimum;
+  return Math.max(minimum,document.getElementById(code+"cmax")?.dataset?.userModified==="true"
+    ? Math.min(positionFloor,maximum) : positionFloor);
 }
 
 function modernDraftQuality(sourcePlayer, gender = "0") {
@@ -9303,7 +9332,8 @@ function allocateDeterministic(target, minimums, maximums, weights) {
 
 function makeModernDraftRatings(position, source, archetype, calibration, gender = "0") {
   const goat = archetype.arc === "GOAT";
-  const cap = draftOverallCap(source,gender,null,archetype.arc);
+  const customLimits = hasCustomAttributeLimits();
+  let cap = draftOverallCap(source,gender,null,archetype.arc);
   const profile = ratingStatsProfile(source.bart);
   const reportedDunk = gender === "1" && isReportedWomanDunker(source);
   const pickNumber = Number(source.draftPick || source.projectedPick);
@@ -9326,14 +9356,16 @@ function makeModernDraftRatings(position, source, archetype, calibration, gender
     const customPotentialMaximum=document.getElementById(code+"pmax")?.dataset?.userModified==="true";
     const userMinimum=Math.max(cMin,pMin);
     const dunkMax = femaleDunk ? (reportedDunk ? 10 : 2) : 20;
-    potentialMin.push(Math.max(userMinimum, gender === "0" && code === "LAY" ? 10 :
-      gender === "0" && code === "DNK" ? 8 : 2, goat && !femaleDunk ? 16 : 2));
+    const maleFloor=gender === "0" && code === "LAY" ? 10 :
+      gender === "0" && code === "DNK" ? 8 : 2;
+    potentialMin.push(Math.max(userMinimum,customPotentialMaximum ? Math.min(maleFloor,pMax) : maleFloor,
+      goat && !femaleDunk ? (customPotentialMaximum ? Math.min(16,pMax) : 16) : 2));
     let potentialMaximum=Math.min(defaultDunkerPotential?10:pMax,
-      customPotentialMaximum?20:dribbleMax,
+      customPotentialMaximum?20:Math.max(userMinimum,dribbleMax),
       femaleDunk&&!customPotentialMaximum?dunkMax:20);
     potentialMax.push(potentialMaximum);
     currentMin.push(Math.max(cMin,playerCurrentMinimum({pos:position,classType:"draft",gender},code),
-      goat && !femaleDunk ? 8 : 2));
+      goat && !femaleDunk ? (document.getElementById(code+"cmax")?.dataset?.userModified==="true" ? Math.min(8,cMax) : 8) : 2));
     let currentMaximum=Math.min(defaultDunkerCurrent?10:cMax,potentialMax[index],
       currentPositionCap(position,code,archetype.arc));
     if(femaleDunk&&document.getElementById("DNKcmax")?.dataset?.userModified!=="true")
@@ -9341,9 +9373,16 @@ function makeModernDraftRatings(position, source, archetype, calibration, gender
     currentMax.push(currentMaximum);
   });
   const total = values => values.reduce((sum,value)=>sum+value-2,0);
-  const potentialLimit = goat ? 192 : 144;
+  if (goat && total(potentialMax)<131) {
+    throw new Error("Potential limits cannot fit five-star GOAT potential. Increase the limits or change the class settings.");
+  }
+  const minimumCurrent=total(currentMin), maximumCurrent=total(currentMax);
+  const overallFloor=customLimits ? Math.min(DRAFT_CURRENT_MIN,maximumCurrent) : DRAFT_CURRENT_MIN;
+  if(customLimits) cap=Math.max(cap,minimumCurrent);
+  let potentialLimit = customLimits ? Math.max(goat ? 192 : 144,total(potentialMin),minimumCurrent)
+    : goat ? 192 : 144;
   if (currentMin.some((value,index)=>value>currentMax[index] || potentialMin[index]>potentialMax[index]) ||
-      total(currentMin)>cap || total(currentMax)<DRAFT_CURRENT_MIN || total(potentialMin)>potentialLimit) {
+      minimumCurrent>cap || maximumCurrent<overallFloor || total(potentialMin)>potentialLimit) {
     throw new Error("Current or potential limits cannot fit this prospect. Adjust the attribute limits.");
   }
   const weights = archetype.weights.map((weight,index)=>{
@@ -9356,7 +9395,7 @@ function makeModernDraftRatings(position, source, archetype, calibration, gender
     }
     return weight;
   });
-  const budget = clamp(Math.round(estimate),Math.max(DRAFT_CURRENT_MIN,total(currentMin)),Math.min(cap,total(currentMax)));
+  const budget = clamp(Math.round(estimate),Math.max(overallFloor,minimumCurrent),Math.min(cap,maximumCurrent));
   const method = allocateDeterministic(budget,currentMin,currentMax,weights);
   const history = Array.isArray(source.sharedRatings) ? source.sharedRatings : [];
   const imported = source.importedRatings || {};
@@ -9382,7 +9421,7 @@ function makeModernDraftRatings(position, source, archetype, calibration, gender
     if (result !== requested) adjusted = true;
     return result;
   });
-  while (total(current)>cap || total(current)<DRAFT_CURRENT_MIN) {
+  while (total(current)>cap || total(current)<overallFloor) {
     const decrease = total(current)>cap;
     const candidates = current.map((value,index)=>index).filter(index=>decrease
       ? current[index]>currentMin[index] : current[index]<currentMax[index]);
@@ -9392,6 +9431,7 @@ function makeModernDraftRatings(position, source, archetype, calibration, gender
     adjusted = true;
   }
   const required = current.map((value,index)=>Math.max(value,potentialMin[index]));
+  if(customLimits) potentialLimit=Math.max(potentialLimit,total(required));
   if (total(required)>potentialLimit) {
     throw new Error("Potential minimums cannot accommodate these current ratings. Adjust the attribute limits.");
   }
@@ -9416,7 +9456,7 @@ function makeModernDraftRatings(position, source, archetype, calibration, gender
   const attributes = Object.fromEntries(ATTRS.map(([code],index)=>[code,[current[index],potential[index]]]));
   return {
     attributes, currentBudget:total(current), potentialBudget:total(potential), reportedDunk,
-    adjusted, raisedPotential:total(required)>budgetForStars(stars)
+    adjusted, raisedPotential:total(required)>budgetForStars(stars), overallCap:cap, overallFloor
   };
 }
 
@@ -9456,13 +9496,15 @@ function applySharedRatings(player,history,imported = {}) {
       const currentMax=defaultDunker?10:configuredCurrentMax;
       const potentialMax=defaultDunker?10:configuredPotentialMax;
       const genderMax=code==="DNK" && player.gender==="1" ? (player.reportedDunk?10:2) : 20;
-      const max=Math.min(currentMax,potentialMax,genderMax,currentPositionCap(player.pos,code,player.arc,player.classType));
-      if (currentMin>max || potentialMin>Math.min(potentialMax,genderMax)) {
+      const currentGenderMax=document.getElementById(code+"cmax")?.dataset?.userModified==="true" ? 20 : genderMax;
+      const potentialGenderMax=document.getElementById(code+"pmax")?.dataset?.userModified==="true" ? 20 : genderMax;
+      const max=Math.min(currentMax,potentialMax,currentGenderMax,potentialGenderMax,currentPositionCap(player.pos,code,player.arc,player.classType));
+      if (currentMin>max || potentialMin>Math.min(potentialMax,potentialGenderMax)) {
         rejected = true;
         continue;
       }
       const current=Math.max(currentMin,Math.min(max,pair[0]));
-      const potential=Math.max(current,potentialMin,Math.min(potentialMax,genderMax,pair[1]));
+      const potential=Math.max(current,potentialMin,Math.min(potentialMax,potentialGenderMax,pair[1]));
       if (current!==pair[0] || potential!==pair[1]) rejected=true;
       pair=[current,potential];
     }
@@ -9521,7 +9563,7 @@ function applySharedRatings(player,history,imported = {}) {
     const best=Math.max(...counts.values());
     name=styles.slice().reverse().find(style=>counts.get(style)===best);
   }
-  if (updatedPoints > 144 && name !== "GOAT") {
+  if (updatedPoints > (player.potentialPointCap || 144) && name !== "GOAT") {
     rejected = true;
     if (player.arc === "GOAT") name = player.arc;
     else {
@@ -9532,7 +9574,8 @@ function applySharedRatings(player,history,imported = {}) {
     rejected = true;
     for (const [code] of ATTRS) updatedAttributes[code] = player.attributes[code];
   }
-  const newCap=player.classType==="freshman" ? player.draftOverallCap : draftOverallCap(null,player.gender,null,name);
+  const newCap=player.classType==="freshman" ? player.draftOverallCap :
+    Math.max(draftOverallCap(null,player.gender,null,name),hasCustomAttributeLimits() ? player.draftOverallCap : 0);
   if (name!==player.arc && (updatedCurrent>newCap ||
       ATTRS.some(([code])=>updatedAttributes[code][0]>currentPositionCap(player.pos,code,name,player.classType)))) {
     rejected=true;
@@ -9550,9 +9593,11 @@ function applySharedRatings(player,history,imported = {}) {
 
 function eraRestrictions(classType,gender,year) {
   return {
-    noThree: classType === "draft" ? gender === "0" && year < 1979
-      : year < (gender === "1" ? 1987 : 1986),
-    noDunk: classType === "freshman" && year >= 1967 && year <= 1975
+    noThree: (classType === "draft" ? gender === "0" && year < 1979
+      : year < (gender === "1" ? 1987 : 1986)) &&
+      !(document.getElementById("TPTcmin")?.dataset?.userModified==="true" && attributeBounds("TPT","c")[0]>2),
+    noDunk: classType === "freshman" && year >= 1967 && year <= 1975 &&
+      !(document.getElementById("DNKcmin")?.dataset?.userModified==="true" && attributeBounds("DNK","c")[0]>2)
   };
 }
 
@@ -9844,10 +9889,15 @@ else {
       id,
 
     draftOverallCap:
-      draftCap,
+      ratingResult.overallCap ?? (hasCustomAttributeLimits() ? Math.max(draftCap,currentBudget) : draftCap),
 
     draftOverallFloor:
-      classType === "freshman" ? FRESHMAN_CURRENT_MIN : DRAFT_CURRENT_MIN,
+      ratingResult.overallFloor ?? (hasCustomAttributeLimits()
+        ? Math.min(classType === "freshman" ? FRESHMAN_CURRENT_MIN : DRAFT_CURRENT_MIN,currentBudget)
+        : classType === "freshman" ? FRESHMAN_CURRENT_MIN : DRAFT_CURRENT_MIN),
+
+    potentialPointCap:
+      hasCustomAttributeLimits() ? Math.max(144,potentialBudget) : 144,
 
     classType:
       classType,
@@ -10032,6 +10082,7 @@ else {
     player.appearance = applySharedAppearance(player.appearance, sourcePlayer.sharedAppearance, gender);
   }
   player.eraRestrictions = era;
+  if (hasCustomAttributeLimits()) refreshPlayerRatingTotals(player);
   if (!sourcePlayer && namePool.approximateNames) {
     player.appearanceWarnings.push("Country names are a small approximate list and may repeat.");
   }
@@ -13807,7 +13858,11 @@ classSizePlus.addEventListener(
         const input=document.createElement("input");
         input.type="number";input.min=physical?"4":side?"1":String(playerCurrentMinimum(player,code)/2);
         const dunkLimit=code==="DNK" && player.gender==="1" ? (player.reportedDunk?5:1) : 10;
-        input.max=String(physical?10:side?dunkLimit:Math.min(dunkLimit,currentPositionCap(player.pos,code,player.arc,player.classType)/2));
+        const currentLimit=document.getElementById(code+"cmax")?.dataset?.userModified==="true"
+          ? attributeBounds(code,"c")[1]/2 : dunkLimit;
+        const potentialLimit=document.getElementById(code+"pmax")?.dataset?.userModified==="true"
+          ? attributeBounds(code,"p")[1]/2 : dunkLimit;
+        input.max=String(physical?10:side?potentialLimit:Math.min(currentLimit,potentialLimit,currentPositionCap(player.pos,code,player.arc,player.classType)/2));
         input.step="0.5";
         input.value=String(pair[side]/2);
         input.setAttribute("aria-label",label+" "+(side?"potential":"actual"));
@@ -13825,7 +13880,8 @@ classSizePlus.addEventListener(
           if (!physical) {
             if (next[0]<playerCurrentMinimum(player,code) ||
                 next[0]>currentPositionCap(player.pos,code,player.arc,player.classType) ||
-                next[1]>dunkLimit*2) {
+                next[0]>currentLimit*2 || next[1]>potentialLimit*2 ||
+                (document.getElementById(code+"pmin")?.dataset?.userModified==="true" && next[1]<attributeBounds(code,"p")[0])) {
               $("hlPvRatingError").textContent="Actual "+label+" is outside the position or gender limits.";
               input.value=String(player.attributes[code][side]/2);
               return;
@@ -13842,8 +13898,8 @@ classSizePlus.addEventListener(
               return;
             }
             const total=player.potentialPoints-player.attributes[code][1]+next[1];
-            if (total > 144 && player.arc !== "GOAT") {
-              $("hlPvRatingError").textContent="Potential is limited to 144 points. Reduce another attribute first.";
+            if (total > (player.potentialPointCap || 144) && player.arc !== "GOAT") {
+              $("hlPvRatingError").textContent="Potential is limited to "+(player.potentialPointCap || 144)+" points. Reduce another attribute first.";
               input.value=String(player.attributes[code][side]/2);
               return;
             }
@@ -13880,12 +13936,13 @@ classSizePlus.addEventListener(
       $("hlPvArchetype").value=player.arc;
       return;
     }
-    if (name !== "GOAT" && player.potentialPoints > 144) {
-      $("hlPvRatingError").textContent="Reduce potential to 144 points before changing archetypes.";
+    if (name !== "GOAT" && player.potentialPoints > (player.potentialPointCap || 144)) {
+      $("hlPvRatingError").textContent="Reduce potential to "+(player.potentialPointCap || 144)+" points before changing archetypes.";
       $("hlPvArchetype").value=player.arc;
       return;
     }
-    const newCap=player.classType==="freshman" ? player.draftOverallCap : draftOverallCap(null,player.gender,null,name);
+    const newCap=player.classType==="freshman" ? player.draftOverallCap :
+      Math.max(draftOverallCap(null,player.gender,null,name),hasCustomAttributeLimits() ? player.draftOverallCap : 0);
     if (player.currentPoints>newCap ||
         ATTRS.some(([code])=>player.attributes[code][0]>currentPositionCap(player.pos,code,name,player.classType))) {
       $("hlPvRatingError").textContent="Reduce actual ratings to the new archetype's limits first.";
