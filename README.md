@@ -37,13 +37,16 @@ textured styles for darker palettes and favor selected styles for Hong Kong;
 both genders retain a variety of styles. These are generator defaults, not
 demographic measurements. The appearance editor can change them.
 
-Attribute actual and potential caps adjust in 0.5 increments. Actual defaults
-show the normal class ceiling (7 for draft, 5.5 for freshmen, and 1 for
-women's dunking); position and era limits can be stricter. GOATs and reported
-women dunkers retain their exceptions when the default is unchanged. An
-explicitly adjusted actual maximum applies to all players, and returning it to
-the default restores the exceptions. The left and right halves of each bar
-segment show the corresponding half-point limits.
+Attribute minimums and actual/potential maximum caps adjust in 0.5 increments.
+Minimum defaults follow the approved draft/freshman position-floor tables;
+position-specific minimums still apply.
+Actual defaults show the normal class ceiling (7 for draft, 5.5 for freshmen,
+and 1 for women's dunking). Unchanged maximums retain position, gender, and era
+limits; explicitly adjusted maximums override position-specific caps for all
+players. GOATs and reported women dunkers retain their exceptions while the
+relevant maximum is unchanged. Returning it to its default restores the
+exception. The left and right halves of each bar segment show the corresponding
+half-point limits.
 
 Draft players can receive one level-1 starter skill (HIG, SPA, CLA or DIM),
 with higher current ability making a skill more likely. HIG is limited to men

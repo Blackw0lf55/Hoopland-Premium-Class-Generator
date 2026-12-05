@@ -31,7 +31,8 @@ const api = vm.runInContext(`
      modernDraftQuality, makeModernDraftRatings, fictionalCountryRatingAdjustment,
      setRng(value) { rng = value; },
      setBounds(value) { bounds = value; },
-     setDunkEdited(edited) { dunkInput.dataset.userModified = edited ? "true" : ""; } })
+     setDunkEdited(edited) { dunkInput.dataset.userModified = edited ? "true" : ""; },
+     attributeBounds })
 `, context);
 
 const codes = ["LAY", "DNK", "INS", "MID", "TPT", "FTS", "DRB", "PAS", "ORE", "DRE", "STL", "BLK"];
@@ -86,6 +87,28 @@ test("potential caps and overall use the requested point scale", () => {
   assert.equal(api.overallFillPercent(82),57);
   assert.equal(api.overallFillPercent(145),100);
   assert.equal(api.minimumPotentialStars(145),5);
+});
+
+test("custom attribute maximums override position caps and minimums raise both ratings", () => {
+  api.setBounds({DRBc:[2,14],DRBp:[2,20]});
+  api.setDunkEdited(true);
+  assert.equal(api.currentPositionCap(8,"DRB",""),14);
+  assert.deepEqual(Array.from(api.attributeBounds("DRB","c")),[2,14]);
+  const weights=codes.map(code=>code==="DRB"?10000:1);
+  const result=api.makeAttributeRatings(8,"0",null,quality(5,5),weights,"");
+  assert.ok(result.attributes.DRB[0]>8);
+  assert.ok(result.attributes.DRB[1]>10);
+  const modern=api.makeModernDraftRatings(8,{draftPick:1},
+    {arc:"Post Scorer",weights},null,"0");
+  assert.ok(modern.attributes.DRB[0]>8);
+  assert.ok(modern.attributes.DRB[1]>10);
+
+  api.setBounds({DRBc:[12,14],DRBp:[12,20]});
+  const raised=api.makeAttributeRatings(8,"0",null,quality(5,5),weights,"");
+  assert.ok(raised.attributes.DRB[0]>=12);
+  assert.ok(raised.attributes.DRB[1]>=12);
+  api.setBounds({});
+  api.setDunkEdited(false);
 });
 
 test("fictional country rating adjustments average five points below the US with positive exceptions", () => {

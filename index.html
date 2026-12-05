@@ -1581,6 +1581,9 @@ h3,
 
 .limit-arrow:active{transform:translateY(1px)!important}
 .limit-value{color:#fff;font-size:.67rem;font-weight:900;line-height:1.05;margin-top:2px}
+.limit-min{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:5px;color:#ffbd55;font-size:.65rem;font-weight:900;}
+.limit-min-value{min-width:2.2em;text-align:center;}
+.limit-min .limit-arrow{width:26px;min-width:26px;height:22px;min-height:22px;color:#ffbd55;font-size:15px;}
 .limit-bar-wrap{
   width:100%;
   min-width:0;
@@ -1657,6 +1660,9 @@ h3,
     line-height:1;
     margin-top:1px;
   }
+
+  .limit-min{gap:4px;margin-top:2px;font-size:11px;}
+  .limit-min .limit-arrow{width:24px;min-width:24px;height:20px;min-height:20px;font-size:14px;}
 
   .limit-bar-wrap{
     width:100%;
@@ -2636,9 +2642,8 @@ html{background-color:#06143a!important;}
  <h2>Attribute Limits</h2>
 
   <p class="section-note">
-  Set maximum Actual and Potential limits for class generation. Standard Actual limits depend on class and position;
-  GOATs can exceed the standard. Changing an Actual limit applies that custom ceiling to all players.
-  Potential cannot be lower than Actual.
+  Set minimum Actual/Potential ratings and their maximum caps. Defaults preserve position-specific rating limits;
+  changing a maximum applies that custom cap to all players. Position-specific minimums remain in effect.
 </p>
 
 
@@ -6913,6 +6918,10 @@ function buildInputs() {
 
   const defaultActual = code => code === "DNK" && document.getElementById("gender").value === "1"
     ? 2 : document.getElementById("classType").value === "freshman" ? 11 : 14;
+  const defaultMinimum = code => {
+    const classIndex=document.getElementById("classType").value==="freshman"?1:0;
+    return Math.min(...POSITION_CURRENT_MIN.map(floor=>floor[code]?.[classIndex] ?? 2))*2;
+  };
 
   const display =
     value =>
@@ -6983,6 +6992,8 @@ function renderBar(code) {
     code + "pmaxValue"
   ).textContent =
     String(potential / 2);
+  document.getElementById(code + "cminValue").textContent =
+    String(Number(document.getElementById(code + "cmin").value) / 2);
 }
 
   function changeLimit(
@@ -7000,6 +7011,8 @@ function renderBar(code) {
       document.getElementById(
         code + "pmax"
       );
+    const minimumInput = document.getElementById(code + "cmin");
+    const potentialMinimumInput = document.getElementById(code + "pmin");
 
     let actual =
       Number(
@@ -7010,6 +7023,25 @@ function renderBar(code) {
       Number(
         potentialInput.value
       );
+
+    const setMinimum = value => {
+      minimumInput.value = value;
+      potentialMinimumInput.value = value;
+      if(value===defaultMinimum(code)){
+        delete minimumInput.dataset.userModified;
+        delete potentialMinimumInput.dataset.userModified;
+      }else{
+        minimumInput.dataset.userModified="true";
+        potentialMinimumInput.dataset.userModified="true";
+      }
+    };
+
+    if (side === "minimum") {
+      const minimum = clamp(Number(minimumInput.value) + delta,2,Math.min(actual,potential));
+      setMinimum(minimum);
+      renderBar(code);
+      return;
+    }
 
     if (side === "actual") {
 
@@ -7053,6 +7085,15 @@ function renderBar(code) {
       if (actual === standard && !dunkPotentialEdited) delete actualInput.dataset.userModified;
       else actualInput.dataset.userModified = "true";
     }
+    if (side === "actual" || side === "potential" || code === "DNK") {
+      const standard = code === "DNK" && document.getElementById("gender").value === "1" ? 2 : 20;
+      if (potential === standard) delete potentialInput.dataset.userModified;
+      else potentialInput.dataset.userModified = "true";
+    }
+    const minimum = Number(minimumInput.value);
+    if (minimum > actual) {
+      setMinimum(actual);
+    }
 
     renderBar(code);
   }
@@ -7065,6 +7106,7 @@ function renderBar(code) {
         potentialDefault
       ] =
         [defaultActual(code), code === "DNK" && document.getElementById("gender").value === "1" ? 2 : 20];
+      const minimumDefault=defaultMinimum(code);
 
       const card =
         document.createElement(
@@ -7144,9 +7186,15 @@ function renderBar(code) {
         </div>
       </div>
 
-      <input id="${code}cmin" type="hidden" value="2">
+      <div class="limit-min">
+        <button type="button" class="limit-arrow" data-code="${code}" data-side="minimum" data-delta="-1" aria-label="Lower ${name} minimum">◀</button>
+        <span>MIN <span class="limit-min-value" id="${code}cminValue">${display(minimumDefault)}</span></span>
+        <button type="button" class="limit-arrow" data-code="${code}" data-side="minimum" data-delta="1" aria-label="Raise ${name} minimum">▶</button>
+      </div>
+
+      <input id="${code}cmin" type="hidden" value="${minimumDefault}">
       <input id="${code}cmax" type="hidden" value="${actualDefault}">
-      <input id="${code}pmin" type="hidden" value="2">
+      <input id="${code}pmin" type="hidden" value="${minimumDefault}">
       <input id="${code}pmax" type="hidden" value="${potentialDefault}">
     `;
 
@@ -7159,14 +7207,22 @@ function renderBar(code) {
     const actual = document.getElementById("DNKcmax");
     actual.value = defaultActual("DNK");
     delete actual.dataset.userModified;
-    document.getElementById("DNKpmax").value = document.getElementById("gender").value === "1" ? 2 : 20;
+    const potential=document.getElementById("DNKpmax");
+    potential.value = document.getElementById("gender").value === "1" ? 2 : 20;
+    delete potential.dataset.userModified;
     renderBar("DNK");
   };
   window.syncAttributeClassDefaults = () => {
     for (const [code] of ATTRS) {
       const actual = document.getElementById(code + "cmax");
-      if (actual.dataset.userModified === "true") continue;
-      actual.value = Math.min(defaultActual(code),Number(document.getElementById(code + "pmax").value));
+      if (actual.dataset.userModified !== "true")
+        actual.value = Math.min(defaultActual(code),Number(document.getElementById(code + "pmax").value));
+      const minimum=document.getElementById(code+"cmin");
+      const potentialMinimum=document.getElementById(code+"pmin");
+      if(minimum.dataset.userModified!=="true"){
+        minimum.value=defaultMinimum(code);
+        potentialMinimum.value=minimum.value;
+      }
       renderBar(code);
     }
   };
@@ -7223,8 +7279,12 @@ function attributeBounds(code, type) {
     );
 
   const input = document.getElementById(code + type + "max");
-  if (type === "c" && input.dataset.standardDefault === "true" &&
-      input.dataset.userModified !== "true" &&
+  if (type === "c" || type === "p") {
+    const minimumInput = document.getElementById(code + (type === "c" ? "cmin" : "pmin"));
+    minimum = Math.max(minimum,Number(minimumInput?.value) || 2);
+  }
+  if (type === "c" && input?.dataset?.standardDefault === "true" &&
+      input?.dataset?.userModified !== "true" &&
       !(code === "DNK" && document.getElementById("gender").value === "1")) maximum = 20;
 
   if (minimum > maximum) {
@@ -7385,6 +7445,8 @@ const POSITION_CURRENT_MIN = [
 function currentPositionCap(position,code,arc,classType = "draft") {
   const index=ATTRS.findIndex(([key])=>key===code);
   if (!POSITION_CURRENT_MAX[position] || index<0) throw new Error("Invalid position or attribute.");
+  const maximumInput=document.getElementById(code+"cmax");
+  if (maximumInput?.dataset?.userModified==="true") return attributeBounds(code,"c")[1];
   const cap = (arc==="GOAT" ? 8 : POSITION_CURRENT_MAX[position][index])*2;
   return classType === "freshman" ? Math.min(cap,arc==="GOAT" ? 12 : 11) : cap;
 }
@@ -8066,26 +8128,32 @@ function makeAttributeRatings(position, gender, sourcePlayer, quality, weights, 
       potentialMaximums.push(2);
       return;
     }
-    const defaultDunker = index === dunkIndex && gender === "1" && reportedDunk &&
-      document.getElementById("DNKcmax").dataset.userModified !== "true";
+    const defaultDunkerCurrent = index === dunkIndex && gender === "1" && reportedDunk &&
+      document.getElementById("DNKcmax")?.dataset?.userModified !== "true";
+    const defaultDunkerPotential = index === dunkIndex && gender === "1" && reportedDunk &&
+      document.getElementById("DNKpmax")?.dataset?.userModified !== "true";
+    const customPotentialMaximum = document.getElementById(code+"pmax")?.dataset?.userModified==="true";
     const positionMin = playerCurrentMinimum({pos:position,classType,gender,eraRestrictions:era},code);
     currentMinimums.push(Math.max(currentMin, positionMin,
       classType !== "freshman" && isGoat && !(index === dunkIndex && gender === "1") ? 8 : 2));
-    currentMaximums.push(Math.min(defaultDunker ? 10 : currentMax, currentPositionCap(position,code,arc,classType)));
+    let currentMaximum=Math.min(defaultDunkerCurrent ? 10 : currentMax,currentPositionCap(position,code,arc,classType));
+    if(index===dunkIndex&&gender==="1"&&!era.noDunk&&document.getElementById("DNKcmax")?.dataset?.userModified!=="true")
+      currentMaximum=Math.min(currentMaximum,reportedDunk?10:2);
+    currentMaximums.push(currentMaximum);
     const maleFloor = gender === "0" ? (code === "LAY" ? 10 : code === "DNK" ? 8 : 2) : 2;
     if (maleFloor > potentialMax) {
       throw new Error(`${code} potential limits conflict with the male minimum of ${maleFloor / 2}. Increase the potential maximum.`);
     }
-    potentialMinimums.push(Math.max(potentialMin, maleFloor));
-    potentialMaximums.push(defaultDunker ? 10 : potentialMax);
+    potentialMinimums.push(Math.max(potentialMin,currentMin,maleFloor));
+    let maximum=defaultDunkerPotential ? 10 : potentialMax;
     if (index === dribbleIndex) {
       const bonus = arc === "Playmaking Big" || arc === "Point Forward" ? 2 : 0;
-      potentialMaximums[index] = Math.min(potentialMax, isGoat ? 20 : dribbleCaps[position] + bonus);
+      if(!customPotentialMaximum)maximum=Math.min(maximum,isGoat?20:dribbleCaps[position]+bonus);
     }
     if (index === dunkIndex && gender === "1") {
-      potentialMaximums[index] = Math.min(potentialMaximums[index], reportedDunk ? 10 : 2);
-      if (!reportedDunk) currentMaximums[index] = Math.min(currentMax, 2);
+      if(!customPotentialMaximum)maximum=Math.min(maximum,reportedDunk?10:2);
     }
+    potentialMaximums.push(maximum);
     currentMaximums[index] = Math.min(currentMaximums[index], potentialMaximums[index]);
   });
 
@@ -9195,7 +9263,8 @@ function playerCurrentMinimum(player,code) {
   if ((code === "DNK" && (player.eraRestrictions?.noDunk || player.gender === "1")) ||
       (code === "TPT" && player.eraRestrictions?.noThree)) return 2;
   const floor = POSITION_CURRENT_MIN[player.pos]?.[code];
-  return floor ? floor[player.classType === "freshman" ? 1 : 0] * 2 : 4;
+  return Math.max(attributeBounds(code,"c")[0],
+    floor ? floor[player.classType === "freshman" ? 1 : 0] * 2 : 4);
 }
 
 function modernDraftQuality(sourcePlayer, gender = "0") {
@@ -9250,15 +9319,26 @@ function makeModernDraftRatings(position, source, archetype, calibration, gender
     const dribbleMax = code === "DRB" && !goat
       ? dribbleCaps[position] + (["Playmaking Big","Point Forward"].includes(archetype.arc) ? 2 : 0) : 20;
     const femaleDunk = gender === "1" && code === "DNK";
-    const defaultDunker = femaleDunk && reportedDunk &&
-      document.getElementById("DNKcmax").dataset.userModified !== "true";
+    const defaultDunkerCurrent = femaleDunk && reportedDunk &&
+      document.getElementById("DNKcmax")?.dataset?.userModified !== "true";
+    const defaultDunkerPotential = femaleDunk && reportedDunk &&
+      document.getElementById("DNKpmax")?.dataset?.userModified !== "true";
+    const customPotentialMaximum=document.getElementById(code+"pmax")?.dataset?.userModified==="true";
+    const userMinimum=Math.max(cMin,pMin);
     const dunkMax = femaleDunk ? (reportedDunk ? 10 : 2) : 20;
-    potentialMin.push(Math.max(pMin, gender === "0" && code === "LAY" ? 10 :
+    potentialMin.push(Math.max(userMinimum, gender === "0" && code === "LAY" ? 10 :
       gender === "0" && code === "DNK" ? 8 : 2, goat && !femaleDunk ? 16 : 2));
-    potentialMax.push(Math.min(defaultDunker ? 10 : pMax,dribbleMax,dunkMax));
+    let potentialMaximum=Math.min(defaultDunkerPotential?10:pMax,
+      customPotentialMaximum?20:dribbleMax,
+      femaleDunk&&!customPotentialMaximum?dunkMax:20);
+    potentialMax.push(potentialMaximum);
     currentMin.push(Math.max(cMin,playerCurrentMinimum({pos:position,classType:"draft",gender},code),
       goat && !femaleDunk ? 8 : 2));
-    currentMax.push(Math.min(defaultDunker ? 10 : cMax,potentialMax[index],currentPositionCap(position,code,archetype.arc)));
+    let currentMaximum=Math.min(defaultDunkerCurrent?10:cMax,potentialMax[index],
+      currentPositionCap(position,code,archetype.arc));
+    if(femaleDunk&&document.getElementById("DNKcmax")?.dataset?.userModified!=="true")
+      currentMaximum=Math.min(currentMaximum,dunkMax);
+    currentMax.push(currentMaximum);
   });
   const total = values => values.reduce((sum,value)=>sum+value-2,0);
   const potentialLimit = goat ? 192 : 144;
