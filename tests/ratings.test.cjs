@@ -596,6 +596,7 @@ test("player generation applies the real draft method for men and women", () => 
     starterSkills:()=>[],
     generateRegressionAge:()=>32,
     calibratedTendencies:()=>({}),
+    applyArchetypeTendencies:tendencies=>tendencies,
     appearanceSourceFor:()=>"",
     generateRealPlayerAppearance:()=>({}),
     generateAppearance:()=>({})

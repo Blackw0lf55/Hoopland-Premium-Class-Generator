@@ -8267,61 +8267,7 @@ function makeAttributeRatings(position, gender, sourcePlayer, quality, weights, 
 
 
 function generateRegressionAge() {
-
-  /*
-    Average regression age should be around 32.
-
-    Most players land from 30-34.
-    Early regression becomes progressively rarer.
-    Ages 18-22 represent exceptionally rare
-    draft-bust outcomes.
-  */
-
-  const roll =
-    rng() * 100;
-
-
-  if (roll < 0.5) {
-    return randomInteger(18, 22);
-  }
-
-
-  if (roll < 2) {
-    return randomInteger(23, 26);
-  }
-
-
-  if (roll < 6) {
-    return randomInteger(27, 28);
-  }
-
-
-  if (roll < 16) {
-    return 29;
-  }
-
-
-  if (roll < 32) {
-    return 30;
-  }
-
-
-  if (roll < 50) {
-    return 31;
-  }
-
-
-  if (roll < 70) {
-    return 32;
-  }
-
-
-  if (roll < 87) {
-    return 33;
-  }
-
-
-  return 34;
+  return randomInteger(25, 32);
 }
 
 
@@ -9079,6 +9025,35 @@ function applyRosterAppearance(appearance, saved, gender) {
     }
     return next;
   });
+  return result;
+}
+
+const ARCHETYPE_TENDENCY_BIAS = {
+  "Floor General": {pass:2,lob:1,runPlay:1,cross:1,stealOnBall:1,dunk:-1,post:-1,hook:-1},
+  "Scoring Guard": {twoPoint:1,floater:1,fades:1,step:1,threePoint:1,pass:-1},
+  "Sharpshooter": {threePoint:3,fades:1,step:1,pumpFake:1,dunk:-1,floater:-1,post:-2,hook:-2},
+  "Slasher": {dunk:2,floater:2,twoPoint:1,spin:1,threePoint:-1,fades:-1},
+  "3-and-D Wing": {threePoint:2,stealOnBall:1,stealOffBall:1,takeCharge:1,floater:-1,post:-1},
+  "Shot-Creating Wing": {twoPoint:1,fades:1,step:1,cross:1,pumpFake:1,threePoint:1},
+  "Point Forward": {pass:2,lob:1,cross:1,runPlay:1,post:-1},
+  "Stretch Big": {threePoint:2,fades:1,pumpFake:1,post:-1,hook:-1,dunk:-1},
+  "Post Scorer": {post:2,hook:2,twoPoint:1,pumpFake:1,offReb:1,threePoint:-2,cross:-1,spin:-1},
+  "Rim Runner": {dunk:2,floater:1,offReb:2,threePoint:-2,post:-1,fades:-1,cross:-1},
+  "Rim Protector": {block:2,takeCharge:1,defReb:1,threePoint:-2,cross:-1,spin:-1,step:-1},
+  "Playmaking Big": {pass:2,lob:1,runPlay:1,cross:1,threePoint:-1}
+};
+
+function applyArchetypeTendencies(tendencies, arc, gender = "0", reportedDunk = false) {
+  const bias = ARCHETYPE_TENDENCY_BIAS[arc] || {};
+  // Each player gets a different strength for the style, so archetypes overlap realistically.
+  const strength = 0.5 + rng();
+  const result = {};
+  for (const [key, value] of Object.entries(tendencies)) {
+    const jitter = randomInteger(-1, 1) * (rng() < 0.6 ? 1 : 0);
+    const shifted = value + Math.round((bias[key] || 0) * strength) + jitter;
+    result[key] = Math.max(-5, Math.min(5, shifted));
+  }
+  if (gender === "1" && "dunk" in result) result.dunk = reportedDunk ? Math.min(0, result.dunk) : -5;
   return result;
 }
 
@@ -9883,6 +9858,9 @@ else {
     );
 
 
+  const baseTendencies = applyArchetypeTendencies(
+    calibratedTendencies(attributes, calibration), archetype.arc, gender, reportedDunk);
+
   const player = {
 
     id:
@@ -10014,15 +9992,15 @@ else {
       physical,
 
     regressionAge:
-      sourcePlayer?.historicalRegression?.age ?? generateRegressionAge(),
+      Math.max(25, sourcePlayer?.historicalRegression?.age ?? generateRegressionAge()),
 
     tendencies:
       Object.assign(
-        calibratedTendencies(attributes, calibration),
+        baseTendencies,
         sourcePlayer && sourcePlayer.bart && sourcePlayer.bart.tend
           ? Object.fromEntries(
               Object.entries(sourcePlayer.bart.tend).map(([key, value]) => {
-                const base = calibratedTendencies(attributes, calibration)[key];
+                const base = baseTendencies[key];
                 const weight = Math.min(1, (sourcePlayer.bart.g || 0) / 20);
 
                 return [key, Math.max(-5, Math.min(5, Math.round(value * weight + base * (1 - weight))))];
@@ -10108,7 +10086,7 @@ else {
   if (sourcePlayer?.sharedRatingsError) player.appearanceWarnings.push(sourcePlayer.sharedRatingsError);
   if (player.grayscale) player.appearance = grayscalePlayerAppearance(player.appearance);
 
-  if (gender === "1" && !reportedDunk) player.tendencies.dunk = -5;
+  if (gender === "1") player.tendencies.dunk = reportedDunk ? Math.min(0,player.tendencies.dunk) : -5;
   applyEraRules(player,classType,gender,Number(document.getElementById("draftYear").value));
 
 
@@ -10830,6 +10808,8 @@ function makeEmptyCommissioner() {
 
     },
 
+    tendencyTrend: [],
+
 
     gameStatus: {
 
@@ -11321,6 +11301,9 @@ function makeHoopLandPlayer(
 
     tendencies:
       player.tendencies,
+
+    tendencyTrend:
+      [],
 
 
     gameStatus: {

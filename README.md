@@ -394,7 +394,14 @@ never mixed in one calculation. Without sufficient evidence, regression age
 remains a generated estimate. Players with fewer than five NBA or WNBA seasons
 use fictional regression-age rules unless a peak ending by age 26 is followed
 by two consecutive qualifying seasons at least 20% below that peak.
-Uploaded regression ages are not stored or used.
+Uploaded regression ages are not stored or used. Generated regression ages are
+random whole numbers from 25 to 32; historical results are never below 25.
+
+Generated tendencies start from the attribute ratings, then shift by archetype
+(for example, sharpshooters favor three-pointers and post scorers favor post and
+hook moves) with a random strength and small variation per player. Tendencies
+are whole numbers from -5 to 5. Women's dunk tendency is -5 unless the player is
+a documented dunker, in which case it is at most 0.
 
 The mapping from percentile to potential is 97th: 5 stars, 90th: 4.5, 75th:
 4, 55th: 3.5, 30th: 3 and below: 2.5. These are estimates, not a validated

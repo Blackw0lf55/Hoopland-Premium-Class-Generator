@@ -399,3 +399,30 @@ test("historical roster reference preserves sample-derived tendencies and appear
   assert.equal(ref.appearances.billrussell.skinC,"5A5A5A");
   assert.equal(ref.calibration[0].tendencies.threePoint,-5);
 });
+
+test("archetype tendencies vary by player, favor the style and honor women's dunk limits", () => {
+  const code=html.slice(html.indexOf("const ARCHETYPE_TENDENCY_BIAS"),html.indexOf("function calibratedTendencies("));
+  const age=html.slice(html.indexOf("function generateRegressionAge("),html.indexOf("function generatePhysicalRatings("));
+  const api=vm.runInNewContext(`
+    let seed=99;
+    const rng=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+    const randomInteger=(min,max)=>min+Math.floor(rng()*(max-min+1));
+    ${code}
+    ${age}
+    ({apply:applyArchetypeTendencies,age:generateRegressionAge})`);
+  const base={dunk:0,floater:0,hook:0,post:0,twoPoint:0,threePoint:0,pumpFake:0,fades:0,pass:0,lob:0,cross:0,
+    spin:0,step:0,offReb:0,runPlay:0,defReb:0,takeCharge:0,stealOnBall:0,stealOffBall:0,block:0};
+  const average=(arc,key)=>Array.from({length:400},()=>api.apply(base,arc)[key]).reduce((a,b)=>a+b)/400;
+  assert.ok(average("Sharpshooter","threePoint")>average("Post Scorer","threePoint")+2);
+  assert.ok(average("Post Scorer","post")>average("Sharpshooter","post")+2);
+  assert.ok(average("Rim Protector","block")>average("Floor General","block")+1);
+  assert.ok(new Set(Array.from({length:100},()=>api.apply(base,"Sharpshooter").threePoint)).size>2);
+  for(let i=0;i<500;i++){
+    const values=Object.values(api.apply({...base,dunk:5,pass:5,threePoint:-5},"Sharpshooter"));
+    assert.ok(values.every(value=>Number.isInteger(value)&&value>=-5&&value<=5));
+    assert.equal(api.apply({...base,dunk:5},"Slasher","1",false).dunk,-5);
+    assert.ok(api.apply({...base,dunk:5},"Slasher","1",true).dunk<=0);
+    const regression=api.age();
+    assert.ok(Number.isInteger(regression)&&regression>=25&&regression<=32);
+  }
+});
