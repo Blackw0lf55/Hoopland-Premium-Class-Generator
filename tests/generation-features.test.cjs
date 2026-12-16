@@ -213,7 +213,7 @@ test("appearance generation receives the class year and keeps real-player placeh
   assert.equal(generate("0",true,1975).hair,"0001");
 });
 
-test("generated jersey numbers favor position ranges with rare outside values", () => {
+test("generated jersey numbers favor popular numbers for every position", () => {
   const code=html.slice(html.indexOf("function generateJerseyNumber("),html.indexOf("function collectAppearanceImports("));
   const api=vm.runInNewContext(`
     let seed=123456;
@@ -221,18 +221,24 @@ test("generated jersey numbers favor position ranges with rare outside values", 
     function randomInteger(min,max){return min+Math.floor(rng()*(max-min+1))}
     ${code}
     generateJerseyNumber`);
+  const popular=[8,24,23,5,1,2,35,4,11,12,22,0,3,7,13,15];
   for (let position=0;position<=8;position++) {
     const [min,max]=position<=3?[0,30]:position<=7?[10,50]:[20,99];
     let outside=0;
-    const seen=new Set();
-    for(let i=0;i<20000;i++){
+    const counts=Array(100).fill(0);
+    for(let i=0;i<100000;i++){
       const number=api(position);
       assert.ok(Number.isInteger(number)&&number>=0&&number<=99);
       if(number<min||number>max)outside++;
-      seen.add(number);
+      counts[number]++;
     }
-    assert.ok(outside>850&&outside<1150,`position ${position}: ${outside} exceptions`);
-    assert.equal(seen.size,100,`position ${position} must allow all numbers`);
+    const expectedOutside=0.5*popular.filter(n=>n<min||n>max).length/popular.length+0.025;
+    assert.ok(Math.abs(outside/100000-expectedOutside)<0.01,`position ${position}: ${outside} outside range`);
+    assert.ok(counts.every(count=>count>0),`position ${position} must allow all numbers`);
+    const others=counts.filter((_,number)=>!popular.includes(number));
+    for(const number of popular) {
+      assert.ok(counts[number]>Math.max(...others),`position ${position}: ${number} not favored`);
+    }
   }
   assert.throws(()=>api(9),/invalid position/);
 });

@@ -8802,6 +8802,8 @@ function generateJerseyNumber(position) {
   if (!Number.isInteger(position) || position < 0 || position > 8) {
     throw new Error("Cannot generate a jersey number for an invalid position.");
   }
+  const popular = [8,24,23,5,1,2,35,4,11,12,22,0,3,7,13,15];
+  if (rng() < 0.5) return popular[randomInteger(0,popular.length - 1)];
   const [min,max] = position <= 3 ? [0,30] : position <= 7 ? [10,50] : [20,99];
   if (rng() < 0.05) {
     const number = randomInteger(0,98 - (max - min));
