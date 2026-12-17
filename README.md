@@ -159,6 +159,26 @@ league and season such as `NBA 2006-2007` or `WNBA 2026`. Only player data is
 imported; teams, logos, courts and other images are not imported. Upload only
 files you have permission to share.
 
+**Team Roster Generator** uses the bundled women's college school-roster
+snapshot and available NBA, WNBA, NBA G League, Australian NBL and men's and
+women's college rosters from ESPN by team and season ending year. ESPN team lists can include teams not
+active that season; rosters are shown only when ESPN's response identifies the
+requested team and year. That metadata does not independently verify every
+roster member, and sources may be incomplete or outdated. The generator estimates
+player ratings and missing biographical details using the existing draft or
+freshman generator; those are not verified season ratings. Unreferenced
+appearances are placeholders, editable before download. Missing or unsupported
+countries default to the US and are identified in the generation message.
+Jersey number, age, dimensions and country can also be edited; changing the
+country assigns an estimated location.
+
+To export, select a Hoop Land team file for that same team. Its roster is
+replaced locally; team identity, staff and other settings remain, while custom
+logo and court-overlay links are cleared. Back up the original. Imported team
+and generated player IDs may conflict with an existing league; game import
+compatibility is not yet verified. The bundled snapshot's license is in
+`data/WOMEN-ROSTERS-LICENSE.txt`.
+
 Supported player appearance fields, attributes, tendencies, age, dimensions,
 position, years, number, country and hometown are sent to the shared player
 storage, scoped by the selected gender and roster level
@@ -498,7 +518,7 @@ Wing, Point Forward, Stretch Big, Post Scorer, Rim Runner, Rim Protector,
 Playmaking Big or GOAT. Position-appropriate archetypes prioritize different
 attributes within the player's tier budget; reliable college statistics help
 choose an archetype for real players, otherwise the choice is an estimate.
-Each fictional draft or freshman player has a 1.5% chance of receiving the GOAT
+Each fictional draft or freshman player has a 0.75% chance of receiving the GOAT
 archetype, regardless of position or initial tier, provided the selected
 attribute limits permit it, including in historical eras. GOATs automatically
 receive five-star potential and can exceed the normal 144-point

@@ -9,6 +9,38 @@ const env={ASSETS:{fetch:async request=>{
   return new Response(fs.readFileSync(path.join(root,name)));
 }}};
 
+test("team roster browser lists exact teams and their season-specific players", async()=>{
+  const {default:worker}=await import("../location-worker.js");
+  const get=path=>worker.fetch(new Request("https://example.test/api/womens-college-team-rosters"+path),env);
+  const years=await (await get("")).json();
+  assert.ok(years.years.includes("2027"));
+  const schools=await (await get("?year=2027")).json();
+  assert.ok(schools.schools.includes("Southern Cal"));
+  const roster=await (await get("?year=2027&school=Southern%20Cal")).json();
+  assert.equal(roster.school,"Southern Cal");
+  assert.equal(roster.year,2027);
+  assert.ok(roster.players.some(player=>player.name==="JuJu Watkins" && player.jersey==="12"));
+  assert.ok(!roster.players.some(player=>player.name==="Hannah Hidalgo"));
+  assert.equal((await get("?year=2027&school=Southern%20C")).status,404);
+  assert.equal((await get("?year=1800")).status,404);
+  assert.equal((await get("?year=2027x")).status,400);
+  assert.equal((await get("?school=Southern%20Cal")).status,400);
+  assert.equal((await worker.fetch(new Request("https://example.test/api/womens-college-team-rosters",{method:"POST"}),env)).status,405);
+});
+
+test("team roster browser reports data loading failures", async()=>{
+  const {handleWomenTeamRosters}=await import("../women-rosters.js");
+  const previous=console.error;
+  console.error=()=>{};
+  try {
+    const response=await handleWomenTeamRosters(new Request("https://example.test/"),{
+      ASSETS:{fetch:async()=>new Response("unavailable",{status:503})}
+    });
+    assert.equal(response.status,503);
+    assert.match((await response.json()).error,/unavailable/i);
+  } finally {console.error=previous;}
+});
+
 test("school roster verifies season-specific classes and jersey numbers", async()=>{
   const {womenRosterLookup,womenRosterCandidates}=await import("../women-rosters.js");
   const {verifyWomenDraftSenior}=await import("../location-worker.js");

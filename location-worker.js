@@ -3,9 +3,10 @@ import { handleClassData, loadEspnDraftPlayers, attachEspnDraftPlayers, filterWo
 import { wikidataProfile } from "./enrich.js";
 import { handleStats } from "./college-stats.js";
 import { handleProSeason } from "./pro-stats.js";
-import { womenRosterLookup, womenRosterCandidates } from "./women-rosters.js";
+import { womenRosterLookup, womenRosterCandidates, handleWomenTeamRosters } from "./women-rosters.js";
 import { athleteDimensions } from "./measurements.js";
 import { handleTeamLibrary, handleTeamImage, handleTeamLogo } from "./team-library.js";
+import { handleEspnTeamRosters } from "./team-rosters.js";
 export { TeamLibrary } from "./team-library.js";
 
 function normalizeName(value) {
@@ -1103,6 +1104,8 @@ export default {
     if (pathname === "/api/shared-appearance") return handleSharedAppearance(request, env);
     if (pathname === "/api/shared-attributes") return handleSharedRatings(request, env);
     if (pathname === "/api/imported-roster") return handleImportedRoster(request, env);
+    if (pathname === "/api/womens-college-team-rosters") return handleWomenTeamRosters(request, env);
+    if (pathname === "/api/espn-team-rosters") return handleEspnTeamRosters(request);
     if (pathname === "/api/team-library") return handleTeamLibrary(request, env);
     if (pathname === "/api/team-logo") return handleTeamLogo(request, env);
     if (pathname === "/api/team-image" || pathname.startsWith("/api/team-image/")) return handleTeamImage(request, env);

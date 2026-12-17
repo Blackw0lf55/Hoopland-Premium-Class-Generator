@@ -2528,11 +2528,29 @@ html{background-color:#06143a!important;}
     <div class="hl-start">
       <button type="button" class="primary" id="hlCreateClass">CREATE NEW CLASS</button>
       <button type="button" class="secondary" id="hlImportPage">IMPORT DATA</button>
+      <button type="button" class="secondary" id="hlRosterPage">TEAM ROSTER GENERATOR</button>
       <div class="hl-home-links">
         <a class="hl-home-link" href="https://discord.com/channels/931029068147752990/1572677074869817474" target="_blank" rel="noopener noreferrer">DISCORD</a>
         <a class="hl-home-link" href="https://www.buymeacoffee.com/Blackwolf5" target="_blank" rel="noopener noreferrer">BUY ME A COFFEE</a>
       </div>
     </div>
+  </div>
+  <div class="hl-page" data-page="-3">
+    <p class="hl-hint">Choose a league, season and team to generate a roster. Seasons are labeled by their ending year.</p>
+    <div class="hl-name"><label for="hlRosterLeague">League and source</label><select id="hlRosterLeague"><option value="bundled">Women's college — school-roster snapshot</option><option value="nba">NBA — ESPN</option><option value="wnba">WNBA — ESPN</option><option value="nba-development">NBA G League — ESPN</option><option value="nbl">Australian NBL — ESPN</option><option value="mens-college-basketball">Men's college — ESPN</option><option value="womens-college-basketball">Women's college — ESPN</option></select></div>
+    <div class="hl-name"><label for="hlRosterYear">Season ending</label><select id="hlRosterYear" disabled><option>Loading seasons...</option></select></div>
+    <div class="hl-name"><label for="hlRosterSearch">Find team</label><input id="hlRosterSearch" type="search" maxlength="100" placeholder="Type a team name" disabled></div>
+    <div class="hl-name"><label for="hlRosterSchool">Team</label><select id="hlRosterSchool" disabled><option>Select a season</option></select></div>
+    <p class="hl-hint">Team lists and rosters may be incomplete or out of date. ESPN team lists may include teams not active in the selected season; a roster loads only when ESPN confirms the team and season.</p>
+    <p id="hlRosterStatus" role="status" aria-live="polite"></p>
+    <ul id="hlRosterPlayers"></ul>
+    <button type="button" class="primary" id="hlRosterGenerate" disabled>GENERATE PLAYERS</button>
+    <p class="hl-hint">Ratings, missing biographical details, locations and unknown appearances are estimates based on the class generator, not verified season ratings or likenesses. Review appearances before export.</p>
+    <div id="hlRosterGenerated"></div>
+    <div class="hl-name"><label for="hlRosterTemplate">Matching Hoop Land team file (.json or .txt)</label><input id="hlRosterTemplate" type="file" accept=".json,.txt,application/json,text/plain"></div>
+    <p class="hl-hint">Export replaces the roster in your selected team file while retaining its team identity, staff and other settings. Use a file for the selected team and keep a backup. Custom logo and court-overlay links are cleared. Game import is not yet verified.</p>
+    <label><input id="hlRosterConfirm" type="checkbox"> I confirm the team file matches the selected team.</label>
+    <div class="hl-nav"><button type="button" class="secondary" id="hlRosterBack">◀ BACK</button><button type="button" class="primary" id="hlRosterExport" disabled>DOWNLOAD TEAM</button></div>
   </div>
   <div class="hl-page" data-page="-2">
     <p class="hl-hint">Player data imports are shared and unmoderated. Upload only files you have permission to share.</p>
@@ -2920,15 +2938,17 @@ html{background-color:#06143a!important;}
   const baseShowPage=showPage;
   window.hlShowPage=function(n,back){
     const title=$("hlScreenTitle");
-    if(title)title.textContent=n===-1?"HOOP LAND PREMIUM GENERATOR":n===-2?"IMPORT PLAYER DATA":["CREATE NEW CLASS","CLASS SETUP","ATTRIBUTE CONTROL","SPEC LIMITS","COUNTRY SELECTION","CLASS PREVIEW"][n];
+    if(title)title.textContent=n===-1?"HOOP LAND PREMIUM GENERATOR":n===-2?"IMPORT PLAYER DATA":n===-3?"TEAM ROSTER GENERATOR":["CREATE NEW CLASS","CLASS SETUP","ATTRIBUTE CONTROL","SPEC LIMITS","COUNTRY SELECTION","CLASS PREVIEW"][n];
     return baseShowPage(n,back);
   };
 
   $("hlToPage2").addEventListener("click",()=>{revealed=1;render();window.hlShowPage(1,false);});
   $("hlCreateClass").addEventListener("click",()=>window.hlShowPage(0,false));
   $("hlImportPage").addEventListener("click",()=>window.hlShowPage(-2,false));
+  $("hlRosterPage").addEventListener("click",()=>window.hlShowPage(-3,false));
   $("hlNameBack").addEventListener("click",()=>window.hlShowPage(-1,true));
   $("hlImportBack").addEventListener("click",()=>window.hlShowPage(-1,true));
+  $("hlRosterBack").addEventListener("click",()=>window.hlShowPage(-1,true));
   $("hlBack").addEventListener("click",()=>window.hlShowPage(0,true));
   next.addEventListener("click",()=>{
     if(revealed<order().length){revealed++;render();}
@@ -2940,6 +2960,8 @@ html{background-color:#06143a!important;}
 })();
 </script>
 
+<script src="team-roster-export.js"></script>
+<script src="team-roster-browser.js"></script>
 <script src="data/roster-reference.js"></script>
 <script src="data/historical-reference.js"></script>
 <script src="data/country-name-pools.js"></script>
@@ -7500,7 +7522,7 @@ function archetypeWeights(position, sourcePlayer = null, quality = null, gender 
     !((women || noDunk) && archetypeUsesDunking(style)) && !(noThree && archetypeUsesThree(style)));
   const profile = ratingStatsProfile(sourcePlayer?.bart);
   let style = explicit;
-  if (!style && !sourcePlayer && rng() < 0.015) {
+  if (!style && !sourcePlayer && rng() < 0.0075) {
     const customLimits=hasCustomAttributeLimits();
     let potentialCapacity = 0, potentialFloor = 0, currentCapacity = 0, currentFloor = 0, compatible = true;
     for (const [code] of ATTRS) {
@@ -11110,9 +11132,11 @@ function makeAccessorySet(player) {
 
 function makeHoopLandPlayer(
   player,
-  index
+  index,
+  league = 1
 ) {
 
+  if (league !== 0 && league !== 1) throw new Error("Invalid player league: use 0 for pro or 1 for college.");
   const exportedAppearance = player.grayscale ? grayscalePlayerAppearance(player.appearance) : player.appearance;
   if (typeof window.__HOOPLAND_RESOLVE_LOCATION !== "function") {
     throw new Error("Location catalog is unavailable. Reload the app and try again.");
@@ -11127,7 +11151,7 @@ function makeHoopLandPlayer(
       0,
 
     league:
-      1,
+      league,
 
           fn:
       player.fn,

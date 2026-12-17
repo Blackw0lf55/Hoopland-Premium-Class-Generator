@@ -33,6 +33,40 @@ async function dataset(env) {
   return cache.get(env.ASSETS);
 }
 
+export async function handleWomenTeamRosters(request, env) {
+  if (request.method !== "GET") {
+    return Response.json({error:"Only GET requests are supported."}, {status:405,headers:{allow:"GET"}});
+  }
+  const params = new URL(request.url).searchParams;
+  const yearText = params.get("year");
+  const school = params.get("school");
+  if ((yearText !== null && !/^\d{4}$/.test(yearText)) ||
+      (school !== null && (!yearText || !school.trim() || school.length > 200))) {
+    return Response.json({error:"Choose a valid season and team."}, {status:400});
+  }
+  try {
+    const data = await dataset(env);
+    if (yearText === null) {
+      return Response.json({years:Object.keys(data).filter(year=>/^\d{4}$/.test(year)).sort().reverse()});
+    }
+    const rows = data[yearText];
+    if (!Array.isArray(rows)) return Response.json({error:"No roster data is available for this season."}, {status:404});
+    if (school === null) {
+      const schools = [...new Set(rows.map(row=>Array.isArray(row) ? row[1] : "").filter(name=>typeof name === "string" && name.trim()))];
+      return Response.json({year:Number(yearText),schools:schools.sort((a,b)=>a.localeCompare(b))});
+    }
+    const matches = rows.filter(row=>Array.isArray(row) && row[1] === school);
+    if (!matches.length) return Response.json({error:"No roster is available for that team and season."}, {status:404});
+    const players = matches.map(([name,,grade,jersey,position,country,url,height])=>({
+      name,grade,jersey,position,country,url,height
+    }));
+    return Response.json({year:Number(yearText),school,players});
+  } catch (error) {
+    console.error("Team roster data unavailable",error);
+    return Response.json({error:"Team roster data is unavailable. Please try again."}, {status:503});
+  }
+}
+
 export async function womenRosterSeason(env, year) {
   const data = await dataset(env);
   if (!indexes.has(data)) indexes.set(data,new Map());

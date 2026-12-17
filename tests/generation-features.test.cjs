@@ -270,6 +270,10 @@ test("draft starter skills reflect ability, exclude women's dunk skill and retai
     appearance:{skinC:"AD795C",eyeC:"090502",browC:"202020",hair:"0001",hairC:"202020",fHair:"0000",fHairC:"202020",accessories:[]},
     attributes:{},physical:{STR:10,SPD:10,STA:10},tendencies:{},skills};
   assert.deepEqual(JSON.parse(JSON.stringify(exportPlayer(p,0).skills)),skills);
+  assert.equal(exportPlayer(p,0).league,1);
+  assert.equal(exportPlayer(p,0,0).league,0);
+  assert.equal(exportPlayer(p,0,1).league,1);
+  assert.throws(()=>exportPlayer(p,0,2),/Invalid player league/);
   assert.equal(exportPlayer(p,0).num,45);
   p.jersey="12";
   assert.equal(exportPlayer(p,0).num,12);

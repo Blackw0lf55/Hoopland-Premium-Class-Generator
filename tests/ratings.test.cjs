@@ -672,7 +672,7 @@ test("player generation applies the real draft method for men and women", () => 
     assert.notEqual(api.archetypeWeights(0,{fn,ln},quality(5),gender==="0"?"1":"0").arc,"GOAT");
   }
   c.values.mode="fictional";c.values.draftYear="2025";
-  c.roll=()=>0.01;
+  c.roll=()=>0.005;
   vm.runInContext("rng=roll",c);
   for(const gender of ["0","1"]) for(const classType of ["draft","freshman"]) {
     c.values.gender=gender;c.values.classType=classType;
@@ -726,18 +726,18 @@ test("archetype priorities change current and potential ratings within the same 
   assert.ok(shooter[1]>interior[1]+100);
 });
 
-test("fictional prospects at every position and tier have a 1.5% GOAT chance", () => {
+test("fictional prospects at every position and tier have a 0.75% GOAT chance", () => {
   for (const classType of ["draft","freshman"]) for (const gender of ["0","1"]) {
     for (let position=0;position<9;position++) for (const stars of [2,3,4.5,5]) {
       let goats=0;
-      for(let i=0;i<1000;i++) {
-        api.setRng(()=>i/1000);
+      for(let i=0;i<2000;i++) {
+        api.setRng(()=>i/2000);
         if(api.archetypeWeights(position,null,quality(stars),gender,false,false,false,classType).arc==="GOAT") goats++;
       }
       assert.equal(goats,15,`${classType} ${gender} position ${position} stars ${stars}`);
-      api.setRng(()=>0.014999);
+      api.setRng(()=>0.007499);
       assert.equal(api.archetypeWeights(position,null,quality(stars),gender,false,false,false,classType).arc,"GOAT");
-      api.setRng(()=>0.015);
+      api.setRng(()=>0.0075);
       assert.notEqual(api.archetypeWeights(position,null,quality(stars),gender,false,false,false,classType).arc,"GOAT");
     }
   }
