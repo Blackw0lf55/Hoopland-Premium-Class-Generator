@@ -1,7 +1,7 @@
 const {test}=require("node:test");
 const assert=require("node:assert/strict");
 
-test("ESPN team rosters use allowlisted leagues and verify team and season",async()=>{
+test("ESPN team rosters use allowlisted leagues and reject mismatched team or season",async()=>{
   const {default:worker}=await import("../location-worker.js");
   const previous=global.fetch;
   const calls=[];
@@ -28,6 +28,28 @@ test("ESPN team rosters use allowlisted leagues and verify team and season",asyn
     assert.deepEqual((await (await get("league=mens-college-basketball&year=2026")).json()).teams,[{id:"12",name:"Example"}]);
     assert.ok(calls.every(url=>url.startsWith("https://site.api.espn.com/apis/site/v2/sports/basketball/")));
     assert.equal((await worker.fetch(new Request("https://example.test/api/espn-team-rosters",{method:"POST"}),{})).status,405);
+  } finally {global.fetch=previous;}
+});
+
+test("ESPN roster without team metadata loads only for the reported season",async()=>{
+  const {handleEspnTeamRosters}=await import("../team-rosters.js");
+  const previous=global.fetch;
+  let data={season:{year:2027},athletes:[{displayName:"Example Player",jersey:"12"}]};
+  global.fetch=async()=>Response.json(data);
+  const get=year=>handleEspnTeamRosters(new Request(`https://example.test/?league=nba&year=${year}&team=13`));
+  try {
+    const response=await get(2027);
+    assert.equal(response.status,200);
+    assert.equal((await response.json()).players[0].name,"Example Player");
+    const wrongYear=await get(2026);
+    assert.equal(wrongYear.status,404);
+    assert.match((await wrongYear.json()).error,/2027.*2026/);
+    data={athletes:[{displayName:"Example Player"}]};
+    const missingYear=await get(2027);
+    assert.equal(missingYear.status,404);
+    assert.match((await missingYear.json()).error,/season/);
+    data={team:{id:"14"},season:{year:2027},athletes:[{displayName:"Example Player"}]};
+    assert.equal((await get(2027)).status,404);
   } finally {global.fetch=previous;}
 });
 

@@ -76,7 +76,7 @@ test("rerendering setup preserves the class size input and its value", () => {
   home.appendChild(plus);
   const elements = { classSize: input, classSizePlus: plus };
   const context = vm.createContext({
-    box, next, revealed: 5,
+    box, next, revealed: 5, window:{},
     document: { createElement: () => new Element() },
     $: id => root.contains(elements[id]) ? elements[id] : null,
     order: () => [
@@ -116,6 +116,21 @@ test("loading trivia always shows its answer immediately after the question", ()
     if (message === question && index + 1 < messages.length) assert.equal(messages[index + 1], answer);
     if (message === answer && index > 0) assert.equal(messages[index - 1], question);
   });
+});
+
+test("team gender and level changes preserve roster name and size", () => {
+  const start=html.indexOf("function syncClassDefaults(){");
+  const end=html.indexOf('document.getElementById("classType").addEventListener',start);
+  const elements={classType:{value:"freshman"},gender:{value:"1"},classSize:{value:"14"},className:{value:"My Team"}};
+  const context={window:{hlFictionalTeam:true},document:{getElementById:id=>elements[id]},populateClassYears(){}};
+  const sync=vm.runInNewContext(html.slice(start,end)+"\nsyncClassDefaults",context);
+  sync();
+  assert.equal(elements.classSize.value,"14");
+  assert.equal(elements.className.value,"My Team");
+  context.window.hlFictionalTeam=false;
+  sync();
+  assert.equal(elements.classSize.value,300);
+  assert.equal(elements.className.value,"Women's Freshman Class");
 });
 
 test("actual defaults follow class type and preserve explicit overrides", () => {
@@ -336,7 +351,7 @@ test("class preview paginates ten players and highlights GOAT rows", () => {
 
 test("wizard titles and progress reflect country selection and real-class skipping", () => {
   const start = html.indexOf("  function showPage(n,back){");
-  const end = html.indexOf('  $("hlToPage2").addEventListener',start);
+  const end = html.indexOf("  function exitFictionalTeam()",start);
   const pages = Array.from({length:6},(_,i)=>({dataset:{page:String(i)},classList:{toggle(){}}}));
   const items = Array.from({length:5},()=>({classList:{toggle(name,value){this[name]=value;}}}));
   const spec = items[2], country = items[3], elements = {
@@ -365,6 +380,9 @@ test("wizard titles and progress reflect country selection and real-class skippi
   assert.equal(spec.hidden,true);
   assert.equal(elements.hlReviewProgress.innerHTML,"3<br>Review");
   assert.equal(elements.wizardProgress.style.gridTemplateColumns,"repeat(3,1fr)");
+  window.hlFictionalTeam=true;
+  window.hlShowPage(5,false);
+  assert.equal(elements.hlScreenTitle.textContent,"TEAM PREVIEW");
 });
 
 test("spec validation, submission errors and review back follow the selected mode", async () => {

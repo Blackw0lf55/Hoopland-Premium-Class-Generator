@@ -1,7 +1,6 @@
 (function () {
   const league = document.getElementById("hlRosterLeague");
   const year = document.getElementById("hlRosterYear");
-  const search = document.getElementById("hlRosterSearch");
   const school = document.getElementById("hlRosterSchool");
   const status = document.getElementById("hlRosterStatus");
   const players = document.getElementById("hlRosterPlayers");
@@ -10,11 +9,13 @@
   const exportButton = document.getElementById("hlRosterExport");
   const template = document.getElementById("hlRosterTemplate");
   const confirm = document.getElementById("hlRosterConfirm");
+  const realRoster = document.getElementById("hlRealRoster");
+  const fictionalRoster = document.getElementById("hlFictionalRoster");
+  const fictionalBack = document.getElementById("hlFictionalRosterBack");
   let requestId = 0;
   let loaded = false;
   let sourcePlayers = [];
   let generatedPlayers = [];
-  let teamOptions = [];
   const proLeagues = new Set(["nba","wnba","nba-development","nbl"]);
   const mensLeagues = new Set(["nba","nba-development","nbl","mens-college-basketball"]);
 
@@ -32,15 +33,6 @@
     select.disabled = true;
   }
 
-  function filterTeams() {
-    const query = search.value.trim().toLocaleLowerCase();
-    const matches = teamOptions.filter(team=>team.name.toLocaleLowerCase().includes(query));
-    reset(school,"Select a team");
-    matches.forEach(team=>school.add(new Option(team.name,team.id)));
-    school.disabled = !matches.length;
-    status.textContent = matches.length ? "" : "No teams match this search.";
-  }
-
   async function getData(params) {
     const path = league.value === "bundled" ? "/api/womens-college-team-rosters" : "/api/espn-team-rosters";
     if (league.value !== "bundled") params.set("league",league.value);
@@ -53,6 +45,17 @@
   async function loadSeasons() {
     if (loaded) return;
     const id = ++requestId;
+    if (league.value === "fictional") return;
+    if (league.value !== "bundled") {
+      reset(year,"Select a season");
+      for (let value=new Date().getUTCFullYear()+1;value>=1900;value--) {
+        year.add(new Option(String(value),String(value)));
+      }
+      year.disabled = false;
+      loaded = true;
+      status.textContent = "";
+      return;
+    }
     status.textContent = "Loading seasons...";
     try {
       const data = await getData(new URLSearchParams());
@@ -76,19 +79,15 @@
     players.replaceChildren();
     reset(year,"Select a season");
     reset(school,"Select a team");
-    search.value = "";
-    search.disabled = true;
-    teamOptions = [];
-    if (league.value === "bundled") {
-      await loadSeasons();
+    const fictional = league.value === "fictional";
+    realRoster.hidden = fictional;
+    fictionalRoster.hidden = !fictional;
+    fictionalBack.hidden = !fictional;
+    if (fictional) {
+      status.textContent = "";
       return;
     }
-    for (let value=new Date().getUTCFullYear()+1;value>=1900;value--) {
-      year.add(new Option(String(value),String(value)));
-    }
-    year.disabled = false;
-    loaded = true;
-    status.textContent = "";
+    await loadSeasons();
   });
 
   year.addEventListener("change", async () => {
@@ -96,9 +95,6 @@
     clearGenerated();
     players.replaceChildren();
     reset(school,"Select a team");
-    search.value = "";
-    search.disabled = true;
-    teamOptions = [];
     if (!year.value) {
       status.textContent = "";
       return;
@@ -109,19 +105,12 @@
       if (id !== requestId) return;
       const options = league.value === "bundled" ? data.schools?.map(name=>({name,id:name})) : data.teams;
       if (!Array.isArray(options) || !options.length) throw new Error("No teams are available for this season.");
-      teamOptions = options;
-      search.disabled = false;
-      filterTeams();
+      options.forEach(team=>school.add(new Option(team.name,team.id)));
+      school.disabled = false;
+      status.textContent = "";
     } catch (error) {
       if (id === requestId) status.textContent = error.message;
     }
-  });
-
-  search.addEventListener("input",()=>{
-    ++requestId;
-    clearGenerated();
-    players.replaceChildren();
-    filterTeams();
   });
 
   school.addEventListener("change", async () => {

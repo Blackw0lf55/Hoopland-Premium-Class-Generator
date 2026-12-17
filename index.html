@@ -2144,6 +2144,7 @@ html body .hl-q-val input{width:100%;text-align:center;font-family:"Press Start 
 .hl-arrows{display:flex;flex-direction:column;gap:12px;}
 html body .hl-arrow{padding:2px 12px!important;font-size:.8rem!important;margin:2px 4px!important;min-height:0;line-height:1.4;}
 .hl-nav{display:flex;justify-content:space-between;gap:10px;margin-top:10px;}
+#hlFictionalRosterBack[hidden]{display:none;}
 .hl-name{margin:0 6px 24px;}
 .hl-name label{display:block;margin-bottom:8px;font-weight:900;text-transform:uppercase;}
 .hl-start{display:flex;flex-direction:column;align-items:stretch;gap:18px;margin:26px auto;max-width:480px;}
@@ -2543,20 +2544,26 @@ html{background-color:#06143a!important;}
   </div>
   <div class="hl-page" data-page="-3">
     <p class="hl-hint">Choose a league, season and team to generate a roster. Seasons are labeled by their ending year.</p>
-    <div class="hl-name"><label for="hlRosterLeague">League and source</label><select id="hlRosterLeague"><option value="bundled">Women's college — school-roster snapshot</option><option value="nba">NBA — ESPN</option><option value="wnba">WNBA — ESPN</option><option value="nba-development">NBA G League — ESPN</option><option value="nbl">Australian NBL — ESPN</option><option value="mens-college-basketball">Men's college — ESPN</option><option value="womens-college-basketball">Women's college — ESPN</option></select></div>
+    <div class="hl-name"><label for="hlRosterLeague">League and source</label><select id="hlRosterLeague"><option value="nba">NBA</option><option value="wnba">WNBA</option><option value="nba-development">NBA G League</option><option value="mens-college-basketball">Men's college basketball</option><option value="womens-college-basketball">Women's college basketball</option><option value="bundled">Women's college basketball (school-roster snapshot)</option><option value="nbl">Australian NBL</option><option value="fictional">Fictional team</option></select></div>
+    <div id="hlFictionalRoster" hidden>
+      <p class="hl-hint">Create fictional players using the class generator's gender, level, strength, attribute, physical and country settings. A Hoop Land team file is required for export.</p>
+      <button type="button" class="primary" id="hlFictionalStart">CREATE FICTIONAL TEAM</button>
+    </div>
+    <div id="hlRealRoster">
     <div class="hl-name"><label for="hlRosterYear">Season ending</label><select id="hlRosterYear" disabled><option>Loading seasons...</option></select></div>
-    <div class="hl-name"><label for="hlRosterSearch">Find team</label><input id="hlRosterSearch" type="search" maxlength="100" placeholder="Type a team name" disabled></div>
     <div class="hl-name"><label for="hlRosterSchool">Team</label><select id="hlRosterSchool" disabled><option>Select a season</option></select></div>
-    <p class="hl-hint">Team lists and rosters may be incomplete or out of date. ESPN team lists may include teams not active in the selected season; a roster loads only when ESPN confirms the team and season.</p>
+    <p class="hl-hint">Team lists and rosters may be incomplete or out of date. ESPN team lists may include teams not active in the selected season. ESPN may only provide its current roster, even when an earlier season is selected.</p>
     <p id="hlRosterStatus" role="status" aria-live="polite"></p>
     <ul id="hlRosterPlayers"></ul>
     <button type="button" class="primary" id="hlRosterGenerate" disabled>GENERATE PLAYERS</button>
     <p class="hl-hint">Ratings, missing biographical details, locations and unknown appearances are estimates based on the class generator, not verified season ratings or likenesses. Review appearances before export.</p>
     <div id="hlRosterGenerated"></div>
     <div class="hl-name"><label for="hlRosterTemplate">Matching Hoop Land team file (.json or .txt)</label><input id="hlRosterTemplate" type="file" accept=".json,.txt,application/json,text/plain"></div>
-    <p class="hl-hint">Export replaces the roster in your selected team file while retaining its team identity, staff and other settings. Use a file for the selected team and keep a backup. Custom logo and court-overlay links are cleared. Game import is not yet verified.</p>
+    <p class="hl-hint">Export replaces the roster, sets staff league to the selected level, and clears custom logo and court-overlay links. Other team identity and staff settings are retained. Use a file for the selected team and keep a backup. Game import is not yet verified.</p>
     <label><input id="hlRosterConfirm" type="checkbox"> I confirm the team file matches the selected team.</label>
     <div class="hl-nav"><button type="button" class="secondary" id="hlRosterBack">◀ BACK</button><button type="button" class="primary" id="hlRosterExport" disabled>DOWNLOAD TEAM</button></div>
+    </div>
+    <div id="hlFictionalRosterBack" class="hl-nav" hidden><button type="button" class="secondary" id="hlFictionalBack">◀ BACK</button></div>
   </div>
   <div class="hl-page" data-page="-2">
     <p class="hl-hint">Player data imports are shared and unmoderated. Upload only files you have permission to share.</p>
@@ -2605,7 +2612,7 @@ html{background-color:#06143a!important;}
     <div class="hl-nav"><button type="button" class="secondary" data-back="3">◀ BACK</button><button type="button" class="primary" id="hlSubmit">SUBMIT CLASS</button></div>
   </div>
   <div class="hl-page" data-page="5">
-    <div class="hl-review-heading">CLASS PREVIEW</div>
+    <div class="hl-review-heading" id="hlReviewHeading">CLASS PREVIEW</div>
     <div class="hl-page-title" id="hlResultTitle"></div>
     <p class="hl-hint">Tap a player to edit.<span id="hlRecycleHint" hidden> Tap ♻ to select for recycling.</span></p>
     <details id="hlClassNotes" hidden><summary>Generation notes</summary><p id="hlClassNotesText"></p></details>
@@ -2617,6 +2624,11 @@ html{background-color:#06143a!important;}
       <button type="button" class="secondary hl-arrow" id="hlPrev">◀</button>
       <span id="hlPageNum">1/1</span>
       <button type="button" class="secondary hl-arrow" id="hlNextPg">▶</button>
+    </div>
+    <div id="hlFictionalExport" hidden>
+      <div class="hl-name"><label for="hlFictionalTemplate">Hoop Land team file (.json or .txt)</label><input id="hlFictionalTemplate" type="file" accept=".json,.txt,application/json,text/plain"></div>
+      <p class="hl-hint">Export replaces the roster, sets staff league to the selected level, and clears custom logo and court-overlay links. Other team identity and staff settings are retained. Back up the original. Game import is not yet verified.</p>
+      <label><input id="hlFictionalConfirm" type="checkbox"> I understand the selected team's roster will be replaced.</label>
     </div>
     <div id="hlReviewNav" class="hl-nav"><div id="hlResultStatus" aria-live="polite"></div><button type="button" class="secondary" id="hlReviewBack">◀ BACK</button><button type="button" class="secondary" id="hlRecyclePlayers" hidden>RECYCLE</button><button type="button" class="primary" id="hlDownload">DOWNLOAD CLASS</button></div>
   </div>
@@ -2887,10 +2899,13 @@ html{background-color:#06143a!important;}
     size:{label:"Class Size",id:"classSize",input:true,
       move:dir=>{const el=$("classSize");el.value=Math.min(500,Math.max(1,(Number(el.value)||1)+dir));fire(el);}}
   };
-  const order=()=>[steps.gender,steps.type,steps.pool,
+  const teamType={...steps.type,label:"Team Level",
+    text:()=>$("classType").value==="draft"?"Pro (draft-based)":"College (freshman-based)"};
+  const order=()=>[steps.gender,window.hlFictionalTeam?teamType:steps.type,...(window.hlFictionalTeam?[]:[steps.pool]),
     ...($("mode").value==="fictional"?[steps.strength]:[]),steps.year,steps.size];
 
   let revealed=1;
+  let savedClassSettings=null;
   const box=$("hlQuestions"),next=$("hlNext");
 
   function render(){
@@ -2904,7 +2919,8 @@ html{background-color:#06143a!important;}
       row.className="hl-q";
       row.style.animation=i===revealed-1&&row.dataset.fresh!==""?"":"none";
       row.innerHTML='<div class="hl-q-label"></div><div class="hl-q-ctl"><div class="hl-q-val"></div><div class="hl-arrows"><button type="button" class="secondary hl-arrow" data-d="1">▲</button><button type="button" class="secondary hl-arrow" data-d="-1">▼</button></div></div>';
-      row.querySelector(".hl-q-label").textContent=step.label;
+      const teamLabels={gender:"Team Gender",classStrength:"Team Strength",draftYear:"Season Year",classSize:"Roster Size"};
+      row.querySelector(".hl-q-label").textContent=window.hlFictionalTeam?(teamLabels[step.id]||step.label):step.label;
       const val=row.querySelector(".hl-q-val");
       if(step.input){
         const el=$("classSize");
@@ -2944,17 +2960,59 @@ html{background-color:#06143a!important;}
   const baseShowPage=showPage;
   window.hlShowPage=function(n,back){
     const title=$("hlScreenTitle");
-    if(title)title.textContent=n===-1?"HOOP LAND PREMIUM GENERATOR":n===-2?"IMPORT PLAYER DATA":n===-3?"TEAM ROSTER GENERATOR":["CREATE NEW CLASS","CLASS SETUP","ATTRIBUTE CONTROL","SPEC LIMITS","COUNTRY SELECTION","CLASS PREVIEW"][n];
+    if(title)title.textContent=n===-1?"HOOP LAND PREMIUM GENERATOR":n===-2?"IMPORT PLAYER DATA":n===-3?"TEAM ROSTER GENERATOR":
+      (window.hlFictionalTeam?["CREATE FICTIONAL TEAM","TEAM SETUP","ATTRIBUTE CONTROL","SPEC LIMITS","COUNTRY SELECTION","TEAM PREVIEW"]:
+        ["CREATE NEW CLASS","CLASS SETUP","ATTRIBUTE CONTROL","SPEC LIMITS","COUNTRY SELECTION","CLASS PREVIEW"])[n];
     return baseShowPage(n,back);
   };
 
+  function exitFictionalTeam(){
+    if(!window.hlFictionalTeam)return;
+    window.hlFictionalTeam=false;
+    if(savedClassSettings){
+      for(const [id,value] of Object.entries(savedClassSettings)){
+        $(id).value=value;
+        fire($(id));
+      }
+      savedClassSettings=null;
+    }
+    $("hlFictionalExport").hidden=true;
+    $("hlFictionalConfirm").checked=false;
+    $("hlReviewHeading").textContent="CLASS PREVIEW";
+    $("hlDownload").textContent="DOWNLOAD CLASS";
+    $("hlSubmit").textContent="SUBMIT CLASS";
+    nameSlot.querySelector("label").textContent="Class Name";
+  }
+  $("hlFictionalStart").addEventListener("click",()=>{
+    savedClassSettings=Object.fromEntries(["className","classSize","mode"].map(id=>[id,$(id).value]));
+    window.hlFictionalTeam=true;
+    $("mode").value="fictional";
+    fire($("mode"));
+    $("className").value="Custom Team";
+    $("classSize").value="14";
+    nameSlot.querySelector("label").textContent="Team Name (Preview Only)";
+    $("hlFictionalExport").hidden=false;
+    $("hlFictionalConfirm").checked=false;
+    $("hlFictionalTemplate").value="";
+    $("hlReviewHeading").textContent="TEAM PREVIEW";
+    $("hlDownload").textContent="DOWNLOAD TEAM";
+    $("hlSubmit").textContent="GENERATE TEAM";
+    revealed=1;
+    render();
+    window.hlShowPage(0,false);
+  });
   $("hlToPage2").addEventListener("click",()=>{revealed=1;render();window.hlShowPage(1,false);});
-  $("hlCreateClass").addEventListener("click",()=>window.hlShowPage(0,false));
+  $("hlCreateClass").addEventListener("click",()=>{exitFictionalTeam();window.hlShowPage(0,false);});
   $("hlImportPage").addEventListener("click",()=>window.hlShowPage(-2,false));
   $("hlRosterPage").addEventListener("click",()=>window.hlShowPage(-3,false));
-  $("hlNameBack").addEventListener("click",()=>window.hlShowPage(-1,true));
+  $("hlNameBack").addEventListener("click",()=>{
+    const fictional=window.hlFictionalTeam;
+    exitFictionalTeam();
+    window.hlShowPage(fictional?-3:-1,true);
+  });
   $("hlImportBack").addEventListener("click",()=>window.hlShowPage(-1,true));
   $("hlRosterBack").addEventListener("click",()=>window.hlShowPage(-1,true));
+  $("hlFictionalBack").addEventListener("click",()=>window.hlShowPage(-1,true));
   $("hlBack").addEventListener("click",()=>window.hlShowPage(0,true));
   next.addEventListener("click",()=>{
     if(revealed<order().length){revealed++;render();}
@@ -13140,6 +13198,7 @@ async function requestHoopLandDownload() {
 
 function syncClassDefaults(){
   populateClassYears();
+  if(window.hlFictionalTeam)return;
   const freshman=document.getElementById("classType").value==="freshman";
   const women=document.getElementById("gender").value==="1";
   document.getElementById("classSize").value=freshman?300:(women?60:70);
@@ -13660,10 +13719,36 @@ classSizePlus.addEventListener(
   $("hlDownload").addEventListener("click",async()=>{
     const button=$("hlDownload");
     button.disabled=true;
-    try { await requestHoopLandDownload(); }
+    try {
+      if(window.hlFictionalTeam){
+        const file=$("hlFictionalTemplate").files?.[0];
+        if(!file)throw new Error("Choose a Hoop Land team file first.");
+        if(!$("hlFictionalConfirm").checked)throw new Error("Confirm that the selected team's roster will be replaced.");
+        if(file.size>16*1024*1024)throw new Error("The team file must be 16 MiB or smaller.");
+        if(!generated.length)throw new Error("Generate a team before downloading.");
+        const level=$("classType").value==="draft"?0:1;
+        const input=JSON.parse(await file.text());
+        const players=generated.map((player,index)=>makeHoopLandPlayer(player,index,level));
+        const output=window.HLTeamRosterExport.makeTeamFile(input,players,level);
+        const name=String(output.teams[0].name||"team").replace(/[\/\\:*?"<>|]/g,"-");
+        const url=URL.createObjectURL(new Blob([JSON.stringify(output)],{type:"text/plain;charset=utf-8"}));
+        const link=document.createElement("a");
+        link.href=url;link.download=name+"-roster.txt";
+        document.body.appendChild(link);link.click();link.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),1000);
+        $("hlResultStatus").textContent="Team downloaded. Test the file in Hoop Land and keep your original backup.";
+        $("hlResultStatus").className="";
+        return;
+      }
+      await requestHoopLandDownload();
+      $("hlResultStatus").textContent=$("status").classList.contains("error") ? $("status").textContent : "";
+      $("hlResultStatus").className=$("status").classList.contains("error") ? "error" : "";
+    } catch(error) {
+      $("hlResultStatus").textContent=error instanceof SyntaxError?"The team file is not valid JSON.":
+        error.message||"The team could not be exported.";
+      $("hlResultStatus").className="error";
+    }
     finally { button.disabled=false; }
-    $("hlResultStatus").textContent=$("status").classList.contains("error") ? $("status").textContent : "";
-    $("hlResultStatus").className=$("status").classList.contains("error") ? "error" : "";
   });
 })();
 </script>

@@ -162,9 +162,10 @@ files you have permission to share.
 **Team Roster Generator** uses the bundled women's college school-roster
 snapshot and available NBA, WNBA, NBA G League, Australian NBL and men's and
 women's college rosters from ESPN by team and season ending year. ESPN team lists can include teams not
-active that season; rosters are shown only when ESPN's response identifies the
-requested team and year. That metadata does not independently verify every
-roster member, and sources may be incomplete or outdated. The generator estimates
+active that season. ESPN roster responses may omit team identity and may return
+only the current roster for an earlier season request. Responses with a different
+reported team or season are rejected; the metadata does not independently verify
+every roster member. Sources may be incomplete or outdated. The generator estimates
 player ratings and missing biographical details using the existing draft or
 freshman generator; those are not verified season ratings. Unreferenced
 appearances are placeholders, editable before download. Missing or unsupported
@@ -172,9 +173,19 @@ countries default to the US and are identified in the generation message.
 Jersey number, age, dimensions and country can also be edited; changing the
 country assigns an estimated location.
 
+Select **Fictional team** to use the class wizard's gender, pro/college,
+strength, attribute, physical and country settings to create and review a
+fictional roster. Pro and college players use draft and freshman generation
+respectively, so their ratings and ages are prospect-based rather than a
+simulation of a full veteran team. The entered team name is for the preview;
+the chosen template supplies the exported team's identity and staff. Staff
+league values are set to the chosen level, and custom logo and court-overlay
+links are cleared.
+
 To export, select a Hoop Land team file for that same team. Its roster is
-replaced locally; team identity, staff and other settings remain, while custom
-logo and court-overlay links are cleared. Back up the original. Imported team
+replaced locally; team identity and other staff settings remain, while staff
+league values are set to the selected level and custom logo and court-overlay
+links are cleared. Back up the original. Imported team
 and generated player IDs may conflict with an existing league; game import
 compatibility is not yet verified. The bundled snapshot's license is in
 `data/WOMEN-ROSTERS-LICENSE.txt`.

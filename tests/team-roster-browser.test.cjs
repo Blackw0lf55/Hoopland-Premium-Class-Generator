@@ -6,8 +6,9 @@ const vm=require("node:vm");
 
 function setup(fetch) {
   const elements={};
-  for (const id of ["hlRosterLeague","hlRosterYear","hlRosterSearch","hlRosterSchool","hlRosterStatus","hlRosterPlayers","hlRosterPage",
-    "hlRosterGenerate","hlRosterGenerated","hlRosterExport","hlRosterTemplate","hlRosterConfirm"]) {
+  for (const id of ["hlRosterLeague","hlRosterYear","hlRosterSchool","hlRosterStatus","hlRosterPlayers","hlRosterPage",
+    "hlRosterGenerate","hlRosterGenerated","hlRosterExport","hlRosterTemplate","hlRosterConfirm",
+    "hlRealRoster","hlFictionalRoster","hlFictionalRosterBack"]) {
     elements[id]={
       value:"",children:[],handlers:{},disabled:false,textContent:"",
       addEventListener(type,handler){this.handlers[type]=handler;},
@@ -102,20 +103,38 @@ test("team browser switches between ESPN and bundled sources",async()=>{
   assert.equal(elements.hlRosterYear.disabled,false);
 });
 
-test("team search filters names and clears a previous roster",async()=>{
+test("team dropdown lists all teams for the selected season",async()=>{
   const elements=setup(async url=>({ok:true,json:async()=>url.includes("year=")?
     {schools:["Southern Cal","Arizona"]}:{years:["2027"]}}));
   await elements.hlRosterPage.handlers.click();
   elements.hlRosterYear.value="2027";
   await elements.hlRosterYear.handlers.change();
-  elements.hlRosterSearch.value="cal";
-  elements.hlRosterSearch.handlers.input();
-  assert.equal(elements.hlRosterSchool.children.length,2);
+  assert.equal(elements.hlRosterSchool.children.length,3);
   assert.equal(elements.hlRosterSchool.children[1].value,"Southern Cal");
-  elements.hlRosterSearch.value="unknown";
-  elements.hlRosterSearch.handlers.input();
-  assert.equal(elements.hlRosterSchool.disabled,true);
-  assert.match(elements.hlRosterStatus.textContent,/No teams match/);
+  assert.equal(elements.hlRosterSchool.children[2].value,"Arizona");
+  assert.equal(elements.hlRosterSchool.disabled,false);
+});
+
+test("default NBA source initializes seasons without requesting bundled data",async()=>{
+  const elements=setup(async()=>{throw new Error("Unexpected request");});
+  elements.hlRosterLeague.value="nba";
+  await elements.hlRosterPage.handlers.click();
+  assert.equal(elements.hlRosterYear.disabled,false);
+  assert.ok(elements.hlRosterYear.children.length>1);
+});
+
+test("fictional selection hides real-roster controls and returns to them",async()=>{
+  const elements=setup(async()=>{throw new Error("Unexpected request");});
+  elements.hlRosterLeague.value="fictional";
+  await elements.hlRosterLeague.handlers.change();
+  assert.equal(elements.hlRealRoster.hidden,true);
+  assert.equal(elements.hlFictionalRoster.hidden,false);
+  assert.equal(elements.hlFictionalRosterBack.hidden,false);
+  elements.hlRosterLeague.value="nba";
+  await elements.hlRosterLeague.handlers.change();
+  assert.equal(elements.hlRealRoster.hidden,false);
+  assert.equal(elements.hlFictionalRoster.hidden,true);
+  assert.equal(elements.hlRosterYear.disabled,false);
 });
 
 test("team generation uses an isolated class generator and reports country fallbacks",async()=>{
@@ -131,8 +150,9 @@ test("team generation uses an isolated class generator and reports country fallb
       remove(){}
     };
   }
-  for (const id of ["hlRosterLeague","hlRosterYear","hlRosterSearch","hlRosterSchool","hlRosterStatus","hlRosterPlayers",
-    "hlRosterPage","hlRosterGenerate","hlRosterGenerated","hlRosterExport","hlRosterTemplate","hlRosterConfirm"]) elements[id]=element();
+  for (const id of ["hlRosterLeague","hlRosterYear","hlRosterSchool","hlRosterStatus","hlRosterPlayers",
+    "hlRosterPage","hlRosterGenerate","hlRosterGenerated","hlRosterExport","hlRosterTemplate","hlRosterConfirm",
+    "hlRealRoster","hlFictionalRoster","hlFictionalRosterBack"]) elements[id]=element();
   elements.hlRosterLeague.value="bundled";
   const controls=Object.fromEntries(["gender","classType","mode","draftYear"].map(id=>[id,element()]));
   controls.draftYear.options=[{value:"2027"}];

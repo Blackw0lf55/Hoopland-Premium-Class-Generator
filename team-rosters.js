@@ -27,9 +27,17 @@ export async function handleEspnTeamRosters(request) {
       if (!Array.isArray(teams) || !teams.length) throw new Error("ESPN returned no recognizable teams.");
       return Response.json({year:Number(yearText),teams:teams.sort((a,b)=>a.name.localeCompare(b.name))});
     }
-    if (String(data?.team?.id) !== teamId || Number(data?.season?.year) !== Number(yearText) ||
-        !Array.isArray(data?.athletes)) {
-      return Response.json({error:"ESPN did not confirm the requested team and season. No roster was loaded."}, {status:404});
+    if (data?.team != null && String(data.team.id) !== teamId) {
+      return Response.json({error:"ESPN returned a different team. No roster was loaded."}, {status:404});
+    }
+    if (!Number.isInteger(data?.season?.year)) {
+      return Response.json({error:"ESPN did not identify the roster season. No roster was loaded."}, {status:404});
+    }
+    if (data.season.year !== Number(yearText)) {
+      return Response.json({error:`ESPN returned its ${data.season.year} roster instead of ${yearText}. Historical rosters may not be available from this source.`}, {status:404});
+    }
+    if (!Array.isArray(data.athletes)) {
+      return Response.json({error:"ESPN did not return a recognizable roster for that team and season."}, {status:404});
     }
     const athletes = data.athletes.flatMap(item=>Array.isArray(item?.items) ? item.items : [item]).filter(Boolean);
     const players = athletes.filter(player=>typeof (player.displayName || player.fullName) === "string" &&
@@ -46,7 +54,7 @@ export async function handleEspnTeamRosters(request) {
         ...athleteDimensions(player)
       }));
     if (!players.length) return Response.json({error:"No roster was available for that team and season."}, {status:404});
-    return Response.json({year:Number(yearText),school:data.team.displayName || "",players});
+    return Response.json({year:Number(yearText),school:data.team?.displayName || "",players});
   } catch (error) {
     console.error("ESPN team roster lookup failed",error);
     return Response.json({error:"ESPN team roster data could not be loaded. Please try again."}, {status:502});
