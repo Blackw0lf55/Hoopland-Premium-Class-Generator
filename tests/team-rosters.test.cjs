@@ -27,7 +27,7 @@ test("ESPN team rosters use allowlisted leagues and reject mismatched team or se
     assert.deepEqual(data.players,[{name:"Example Player",jersey:"0",position:"G",grade:"",country:"",height:74,weight:160}]);
     assert.equal((await get("league=nba&year=2025&team=12")).status,404);
     assert.equal((await get("league=nba&year=2026&team=13")).status,404);
-    assert.deepEqual((await (await get("league=mens-college-basketball&year=2026")).json()).teams,[{id:"12",name:"Example",aliases:["Example"]}]);
+    assert.deepEqual((await (await get("league=mens-college-basketball&year=2026")).json()).teams,[{id:"12",name:"Example",city:"",shortName:"",aliases:["Example"]}]);
     assert.ok(calls.every(url=>url.startsWith("https://site.api.espn.com/apis/site/v2/sports/basketball/")));
     assert.equal((await worker.fetch(new Request("https://example.test/api/espn-team-rosters",{method:"POST"}),{})).status,405);
   } finally {global.fetch=previous;}

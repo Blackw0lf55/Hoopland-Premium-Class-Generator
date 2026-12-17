@@ -235,7 +235,6 @@ test("team generation uses an isolated class generator and reports country fallb
   elements.hlRosterLeague.value="bundled";
   const controls=Object.fromEntries(["gender","classType","mode","draftYear"].map(id=>[id,element()]));
   controls.draftYear.options=[{value:"2027"}];
-  let generatedPlayer;
   const app={
     document:{getElementById:id=>controls[id]},
     Event:function(){}, Option:function(text,value){this.text=text;this.value=value;},
@@ -243,9 +242,7 @@ test("team generation uses an isolated class generator and reports country fallb
     countryFromSource:()=>"US",
     attachRosterAppearances(){},
     makePlayer:(id,tier,source)=>({fn:source.fn,ln:source.ln,year:0}),
-    makeHoopLandPlayer:(player,index,league)=>(generatedPlayer={...player,league,num:0,age:20,ht:70,wt:150,ctry:"US",
-      attributes:{LAY:[8,12],STR:[10,10],SPD:[10,10],STM:[10,10]},
-      appearance:{skinC:"123456",hairC:"123456",hair:"0001",fHair:"0000"},accessories:[]})
+    makeHoopLandPlayer(){}
   };
   const document={
     getElementById:id=>elements[id],
@@ -257,9 +254,12 @@ test("team generation uses an isolated class generator and reports country fallb
     {players:[{name:"Example Player",country:""}],headCoach:"Example Coach"}:url.includes("year=")?
       {schools:["One"]}:{years:["2027"]}});
   const script=fs.readFileSync(path.join(__dirname,"..","team-roster-browser.js"),"utf8");
+  let preview;
+  const window={__HOOPLAND_RESOLVE_LOCATION:app.__HOOPLAND_RESOLVE_LOCATION,
+    hlPresentRealTeam(...args){preview=args;}};
   vm.runInNewContext(script,{document,Option,fetch,URLSearchParams,setTimeout,clearTimeout,
     ATTRS:[["LAY","Layup"]],minimumPotentialStars:()=>4,
-    COUNTRIES:[["US"],["CA"]],window:{__HOOPLAND_RESOLVE_LOCATION:app.__HOOPLAND_RESOLVE_LOCATION}});
+    COUNTRIES:[["US"],["CA"]],window});
   await elements.hlRosterPage.handlers.click();
   elements.hlRosterYear.value="2027";
   await elements.hlRosterYear.handlers.change();
@@ -268,31 +268,25 @@ test("team generation uses an isolated class generator and reports country fallb
   await elements.hlRosterGenerate.handlers.click();
   assert.equal(controls.gender.value,"1");
   assert.equal(controls.classType.value,"freshman");
-  assert.equal(elements.hlRosterExport.disabled,false);
-  assert.match(elements.hlRosterStatus.textContent,/defaulted to US for: Example Player/);
-  const coach=elements.hlRosterGenerated.children[1];
-  assert.equal(coach.children[0].textContent,"Head coach");
-  assert.match(coach.children[1].textContent,/^Example Coach — age (?:3[5-9]|[45]\d|60) \(generated\)/);
-  const editor=elements.hlRosterGenerated.children[0];
-  const countryLabel=editor.children[5], countryText=countryLabel.children[0], countrySelect=countryLabel.children[1];
-  assert.match(countryText.textContent,/defaulted/);
-  countrySelect.value="CA";
-  countrySelect.handlers.change();
-  assert.equal(countryText.textContent,"Country ");
-  const ratings=editor.children.at(-1), layup=ratings.children[1];
-  const actual=layup.children[1].children[0], potential=layup.children[2].children[0];
-  actual.value="7";
-  actual.handlers.input();
-  assert.match(actual.validationMessage,/potential cannot be below actual/);
-  potential.value="8";
-  potential.handlers.input();
-  assert.equal(actual.validationMessage,"");
-  assert.equal(potential.validationMessage,"");
-  assert.deepEqual(Array.from(generatedPlayer.attributes.LAY),[14,16]);
-  assert.equal(generatedPlayer.pot,8);
-  const strength=ratings.children[2].children[1].children[0];
-  strength.value="6.5";
-  strength.handlers.input();
-  assert.equal(strength.validationMessage,"");
-  assert.deepEqual(Array.from(generatedPlayer.attributes.STR),[13,13]);
+  assert.equal(preview[0][0].fn,"Example");
+  assert.equal(preview[2],"Example Coach");
+  assert.equal(preview[3],"1");
+  assert.equal(preview[4],1);
+  assert.match(preview[5],/Country defaulted to US for: Example Player/);
+});
+
+test("roster selection uses season minutes and refuses insufficient or ambiguous data",async()=>{
+  const script=fs.readFileSync(path.join(__dirname,"..","team-roster-browser.js"),"utf8");
+  const code=script.slice(script.indexOf("  async function selectRoster("),script.indexOf("  async function generatePlayers("));
+  const players=Array.from({length:16},(_,i)=>({name:`Player ${i}`}));
+  let rows=players.map((player,i)=>({name:player.name,minutes:i}));
+  const context={fetch:async()=>({ok:true,json:async()=>({ok:true,year:2026,gender:"men",rows})})};
+  const select=vm.runInNewContext(`${code}\nselectRoster`,context);
+  const selected=await select(players,"2026","nba",[]);
+  assert.equal(selected.players.length,13);
+  assert.deepEqual(Array.from(selected.players,p=>p.name),players.slice(3).reverse().map(p=>p.name));
+  rows=rows.slice(0,12);
+  await assert.rejects(select(players,"2026","nba",[]),/Only 12 players/);
+  await assert.rejects(select(players,"2026","nbl",[]),/statistics are unavailable/);
+  assert.equal((await select(players.slice(0,10),"2026","nbl",[])).players.length,10);
 });

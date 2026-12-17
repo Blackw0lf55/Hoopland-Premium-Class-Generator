@@ -7,10 +7,6 @@
   const verify = document.getElementById("hlRosterVerify");
   const verification = document.getElementById("hlRosterVerification");
   const generate = document.getElementById("hlRosterGenerate");
-  const generatedList = document.getElementById("hlRosterGenerated");
-  const exportButton = document.getElementById("hlRosterExport");
-  const template = document.getElementById("hlRosterTemplate");
-  const confirm = document.getElementById("hlRosterConfirm");
   const realRoster = document.getElementById("hlRealRoster");
   const fictionalRoster = document.getElementById("hlFictionalRoster");
   const fictionalBack = document.getElementById("hlFictionalRosterBack");
@@ -20,9 +16,8 @@
   let sourcePlayers = [];
   let sourceCoach = "";
   let seasonUnverified = false;
-  let coachAge;
-  let generatedPlayers = [];
   let teamAliases = new Map();
+  let teamDetails = new Map();
   const proLeagues = new Set(["nba","wnba","nba-development","nbl"]);
   const mensLeagues = new Set(["nba","nba-development","nbl","mens-college-basketball"]);
 
@@ -31,12 +26,7 @@
     sourcePlayers = [];
     sourceCoach = "";
     seasonUnverified = false;
-    coachAge = undefined;
-    generatedPlayers = [];
     generate.disabled = true;
-    exportButton.disabled = true;
-    confirm.checked = false;
-    generatedList.replaceChildren();
     verify.disabled = true;
     verification.textContent = "";
   }
@@ -97,6 +87,7 @@
     loaded = false;
     clearGenerated();
     teamAliases = new Map();
+    teamDetails = new Map();
     players.replaceChildren();
     reset(year,"Select a season");
     reset(school,"Select a team");
@@ -115,6 +106,7 @@
     const id = ++requestId;
     clearGenerated();
     teamAliases = new Map();
+    teamDetails = new Map();
     players.replaceChildren();
     reset(school,"Select a team");
     if (!year.value) {
@@ -128,6 +120,7 @@
       const options = league.value === "bundled" ? data.schools?.map(name=>({name,id:name})) : data.teams;
       if (!Array.isArray(options) || !options.length) throw new Error("No teams are available for this season.");
       teamAliases = new Map(options.map(team=>[team.id,team.aliases || [team.name]]));
+      teamDetails = new Map(options.map(team=>[team.id,team]));
       options.forEach(team=>school.add(new Option(team.name,team.id)));
       school.disabled = false;
       status.textContent = "";
@@ -163,7 +156,7 @@
       }
       status.textContent = `${data.players.length} listed ${data.players.length === 1 ? "player" : "players"}. ` +
         (seasonUnverified ? "ESPN did not verify the roster's season; it may be out of date. " : "") +
-        (sourceCoach ? `Head coach: ${sourceCoach}.` : "Head coach not verified; the team template's coach will be retained.");
+        (sourceCoach ? `Head coach: ${sourceCoach}.` : "Head coach not verified; a fictional coach will be generated.");
       generate.disabled = false;
       verify.disabled = league.value !== "mens-college-basketball" || Number(year.value) < 2010;
     } catch (error) {
@@ -206,146 +199,52 @@
     }
   });
 
-  function addAppearanceEditor(player, countryFallback) {
-    const row = document.createElement("fieldset");
-    const title = document.createElement("legend");
-    title.textContent = `${player.fn} ${player.ln}`;
-    row.appendChild(title);
-    for (const [field,label,min,max] of [
-      ["num","Jersey number",0,99],["age","Age",15,60],["ht","Height (inches)",48,100],["wt","Weight (pounds)",70,500]
-    ]) {
-      const wrapper = document.createElement("label");
-      wrapper.textContent = label + " ";
-      const input = document.createElement("input");
-      input.type = "number";
-      input.min = String(min);
-      input.max = String(max);
-      input.step = "1";
-      input.required = true;
-      input.value = String(player[field]);
-      input.addEventListener("change",()=>{
-        const value = Number(input.value);
-        if (!input.value.trim() || !Number.isInteger(value) || value < min || value > max) {
-          input.setCustomValidity(`Enter a whole number from ${min} to ${max}.`);
-          input.reportValidity();
-          return;
-        }
-        input.setCustomValidity("");
-        player[field] = value;
-      });
-      wrapper.appendChild(input);
-      row.appendChild(wrapper);
+  async function selectRoster(source,season,leagueName,aliases) {
+    if (source.length<=13) return {players:source,unranked:[]};
+    const normalize=value=>String(value || "").normalize("NFKD").replace(/[\u0300-\u036f]/g,"")
+      .toLowerCase().replace(/[^a-z0-9]+/g," ").trim().replace(/\s+/g," ");
+    let rows;
+    if (leagueName==="nba" || leagueName==="wnba") {
+      const gender=leagueName==="nba"?"men":"women";
+      const response=await fetch(`/api/pro-season?gender=${gender}&year=${encodeURIComponent(season)}&includeCurrent=1`);
+      if (!response.ok) throw new Error("Season minutes are unavailable; the best 13 players cannot be selected.");
+      const data=await response.json();
+      if (!data.ok || data.year!==Number(season) || data.gender!==gender || !Array.isArray(data.rows))
+        throw new Error("Season minutes could not be verified; the best 13 players cannot be selected.");
+      rows=data.rows.map(row=>({name:row.name,minutes:row.minutes}));
+    } else if (leagueName==="mens-college-basketball" || leagueName==="womens-college-basketball" || leagueName==="bundled") {
+      const gender=leagueName==="mens-college-basketball"?"men":"women";
+      const response=await fetch(`/data/college-${gender}.json`);
+      if (!response.ok) throw new Error("College minutes are unavailable; the best 13 players cannot be selected.");
+      const data=await response.json();
+      const teamNames=new Set(aliases.map(normalize));
+      const seasonRows=data[season];
+      if (!Array.isArray(seasonRows)) throw new Error("College minutes are unavailable for this season.");
+      const teams=new Set(seasonRows.filter(row=>teamNames.has(normalize(row.t))).map(row=>row.t));
+      if (teams.size!==1) throw new Error("The college statistics team could not be matched unambiguously.");
+      rows=seasonRows.filter(row=>row.t===[...teams][0] && Number.isFinite(row.g) && Number.isFinite(row.m) &&
+        row.g>=0 && row.m>=0).map(row=>({name:row.n,minutes:row.g*row.m}));
+    } else {
+      throw new Error("Playing-time statistics are unavailable for this league; the best 13 players cannot be selected.");
     }
-    const countryLabel = document.createElement("label");
-    const countryText = document.createElement("span");
-    countryText.textContent = countryFallback ? "Country (defaulted to US) " : "Country ";
-    countryLabel.appendChild(countryText);
-    const country = document.createElement("select");
-    for (const [code] of COUNTRIES) country.add(new Option(code,code));
-    country.value = player.ctry;
-    country.addEventListener("change",()=>{
-      const previous = player.ctry;
-      try {
-        const location = window.__HOOPLAND_RESOLVE_LOCATION({ctry:country.value,isReal:false});
-        player.ctry = country.value;
-        player.home = location.home;
-        player.loc = location.loc;
-        countryText.textContent = "Country ";
-        status.textContent = "Country updated; the player's location is an estimate.";
-      } catch (error) {
-        country.value = previous;
-        status.textContent = error.message || "Country could not be updated.";
-      }
-    });
-    countryLabel.appendChild(country);
-    row.appendChild(countryLabel);
-    for (const [field,label,type,min,max] of [
-      ["skinC","Skin color","color"],
-      ["hairC","Hair color","color"],
-      ["hair","Hair style ID","number",0,170],
-      ["fHair","Facial hair ID","number",0,31]
-    ]) {
-      const wrapper = document.createElement("label");
-      wrapper.textContent = label + " ";
-      const input = document.createElement("input");
-      input.type = type;
-      input.value = type === "color" ? "#" + player.appearance[field] : String(Number(player.appearance[field]));
-      if (type === "number") {
-        input.min = String(min);
-        input.max = String(max);
-        input.step = "1";
-      }
-      input.addEventListener("change",()=>{
-        if (type === "number") {
-          const value = Number(input.value);
-          if (!input.value.trim() || !Number.isInteger(value) || value < min || value > max) {
-            input.setCustomValidity(`Enter a whole number from ${min} to ${max}.`);
-            input.reportValidity();
-            return;
-          }
-          input.setCustomValidity("");
-          player.appearance[field] = String(value).padStart(4,"0");
-          return;
-        }
-        const previous = player.appearance[field];
-        const color = input.value.slice(1).toUpperCase();
-        player.appearance[field] = color;
-        if (field === "hairC") player.appearance.browC = player.appearance.fHairC = color;
-        if (field === "skinC") for (const accessory of player.accessories || []) {
-          for (const key of Object.keys(accessory)) {
-            if (/^[LR]_(Shoulder|Elbow|Wrist|Knee|Shin)$/.test(key) && accessory[key] === previous) accessory[key] = color;
-          }
-        }
-      });
-      wrapper.appendChild(input);
-      row.appendChild(wrapper);
+    const sourceCounts=new Map(), stats=new Map();
+    for (const player of source) {
+      const name=normalize(player.name);
+      sourceCounts.set(name,(sourceCounts.get(name)||0)+1);
     }
-    const ratings = document.createElement("details");
-    const summary = document.createElement("summary");
-    summary.textContent = "Edit attributes";
-    ratings.appendChild(summary);
-    for (const [code,label] of [...ATTRS,["STR","Strength"],["SPD","Speed"],["STM","Stamina"]]) {
-      const pair = player.attributes[code];
-      if (!Array.isArray(pair) || pair.length !== 2) throw new Error(`Missing ${label} rating for ${player.fn} ${player.ln}.`);
-      const physical = ["STR","SPD","STM"].includes(code);
-      const wrapper = document.createElement("div");
-      const title = document.createElement("span");
-      title.textContent = label + " ";
-      wrapper.appendChild(title);
-      const inputs = [];
-      for (let side = 0; side < (physical ? 1 : 2); side++) {
-        const field = document.createElement("label");
-        field.textContent = physical ? "Rating " : side === 0 ? "Actual " : "Potential ";
-        const input = document.createElement("input");
-        input.type = "number";
-        input.min = "1";
-        input.max = "10";
-        input.step = "0.5";
-        input.required = true;
-        input.value = String(pair[side] / 2);
-        inputs.push(input);
-        field.appendChild(input);
-        wrapper.appendChild(field);
-      }
-      const update = () => {
-        const values = inputs.map(input=>Number(input.value) * 2);
-        const valid = inputs.every((input,index)=>input.value.trim() !== "" &&
-          Number.isInteger(values[index]) && values[index] >= 2 && values[index] <= 20) &&
-          (physical || values[0] <= values[1]);
-        const message = valid ? "" : "Use half-point ratings from 1 to 10; potential cannot be below actual.";
-        inputs.forEach(input=>input.setCustomValidity(message));
-        if (!valid) return;
-        player.attributes[code] = physical ? [values[0],values[0]] : values;
-        if (!physical) {
-          const potentialPoints = ATTRS.reduce((sum,[name])=>sum+player.attributes[name][1]-2,0);
-          player.pot = Math.round(minimumPotentialStars(potentialPoints) * 2);
-        }
-      };
-      inputs.forEach(input=>input.addEventListener("input",update));
-      ratings.appendChild(wrapper);
+    for (const row of rows) {
+      const name=normalize(row.name);
+      if (!name || !Number.isFinite(row.minutes) || row.minutes<0) continue;
+      if (!stats.has(name)) stats.set(name,[]);
+      stats.get(name).push(row.minutes);
     }
-    row.appendChild(ratings);
-    return row;
+    const ranked=source.map(player=>({player,key:normalize(player.name)}))
+      .filter(item=>sourceCounts.get(item.key)===1 && stats.get(item.key)?.length===1)
+      .map(item=>({...item,minutes:stats.get(item.key)[0]}))
+      .sort((a,b)=>b.minutes-a.minutes || a.key.localeCompare(b.key));
+    if (ranked.length<13) throw new Error(`Only ${ranked.length} players have unambiguous season minutes; 13 are required to rank this roster.`);
+    const matched=new Set(ranked.map(item=>item.player));
+    return {players:ranked.slice(0,13).map(item=>item.player),unranked:source.filter(player=>!matched.has(player))};
   }
 
   async function generatePlayers(source, season, leagueName) {
@@ -398,7 +297,7 @@
         const grade = String(record.grade || "").toLowerCase();
         if (level === 1 && Object.hasOwn(years,grade)) player.year = years[grade];
         if (level === 0 && Number.isInteger(record.experienceYears)) player.year = record.experienceYears;
-        return app.makeHoopLandPlayer(player,index,level);
+        return player;
       });
       return {generated,countryFallbackFlags};
     } finally {
@@ -409,68 +308,32 @@
   generate.addEventListener("click", async ()=>{
     const id = ++requestId;
     generate.disabled = true;
-    exportButton.disabled = true;
-    generatedPlayers = [];
-    generatedList.replaceChildren();
     status.textContent = "Generating estimated players...";
     try {
-      const result = await generatePlayers(sourcePlayers,year.value,league.value);
+      const selection = await selectRoster(sourcePlayers,year.value,league.value,teamAliases.get(school.value) || []);
       if (id !== requestId) return;
-      generatedPlayers = result.generated;
-      coachAge = 35 + Math.floor(Math.random()*26);
-      result.generated.forEach((player,index)=>generatedList.appendChild(addAppearanceEditor(player,result.countryFallbackFlags[index])));
-      const coach = document.createElement("fieldset");
-      const coachTitle = document.createElement("legend");
-      coachTitle.textContent = "Head coach";
-      const coachDetails = document.createElement("p");
-      coachDetails.textContent = (sourceCoach || "Not verified; the template coach's name will be retained") +
-        ` — age ${coachAge} (generated). Other coach details come from the template.`;
-      coach.appendChild(coachTitle);
-      coach.appendChild(coachDetails);
-      generatedList.appendChild(coach);
-      exportButton.disabled = false;
-      const countryFallbacks = sourcePlayers.filter((_,index)=>result.countryFallbackFlags[index]).map(player=>player.name);
-      status.textContent = `${result.generated.length} players generated. Review appearance estimates below.` +
-        (seasonUnverified ? " ESPN did not verify the roster's season; it may be out of date." : "") +
-        (countryFallbacks.length ? ` Country unavailable or unsupported; defaulted to US for: ${countryFallbacks.join(", ")}.` : "") +
-        (sourceCoach ? ` Head coach: ${sourceCoach}.` : " Head coach not verified; the team template's coach will be retained.") +
-        ` Head coach age: ${coachAge} (generated).`;
+      const selected = selection.players;
+      const result = await generatePlayers(selected,year.value,league.value);
+      if (id !== requestId) return;
+      const info=teamDetails.get(school.value) || {name:school.value};
+      const city=info.city || "Unknown";
+      const matches=(window.__HOOPLAND_LOCATION_RECORDS || []).filter(place=>
+        place.city && place.city.toLowerCase()===city.toLowerCase() && Number.isInteger(place.x) && Number.isInteger(place.y));
+      const place=matches.length===1 ? matches[0] : null;
+      const shortName=String(info.shortName || info.name).toUpperCase().replace(/[^A-Z]/g,"").slice(0,5).padEnd(3,"X");
+      const details={name:info.name,shortName,city,season:year.value,location:place?{x:place.x,y:place.y}:{x:0,y:0}};
+      const countryFallbacks=selected.filter((_,index)=>result.countryFallbackFlags[index]).map(player=>player.name);
+      const notes=["Player ratings and unreferenced appearances are estimates; game import is not verified.",
+        seasonUnverified ? "ESPN did not verify the roster season." : "",
+        selection.unranked.length ? `Season minutes were unavailable or ambiguous for: ${selection.unranked.map(player=>player.name).join(", ")}; those players were not ranked.` : "",
+        !place ? "Team location unavailable or ambiguous; coordinates are set to 0,0." : "",
+        countryFallbacks.length ? `Country defaulted to US for: ${countryFallbacks.join(", ")}.` : "",
+        !sourceCoach ? "Head coach unavailable; a fictional coach was generated." : ""].filter(Boolean).join(" ");
+      window.hlPresentRealTeam(result.generated,details,sourceCoach,mensLeagues.has(league.value)?"0":"1",proLeagues.has(league.value)?0:1,notes);
     } catch (error) {
       if (id === requestId) status.textContent = error.message || "Player generation failed.";
     } finally {
       if (id === requestId) generate.disabled = false;
-    }
-  });
-
-  exportButton.addEventListener("click", async ()=>{
-    try {
-      const file = template.files?.[0];
-      if (!file) throw new Error("Choose a matching Hoop Land team file first.");
-      if (!confirm.checked) throw new Error("Confirm that the selected team file matches the roster.");
-      const invalid = generatedList.querySelector("input:invalid");
-      if (invalid) {
-        invalid.reportValidity();
-        throw new Error("Correct invalid player values before downloading.");
-      }
-      if (file.size > 16 * 1024 * 1024) throw new Error("The team file must be 16 MiB or smaller.");
-      const id = requestId;
-      const input = JSON.parse(await file.text());
-      if (id !== requestId) throw new Error("The selected roster changed. Please retry export.");
-      const level = proLeagues.has(league.value) ? 0 : 1;
-      const output = window.HLTeamRosterExport.makeTeamFile(input,generatedPlayers,level,undefined,sourceCoach,coachAge);
-      const name = String(output.teams[0].name || "team").replace(/[\/\\:*?"<>|]/g,"-");
-      const url = URL.createObjectURL(new Blob([JSON.stringify(output)],{type:"text/plain;charset=utf-8"}));
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = name + "-roster.txt";
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      setTimeout(()=>URL.revokeObjectURL(url),1000);
-      status.textContent = "Team downloaded. Test the file in Hoop Land and keep your original backup.";
-    } catch (error) {
-      status.textContent = error instanceof SyntaxError ? "The team file is not valid JSON." :
-        error.message || "The team could not be exported.";
     }
   });
 })();

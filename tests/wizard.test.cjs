@@ -456,7 +456,7 @@ test("spec validation, submission errors and review back follow the selected mod
   validCountries=false;
   await elements.hlAttrContinue.click();
   assert.equal(page,5);
-  assert.equal(elements.hlTeamCoachName.value,"Alex Smith");
+  assert.match(elements.hlTeamCoachSummary.textContent,/Alex Smith/);
   elements.hlReviewBack.click();
   assert.equal(page,2);
 });

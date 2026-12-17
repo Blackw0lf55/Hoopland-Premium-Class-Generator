@@ -174,9 +174,12 @@ player ratings and missing biographical details using the existing draft or
 freshman generator; those are not verified season ratings. Unreferenced
 appearances are placeholders, editable before download. Missing or unsupported
 countries default to the US and are identified in the generation message.
-Jersey number, age, dimensions and country can also be edited; changing the
-country assigns an estimated location. Expand a player's attributes to edit
-actual and potential ratings on the 1–10 scale before exporting.
+Review players and edit appearances and attributes in the class-style preview.
+Rosters have at most 13 players. For larger real rosters, the generator ranks
+players by season minutes using NBA/WNBA or bundled college statistics. If
+fewer than 13 players can be matched unambiguously, or the league's statistics
+are unavailable, generation reports the limitation instead of selecting
+arbitrarily. Unmatched players are noted and excluded from the ranking.
 For men's college teams from 2010 onward, **Check with Bart Torvik** compares
 unique player names against that team's season statistics. A name match is not
 identity verification, and players without recorded statistics may be absent.
@@ -194,19 +197,17 @@ and Weak distributions; Random chooses one of those distributions.
 The fictional head coach's name, archetype, strengths and tendencies are
 generated, with ratings as estimates. The new head coach's inherited career
 history, awards and progression are cleared. Head- and assistant-coach ages are
-randomly generated from 35 through 60 for both real and fictional rosters. The template supplies the coach's
-appearance, remaining coach fields and other staff. Staff league values are
-set to the chosen level, and custom logo and court-overlay links are cleared.
+randomly generated from 35 through 60 for both real and fictional rosters. The
+built-in neutral template supplies coach appearances and remaining staff fields.
+Staff league values are set to the chosen level.
 For real teams, an explicitly identified head coach from the roster response
-replaces the template coach's name; otherwise the template coach is retained
-and the app warns that the coach could not be verified. Other coach fields
-remain template values and are not verified real-coach data.
+supplies the coach's name; otherwise a fictional coach is generated and the app
+warns that the coach could not be verified. Coach ratings are estimates.
 
-To export, select a Hoop Land team file for that same team. Its roster is
-replaced locally; team identity and other staff settings remain, while staff
-league values are set to the selected level and custom logo and court-overlay
-links are cleared. Back up the original. Imported team
-and generated player IDs may conflict with an existing league; game import
+Download the team directly from the preview; no template upload is required.
+Real teams without an unambiguous city in the location catalog use placeholder
+coordinates and show a warning. Generated team and player IDs may conflict with
+an existing league; game import
 compatibility is not yet verified. The bundled snapshot's license is in
 `data/WOMEN-ROSTERS-LICENSE.txt`.
 

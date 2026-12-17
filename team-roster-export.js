@@ -44,8 +44,8 @@
         !Array.isArray(template.teams[0].roster) || !Array.isArray(template.teams[0].frontOffice?.staff)) {
       throw new Error("Choose a Hoop Land team file containing exactly one team, its roster and staff.");
     }
-    if ((league !== 0 && league !== 1) || !Array.isArray(players) || !players.length) {
-      throw new Error("Generate players and select a valid league before export.");
+    if ((league !== 0 && league !== 1) || !Array.isArray(players) || !players.length || players.length > 13) {
+      throw new Error("Generate 1–13 players and select a valid league before export.");
     }
     const output = structuredClone(template);
     const team = output.teams[0];

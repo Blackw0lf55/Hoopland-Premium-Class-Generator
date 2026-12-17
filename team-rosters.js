@@ -43,6 +43,8 @@ export async function handleEspnTeamRosters(request) {
         .flatMap(item=>item.teams || []).map(item=>item.team)
         .filter(team=>team && /^\d{1,8}$/.test(String(team.id)) && typeof team.displayName === "string")
         .map(team=>({id:String(team.id),name:team.displayName,
+          city:typeof team.location==="string"?team.location:"",
+          shortName:typeof team.abbreviation==="string"?team.abbreviation:"",
           aliases:[team.location,team.shortDisplayName,team.displayName]
             .filter(value=>typeof value==="string" && value.trim())}));
       if (!Array.isArray(teams) || !teams.length) throw new Error("ESPN returned no recognizable teams.");

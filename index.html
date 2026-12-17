@@ -2271,6 +2271,8 @@ html body .hl-page[data-page="5"] .hl-recycle-toggle{min-height:0;}
 .hl-page[data-page="5"] .hl-pagebar{flex:none;margin:5px 0 7px;gap:16px;}
 .hl-page[data-page="5"].on > #hlReviewNav{position:static;transform:none;width:100%;flex:none;padding:4px 0 0;margin:0;background:transparent;box-shadow:none;}
 .hl-page[data-page="5"] #hlResultStatus{max-height:6dvh;overflow:auto;}
+#hlFictionalExport{flex:none;text-align:center;font-size:.75rem;margin:2px 0;}
+#hlFictionalExport[hidden]{display:none;}
 @media(orientation:landscape) and (max-height:500px){
   .hl-page[data-page="5"] .hl-list{max-height:232px;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));}
   .hl-page[data-page="5"] .hl-list-head{display:none;}
@@ -2552,7 +2554,7 @@ html{background-color:#06143a!important;}
     <p class="hl-hint">Choose a league, season and team to generate a roster. Seasons are labeled by their ending year.</p>
     <div class="hl-name"><label for="hlRosterLeague">League and source</label><select id="hlRosterLeague"><option value="nba">NBA</option><option value="wnba">WNBA</option><option value="nba-development">NBA G League</option><option value="mens-college-basketball">Men's college basketball</option><option value="womens-college-basketball">Women's college basketball</option><option value="bundled">Women's college basketball (school-roster snapshot)</option><option value="nbl">Australian NBL</option><option value="fictional">Fictional team</option></select></div>
     <div id="hlFictionalRoster" hidden>
-      <p class="hl-hint">Create fictional players using the class generator's gender, level, strength, attribute, physical and country settings. A Hoop Land team file is required for export.</p>
+      <p class="hl-hint">Create a fictional team using the class generator's player settings.</p>
       <button type="button" class="primary" id="hlFictionalStart">CREATE FICTIONAL TEAM</button>
     </div>
     <div id="hlRealRoster">
@@ -2566,11 +2568,7 @@ html{background-color:#06143a!important;}
     <p id="hlRosterVerification" role="status" aria-live="polite"></p>
     <button type="button" class="primary" id="hlRosterGenerate" disabled>GENERATE PLAYERS</button>
     <p class="hl-hint">Ratings, missing biographical details, locations and unknown appearances are estimates based on the class generator, not verified season ratings or likenesses. Review appearances before export.</p>
-    <div id="hlRosterGenerated"></div>
-    <div class="hl-name"><label for="hlRosterTemplate">Matching Hoop Land team file (.json or .txt)</label><input id="hlRosterTemplate" type="file" accept=".json,.txt,application/json,text/plain"></div>
-    <p class="hl-hint">Export replaces the roster, updates any verified head coach name, randomizes coach ages from 35–60, sets staff league to the selected level, and clears custom logo and court-overlay links. Other team identity and staff settings are retained. Use a file for the selected team and keep a backup. Game import is not yet verified.</p>
-    <label><input id="hlRosterConfirm" type="checkbox"> I confirm the team file matches the selected team.</label>
-    <div class="hl-nav"><button type="button" class="secondary" id="hlRosterBack">◀ BACK</button><button type="button" class="primary" id="hlRosterExport" disabled>DOWNLOAD TEAM</button></div>
+    <div class="hl-nav"><button type="button" class="secondary" id="hlRosterBack">◀ BACK</button></div>
     </div>
     <div id="hlFictionalRosterBack" class="hl-nav" hidden><button type="button" class="secondary" id="hlFictionalBack">◀ BACK</button></div>
   </div>
@@ -2644,11 +2642,7 @@ html{background-color:#06143a!important;}
       <button type="button" class="secondary hl-arrow" id="hlNextPg">▶</button>
     </div>
     <div id="hlFictionalExport" hidden>
-      <div class="hl-name"><label for="hlTeamCoachName">Generated head coach name</label><input id="hlTeamCoachName" type="text" maxlength="100"></div>
-      <p class="hl-hint" id="hlTeamCoachSummary"></p>
-      <div class="hl-name"><label for="hlFictionalTemplate">Hoop Land team file (.json or .txt)</label><input id="hlFictionalTemplate" type="file" accept=".json,.txt,application/json,text/plain"></div>
-      <p class="hl-hint">Export changes the name, short name, city and location, replaces the roster and head coach details, clears the head coach's inherited career history and awards, randomizes assistant-coach ages from 35–60, sets staff league to the selected level, and clears custom logo and court-overlay links. The head coach's appearance and other staff fields come from the template. Back up the original. Game import is not yet verified.</p>
-      <label><input id="hlFictionalConfirm" type="checkbox"> I understand the selected team's roster will be replaced.</label>
+      <span id="hlTeamCoachSummary"></span>
     </div>
     <div id="hlReviewNav" class="hl-nav"><div id="hlResultStatus" aria-live="polite"></div><button type="button" class="secondary" id="hlReviewBack">◀ BACK</button><button type="button" class="secondary" id="hlRecyclePlayers" hidden>RECYCLE</button><button type="button" class="primary" id="hlDownload">DOWNLOAD CLASS</button></div>
   </div>
@@ -2984,7 +2978,7 @@ html{background-color:#06143a!important;}
     });
     if(window.hlPlayWipe)window.hlPlayWipe();
     $("wizardProgress").hidden=n<0;
-    const fictional=$("mode").value==="fictional" && !window.hlFictionalTeam;
+    const fictional=$("mode").value==="fictional" && !window.hlFictionalTeam && !window.hlRealTeam;
     document.querySelector(".wizard-spec-step").hidden=!fictional;
     document.querySelector(".wizard-country-step").hidden=!fictional;
     $("wizardProgress").style.gridTemplateColumns=`repeat(${fictional?5:3},1fr)`;
@@ -3002,14 +2996,15 @@ html{background-color:#06143a!important;}
   window.hlShowPage=function(n,back){
     const title=$("hlScreenTitle");
     if(title)title.textContent=n===-1?"HOOP LAND PREMIUM GENERATOR":n===-2?"IMPORT PLAYER DATA":(n===-3||n===-4)?"TEAM ROSTER GENERATOR":
-      (window.hlFictionalTeam?["CREATE FICTIONAL TEAM","TEAM SETUP","ATTRIBUTE CONTROL","SPEC LIMITS","COUNTRY SELECTION","TEAM PREVIEW"]:
+      (window.hlFictionalTeam||window.hlRealTeam?["CREATE FICTIONAL TEAM","TEAM SETUP","ATTRIBUTE CONTROL","SPEC LIMITS","COUNTRY SELECTION","TEAM PREVIEW"]:
         ["CREATE NEW CLASS","CLASS SETUP","ATTRIBUTE CONTROL","SPEC LIMITS","COUNTRY SELECTION","CLASS PREVIEW"])[n];
     return baseShowPage(n,back);
   };
 
   function exitFictionalTeam(){
-    if(!window.hlFictionalTeam)return;
+    if(!window.hlFictionalTeam && !window.hlRealTeam)return;
     window.hlFictionalTeam=false;
+    window.hlRealTeam=false;
     if(savedClassSettings){
       for(const [id,value] of Object.entries(savedClassSettings)){
         $(id).value=value;
@@ -3021,14 +3016,28 @@ html{background-color:#06143a!important;}
     $("hlTeamDetails").hidden=true;
     delete window.hlFictionalTeamDetails;
     delete window.hlFictionalCoach;
-    $("hlFictionalConfirm").checked=false;
     $("hlReviewHeading").textContent="CLASS PREVIEW";
     $("hlDownload").textContent="DOWNLOAD CLASS";
     $("hlSubmit").textContent="SUBMIT CLASS";
     nameSlot.querySelector("label").textContent="Class Name";
   }
+  window.hlConfigureRealTeam=(gender,level,name,season)=>{
+    if(!window.hlRealTeam && !window.hlFictionalTeam)
+      savedClassSettings=Object.fromEntries(["gender","classType","mode","classStrength","className","classSize","draftYear"].map(id=>[id,$(id).value]));
+    window.hlRealTeam=true;
+    $("gender").value=gender;fire($("gender"));
+    $("classType").value=level===0?"draft":"freshman";fire($("classType"));
+    $("mode").value="real";fire($("mode"));
+    $("className").value=name;
+    if(![...$("draftYear").options].some(option=>option.value===season)) $("draftYear").add(new Option(season,season));
+    $("draftYear").value=season;fire($("draftYear"));
+    $("hlFictionalExport").hidden=false;
+    $("hlReviewHeading").textContent="TEAM PREVIEW";
+    $("hlDownload").textContent="DOWNLOAD TEAM";
+  };
   $("hlFictionalStart").addEventListener("click",()=>{
-    savedClassSettings=Object.fromEntries(["gender","classType","mode","classStrength","className","classSize"].map(id=>[id,$(id).value]));
+    if(window.hlRealTeam)exitFictionalTeam();
+    savedClassSettings=Object.fromEntries(["gender","classType","mode","classStrength","className","classSize","draftYear"].map(id=>[id,$(id).value]));
     window.hlFictionalTeam=true;
     $("mode").value="fictional";
     fire($("mode"));
@@ -3037,7 +3046,7 @@ html{background-color:#06143a!important;}
     $("classType").value=$("hlRosterLevel").value==="pro"?"draft":"freshman";
     fire($("classType"));
     $("className").value="Custom Team";
-    $("classSize").value="14";
+    $("classSize").value="13";
     nameSlot.querySelector("label").textContent="Team Name";
     $("hlTeamDetails").hidden=false;
     $("hlTeamDetailsError").textContent="";
@@ -3049,8 +3058,6 @@ html{background-color:#06143a!important;}
     [...new Set(teamLocations.map(place=>place.country))].sort().forEach(country=>$("hlTeamCountry").add(new Option(country,country)));
     updateTeamStates();
     $("hlFictionalExport").hidden=false;
-    $("hlFictionalConfirm").checked=false;
-    $("hlFictionalTemplate").value="";
     $("hlReviewHeading").textContent="TEAM PREVIEW";
     $("hlDownload").textContent="DOWNLOAD TEAM";
     $("hlSubmit").textContent="GENERATE TEAM";
@@ -10361,7 +10368,7 @@ async function generateClass(onProgress = () => {}) {
           )
         ),
         1,
-        500
+        window.hlFictionalTeam ? 13 : 500
       );
 
 
@@ -13278,7 +13285,7 @@ async function requestHoopLandDownload() {
 
 function syncClassDefaults(){
   populateClassYears();
-  if(window.hlFictionalTeam)return;
+  if(window.hlFictionalTeam || window.hlRealTeam)return;
   const freshman=document.getElementById("classType").value==="freshman";
   const women=document.getElementById("gender").value==="1";
   document.getElementById("classSize").value=freshman?300:(women?60:70);
@@ -13682,6 +13689,27 @@ classSizePlus.addEventListener(
     $("hlNextPg").disabled=page>=pages-1;
   }
   window.hlRefreshPreviewList=drawList;
+  window.hlPresentRealTeam=(players,details,coachName,gender,level,notes)=>{
+    window.hlConfigureRealTeam(gender,level,details.name,details.season);
+    generated=players;
+    recycleState=null;
+    window.hlFictionalTeamDetails=details;
+    const names=gender==="1"?NAMES.US.female:NAMES.US.male;
+    const parts=String(coachName||"").trim().split(/\s+/);
+    const first=parts.length>1?parts[0]:names[Math.floor(Math.random()*names.length)];
+    const last=parts.length>1?parts.slice(1).join(" "):NAMES.US.last[Math.floor(Math.random()*NAMES.US.last.length)];
+    window.hlFictionalCoach=window.HLTeamRosterExport.makeCoachProfile("balanced",first,last);
+    $("hlTeamCoachSummary").textContent="Head coach: "+first+" "+last+(coachName?"":" (generated; source unavailable)");
+    $("hlResultTitle").textContent=details.name.toUpperCase();
+    $("hlResultTitle").style.display="";
+    $("hlClassNotesText").textContent=notes;
+    $("hlClassNotes").hidden=!notes;
+    $("hlClassNotes").open=false;
+    $("hlResultStatus").textContent="";
+    page=0;
+    window.hlShowPage(5,false);
+    drawList();
+  };
   $("hlPrev").addEventListener("click",()=>{page--;drawList();});
   $("hlNextPg").addEventListener("click",()=>{page++;drawList();});
   $("hlClassNotes").addEventListener("toggle",()=>{if(generated.length)drawList();});
@@ -13756,8 +13784,7 @@ classSizePlus.addEventListener(
         const first=names[Math.floor(Math.random()*names.length)];
         const last=NAMES.US.last[Math.floor(Math.random()*NAMES.US.last.length)];
         window.hlFictionalCoach=window.HLTeamRosterExport.makeCoachProfile(window.hlFictionalTeamDetails.identity,first,last);
-        $("hlTeamCoachName").value=first+" "+last;
-        $("hlTeamCoachSummary").textContent="Head coach type: "+["Balanced","Inside","Midrange","Outside offense","Defense"][window.hlFictionalCoach.arc]+
+        $("hlTeamCoachSummary").textContent="Head coach: "+first+" "+last+" · "+["Balanced","Inside","Midrange","Outside offense","Defense"][window.hlFictionalCoach.arc]+
           "; age: "+window.hlFictionalCoach.age+". Ratings and age are estimates.";
       }
       const resultTitle=$("hlResultTitle");
@@ -13804,24 +13831,28 @@ classSizePlus.addEventListener(
     window.hlShowPage(4,false);
   });
   $("hlReviewBack").addEventListener("click",()=>
-    window.hlShowPage(!window.hlFictionalTeam && $("mode").value==="fictional"?4:2,true));
+    window.hlShowPage(window.hlRealTeam?-3:!window.hlFictionalTeam && $("mode").value==="fictional"?4:2,true));
   $("hlDownload").addEventListener("click",async()=>{
     const button=$("hlDownload");
     button.disabled=true;
     try {
-      if(window.hlFictionalTeam){
-        const file=$("hlFictionalTemplate").files?.[0];
-        if(!file)throw new Error("Choose a Hoop Land team file first.");
-        if(!$("hlFictionalConfirm").checked)throw new Error("Confirm that the selected team's roster will be replaced.");
-        if(file.size>16*1024*1024)throw new Error("The team file must be 16 MiB or smaller.");
+      if(window.hlFictionalTeam || window.hlRealTeam){
         if(!generated.length)throw new Error("Generate a team before downloading.");
-        const coachName=$("hlTeamCoachName").value.trim().split(/\s+/);
-        if(coachName.length<2 || !coachName[0] || !coachName[1] || !window.hlFictionalCoach)
-          throw new Error("Enter the head coach's first and last name.");
+        if(!window.hlFictionalCoach)throw new Error("The head coach is unavailable. Generate the team again.");
         const level=$("classType").value==="draft"?0:1;
-        const input=JSON.parse(await file.text());
+        const response=await fetch("/data/team-template.json");
+        if(!response.ok)throw new Error("The built-in team template could not be loaded.");
+        const input=await response.json();
+        const staffNames=$("gender").value==="1"?NAMES.US.female:NAMES.US.male;
+        input.teams[0].frontOffice.staff.forEach((staff,index)=>{
+          staff.gender=Number($("gender").value);
+          if(index){
+            staff.fn=staffNames[Math.floor(Math.random()*staffNames.length)];
+            staff.ln=NAMES.US.last[Math.floor(Math.random()*NAMES.US.last.length)];
+          }
+        });
         const players=generated.map((player,index)=>makeHoopLandPlayer(player,index,level));
-        const coach={...window.hlFictionalCoach,fn:coachName[0],ln:coachName.slice(1).join(" ")};
+        const coach=window.hlFictionalCoach;
         const output=window.HLTeamRosterExport.makeTeamFile(input,players,level,{...window.hlFictionalTeamDetails,coach});
         const name=String(output.teams[0].name||"team").replace(/[\/\\:*?"<>|]/g,"-");
         const url=URL.createObjectURL(new Blob([JSON.stringify(output)],{type:"text/plain;charset=utf-8"}));
@@ -13829,7 +13860,7 @@ classSizePlus.addEventListener(
         link.href=url;link.download=name+"-roster.txt";
         document.body.appendChild(link);link.click();link.remove();
         setTimeout(()=>URL.revokeObjectURL(url),1000);
-        $("hlResultStatus").textContent="Team downloaded. Test the file in Hoop Land and keep your original backup.";
+        $("hlResultStatus").textContent="Team downloaded. Game import has not yet been verified.";
         $("hlResultStatus").className="";
         return;
       }

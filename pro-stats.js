@@ -84,7 +84,10 @@ export async function handleProSeason(request) {
   const params = new URL(request.url).searchParams;
   const gender = params.get("gender") === "women" ? "women" : "men";
   const year = Number(params.get("year"));
-  if (!Number.isInteger(year) || year < (gender === "women" ? 1997 : 1947) || year > lastCompletedSeason(gender)) {
+  const now = new Date();
+  const current = gender === "women" ? now.getUTCFullYear() : now.getUTCFullYear() + (now.getUTCMonth() >= 6 ? 1 : 0);
+  const maxYear = params.get("includeCurrent") === "1" ? current : lastCompletedSeason(gender,now);
+  if (!Number.isInteger(year) || year < (gender === "women" ? 1997 : 1947) || year > maxYear) {
     return Response.json({ ok: false, error: "Unsupported or incomplete professional season." }, { status: 400 });
   }
   const key = `${gender}:${year}`;

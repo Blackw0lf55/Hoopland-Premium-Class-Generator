@@ -33,9 +33,22 @@ test("team export replaces players without mutating its template or reusing IDs"
 
 test("team export rejects unsupported templates and incomplete players",()=>{
   assert.throws(()=>make({teams:[]},[player()],1),/exactly one team/);
-  assert.throws(()=>make(sample(),[],1),/Generate players/);
+  assert.throws(()=>make(sample(),[],1),/Generate 1–13 players/);
+  assert.throws(()=>make(sample(),Array.from({length:14},player),1),/1–13/);
   assert.throws(()=>make(sample(),[player()],2),/valid league/);
   assert.throws(()=>make(sample(),[{fn:"Incomplete"}],1),/incomplete/);
+});
+
+test("the built-in template exports a complete team without an uploaded file",()=>{
+  const template=JSON.parse(fs.readFileSync(path.join(__dirname,"..","data","team-template.json"),"utf8"));
+  const coach=window.HLTeamRosterExport.makeCoachProfile("defense","Example","Coach",()=>0.5);
+  const details={name:"Example Team",shortName:"EXM",city:"City",location:{x:1,y:2},coach};
+  const team=make(template,Array.from({length:13},player),1,details).teams[0];
+  assert.equal(team.roster.length,13);
+  assert.equal(team.frontOffice.staff.find(person=>person.pos===1).fn,"Example");
+  assert.ok(team.roster.every(person=>person.league===1 && person.tid===team.id));
+  assert.equal(new Set([...team.roster,...team.frontOffice.staff].map(person=>person.id)).size,17);
+  assert.equal(template.teams[0].roster.length,0);
 });
 
 test("fictional team export applies name, short name and selected coordinates",()=>{
