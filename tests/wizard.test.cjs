@@ -383,6 +383,9 @@ test("wizard titles and progress reflect country selection and real-class skippi
   window.hlFictionalTeam=true;
   window.hlShowPage(5,false);
   assert.equal(elements.hlScreenTitle.textContent,"TEAM PREVIEW");
+  assert.equal(country.hidden,true);
+  assert.equal(spec.hidden,true);
+  assert.equal(elements.wizardProgress.style.gridTemplateColumns,"repeat(3,1fr)");
 });
 
 test("spec validation, submission errors and review back follow the selected mode", async () => {
@@ -390,19 +393,21 @@ test("spec validation, submission errors and review back follow the selected mod
   const end = html.indexOf('  $("hlDownload").addEventListener',start);
   const elements = {};
   for (const id of ["hlSubmit","hlAttrContinue","hlSpecContinue","hlReviewBack","hlLoading","hlLoadingText","hlLoadingProgressFill","hlRecyclePlayers","hlDownload",
-    "status","className","hlResultTitle","hlResultStatus","hlClassNotes","hlClassNotesText","mode"]) {
+    "status","className","hlResultTitle","hlResultStatus","hlClassNotes","hlClassNotesText","mode",
+    "gender","hlTeamCoachName","hlTeamCoachSummary"]) {
     elements[id]={style:{},classList:{add(){},remove(){},contains(name){return name==="error"&&elements.status.className.includes("error");}},
       addEventListener(type,fn){this[type]=fn;}};
   }
   elements.mode.value="fictional";
   let page=2, invalid=false, failed=false, generationCount=0, validCountries=false;
-  const window={hlShowPage(n){page=n;}};
+  const window={hlShowPage(n){page=n;},HLTeamRosterExport:{makeCoachProfile(){return {arc:0,age:40};}}};
   vm.runInNewContext(html.slice(start,end),{
     $:id=>elements[id],window,POS:[["0","PG"]],
     positionPhysicalLimits(){if(invalid)throw new Error("PG: invalid limits");},
     setStatus(text,cls){elements.status.textContent=text;elements.status.className=cls;},
     async generateClass(progress){generationCount++;progress(0.5);elements.status.textContent=failed?"Generation failed":"Ready";elements.status.className=failed?"error":"ok";},
     validCountryPercentages:()=>validCountries,
+    NAMES:{US:{male:["Alex"],female:["Alex"],last:["Smith"]}},
     generated:[{}],drawList(){},setInterval:()=>1,clearInterval(){},setTimeout,Math
   });
   elements.hlAttrContinue.click();
@@ -445,6 +450,15 @@ test("spec validation, submission errors and review back follow the selected mod
   assert.equal(page,5);
   elements.hlReviewBack.click();
   assert.equal(page,2);
+  window.hlFictionalTeam=true;
+  window.hlFictionalTeamDetails={identity:"balanced"};
+  elements.mode.value="fictional";
+  validCountries=false;
+  await elements.hlAttrContinue.click();
+  assert.equal(page,5);
+  assert.equal(elements.hlTeamCoachName.value,"Alex Smith");
+  elements.hlReviewBack.click();
+  assert.equal(page,2);
 });
 
 test("fictional fill players in real classes ignore hidden country selections", () => {
@@ -460,6 +474,9 @@ test("fictional fill players in real classes ignore hidden country selections", 
   });
   const choose = vm.runInContext(`${countriesCode}\n(sourcePlayer)=>{${countryCode}\nreturn country}`,context);
   assert.equal(choose(null),"CA");
+  context.window.hlFictionalTeam=true;
+  assert.equal(choose(null),"US");
+  context.window.hlFictionalTeam=false;
   mode.value="real";
   assert.equal(choose(null),"US");
   assert.equal(choose({country:"FR"}),"FR");

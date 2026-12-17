@@ -161,26 +161,46 @@ files you have permission to share.
 
 **Team Roster Generator** uses the bundled women's college school-roster
 snapshot and available NBA, WNBA, NBA G League, Australian NBL and men's and
-women's college rosters from ESPN by team and season ending year. ESPN team lists can include teams not
+women's college rosters from ESPN by team and season ending year. The ESPN
+season selector offers the source's reported current season, not historical
+years which that roster endpoint may ignore. ESPN team lists can include teams not
 active that season. ESPN roster responses may omit team identity and may return
 only the current roster for an earlier season request. Responses with a different
-reported team or season are rejected; the metadata does not independently verify
+reported team or season are rejected. If season metadata is missing, the current
+roster is accepted only for the scoreboard's confirmed current season and marked
+unverified; the metadata does not independently verify
 every roster member. Sources may be incomplete or outdated. The generator estimates
 player ratings and missing biographical details using the existing draft or
 freshman generator; those are not verified season ratings. Unreferenced
 appearances are placeholders, editable before download. Missing or unsupported
 countries default to the US and are identified in the generation message.
 Jersey number, age, dimensions and country can also be edited; changing the
-country assigns an estimated location.
+country assigns an estimated location. Expand a player's attributes to edit
+actual and potential ratings on the 1–10 scale before exporting.
+For men's college teams from 2010 onward, **Check with Bart Torvik** compares
+unique player names against that team's season statistics. A name match is not
+identity verification, and players without recorded statistics may be absent.
+The check requires a uniquely matching team name and an available Bart Torvik
+response; it does not verify coaches or replace the source roster.
 
-Select **Fictional team** to use the class wizard's gender, pro/college,
-strength, attribute, physical and country settings to create and review a
-fictional roster. Pro and college players use draft and freshman generation
+Select **Fictional team**, choose gender and level, then enter team details
+and attribute limits to generate and review a roster. Recommended physical
+limits and the default country distribution are used. Pro and college players use draft and freshman generation
 respectively, so their ratings and ages are prospect-based rather than a
-simulation of a full veteran team. The entered team name is for the preview;
-the chosen template supplies the exported team's identity and staff. Staff
-league values are set to the chosen level, and custom logo and court-overlay
-links are cleared.
+simulation of a full veteran team. Enter a team name, short name and location
+from the coordinate catalog; these replace the corresponding template fields.
+Strong, Balanced, and Rebuilding use the class generator's Strong, Average,
+and Weak distributions; Random chooses one of those distributions.
+The fictional head coach's name, archetype, strengths and tendencies are
+generated, with ratings as estimates. The new head coach's inherited career
+history, awards and progression are cleared. Head- and assistant-coach ages are
+randomly generated from 35 through 60 for both real and fictional rosters. The template supplies the coach's
+appearance, remaining coach fields and other staff. Staff league values are
+set to the chosen level, and custom logo and court-overlay links are cleared.
+For real teams, an explicitly identified head coach from the roster response
+replaces the template coach's name; otherwise the template coach is retained
+and the app warns that the coach could not be verified. Other coach fields
+remain template values and are not verified real-coach data.
 
 To export, select a Hoop Land team file for that same team. Its roster is
 replaced locally; team identity and other staff settings remain, while staff

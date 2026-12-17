@@ -2542,6 +2542,12 @@ html{background-color:#06143a!important;}
       </div>
     </div>
   </div>
+  <div class="hl-page" data-page="-4">
+    <div class="hl-name"><label for="hlRosterType">Roster type</label><select id="hlRosterType"><option value="real">Real</option><option value="fictional">Fictional</option></select></div>
+    <div class="hl-name"><label for="hlRosterLevel">Roster level</label><select id="hlRosterLevel"><option value="pro">Pro</option><option value="college">College</option></select></div>
+    <div class="hl-name"><label for="hlRosterGender">Roster gender</label><select id="hlRosterGender"><option value="0">Men's</option><option value="1">Women's</option></select></div>
+    <div class="hl-nav"><button type="button" class="secondary" id="hlRosterSetupBack">◀ BACK</button><button type="button" class="primary" id="hlRosterSetupNext">NEXT ▶</button></div>
+  </div>
   <div class="hl-page" data-page="-3">
     <p class="hl-hint">Choose a league, season and team to generate a roster. Seasons are labeled by their ending year.</p>
     <div class="hl-name"><label for="hlRosterLeague">League and source</label><select id="hlRosterLeague"><option value="nba">NBA</option><option value="wnba">WNBA</option><option value="nba-development">NBA G League</option><option value="mens-college-basketball">Men's college basketball</option><option value="womens-college-basketball">Women's college basketball</option><option value="bundled">Women's college basketball (school-roster snapshot)</option><option value="nbl">Australian NBL</option><option value="fictional">Fictional team</option></select></div>
@@ -2552,14 +2558,17 @@ html{background-color:#06143a!important;}
     <div id="hlRealRoster">
     <div class="hl-name"><label for="hlRosterYear">Season ending</label><select id="hlRosterYear" disabled><option>Loading seasons...</option></select></div>
     <div class="hl-name"><label for="hlRosterSchool">Team</label><select id="hlRosterSchool" disabled><option>Select a season</option></select></div>
-    <p class="hl-hint">Team lists and rosters may be incomplete or out of date. ESPN team lists may include teams not active in the selected season. ESPN may only provide its current roster, even when an earlier season is selected.</p>
+    <p class="hl-hint">The available ESPN option is its reported current season; historical seasons may not be provided. Team lists and rosters may be incomplete or out of date.</p>
     <p id="hlRosterStatus" role="status" aria-live="polite"></p>
     <ul id="hlRosterPlayers"></ul>
+    <button type="button" class="secondary" id="hlRosterVerify" disabled>CHECK WITH BART TORVIK</button>
+    <p class="hl-hint">Available for men's college seasons from 2010. Name matches are not proof of identity or a complete roster.</p>
+    <p id="hlRosterVerification" role="status" aria-live="polite"></p>
     <button type="button" class="primary" id="hlRosterGenerate" disabled>GENERATE PLAYERS</button>
     <p class="hl-hint">Ratings, missing biographical details, locations and unknown appearances are estimates based on the class generator, not verified season ratings or likenesses. Review appearances before export.</p>
     <div id="hlRosterGenerated"></div>
     <div class="hl-name"><label for="hlRosterTemplate">Matching Hoop Land team file (.json or .txt)</label><input id="hlRosterTemplate" type="file" accept=".json,.txt,application/json,text/plain"></div>
-    <p class="hl-hint">Export replaces the roster, sets staff league to the selected level, and clears custom logo and court-overlay links. Other team identity and staff settings are retained. Use a file for the selected team and keep a backup. Game import is not yet verified.</p>
+    <p class="hl-hint">Export replaces the roster, updates any verified head coach name, randomizes coach ages from 35–60, sets staff league to the selected level, and clears custom logo and court-overlay links. Other team identity and staff settings are retained. Use a file for the selected team and keep a backup. Game import is not yet verified.</p>
     <label><input id="hlRosterConfirm" type="checkbox"> I confirm the team file matches the selected team.</label>
     <div class="hl-nav"><button type="button" class="secondary" id="hlRosterBack">◀ BACK</button><button type="button" class="primary" id="hlRosterExport" disabled>DOWNLOAD TEAM</button></div>
     </div>
@@ -2575,6 +2584,15 @@ html{background-color:#06143a!important;}
   </div>
   <div class="hl-page" data-page="0">
     <div class="hl-name" id="hlNameSlot"></div>
+    <div id="hlTeamDetails" hidden>
+      <div class="hl-name"><label for="hlTeamShortName">Short name (3–5 letters)</label><input id="hlTeamShortName" type="text" maxlength="5" autocomplete="off"></div>
+      <div class="hl-name"><label for="hlTeamCountry">Country</label><select id="hlTeamCountry"></select></div>
+      <div class="hl-name"><label for="hlTeamState">State or region</label><select id="hlTeamState"></select></div>
+      <div class="hl-name"><label for="hlTeamCity">City</label><select id="hlTeamCity"></select></div>
+      <div class="hl-name"><label for="hlTeamIdentity">Team identity</label><select id="hlTeamIdentity"><option value="outside">Offense (outside)</option><option value="midrange">Midrange</option><option value="inside">Inside</option><option value="defense">Defense</option><option value="balanced" selected>Balanced</option><option value="random">Random</option></select></div>
+      <div class="hl-name"><label for="hlTeamStrength">Team strength</label><select id="hlTeamStrength"><option value="Strong">Strong</option><option value="Average" selected>Balanced</option><option value="Weak">Rebuilding</option><option value="random">Random</option></select></div>
+      <p id="hlTeamDetailsError" role="status" aria-live="polite"></p>
+    </div>
     <div class="hl-nav"><button type="button" class="secondary" id="hlNameBack">◀ BACK</button><button type="button" class="primary" id="hlToPage2">START ▶</button></div>
   </div>
   <div class="hl-page" data-page="1">
@@ -2626,8 +2644,10 @@ html{background-color:#06143a!important;}
       <button type="button" class="secondary hl-arrow" id="hlNextPg">▶</button>
     </div>
     <div id="hlFictionalExport" hidden>
+      <div class="hl-name"><label for="hlTeamCoachName">Generated head coach name</label><input id="hlTeamCoachName" type="text" maxlength="100"></div>
+      <p class="hl-hint" id="hlTeamCoachSummary"></p>
       <div class="hl-name"><label for="hlFictionalTemplate">Hoop Land team file (.json or .txt)</label><input id="hlFictionalTemplate" type="file" accept=".json,.txt,application/json,text/plain"></div>
-      <p class="hl-hint">Export replaces the roster, sets staff league to the selected level, and clears custom logo and court-overlay links. Other team identity and staff settings are retained. Back up the original. Game import is not yet verified.</p>
+      <p class="hl-hint">Export changes the name, short name, city and location, replaces the roster and head coach details, clears the head coach's inherited career history and awards, randomizes assistant-coach ages from 35–60, sets staff league to the selected level, and clears custom logo and court-overlay links. The head coach's appearance and other staff fields come from the template. Back up the original. Game import is not yet verified.</p>
       <label><input id="hlFictionalConfirm" type="checkbox"> I understand the selected team's roster will be replaced.</label>
     </div>
     <div id="hlReviewNav" class="hl-nav"><div id="hlResultStatus" aria-live="polite"></div><button type="button" class="secondary" id="hlReviewBack">◀ BACK</button><button type="button" class="secondary" id="hlRecyclePlayers" hidden>RECYCLE</button><button type="button" class="primary" id="hlDownload">DOWNLOAD CLASS</button></div>
@@ -2902,11 +2922,32 @@ html{background-color:#06143a!important;}
   const teamType={...steps.type,label:"Team Level",
     text:()=>$("classType").value==="draft"?"Pro (draft-based)":"College (freshman-based)"};
   const order=()=>[steps.gender,window.hlFictionalTeam?teamType:steps.type,...(window.hlFictionalTeam?[]:[steps.pool]),
-    ...($("mode").value==="fictional"?[steps.strength]:[]),steps.year,steps.size];
+    ...($("mode").value==="fictional"&&!window.hlFictionalTeam?[steps.strength]:[]),steps.year,steps.size];
 
   let revealed=1;
   let savedClassSettings=null;
   const box=$("hlQuestions"),next=$("hlNext");
+  let teamLocations=[];
+  function updateTeamStates(){
+    const states=[...new Set(teamLocations.filter(place=>place.country===$("hlTeamCountry").value).map(place=>place.state))].sort();
+    $("hlTeamState").replaceChildren(new Option("Select a state or region",""));
+    states.forEach(state=>$("hlTeamState").add(new Option(state||"No state or region",state||"__none__")));
+    $("hlTeamCity").replaceChildren(new Option("Select a city",""));
+  }
+  function updateTeamCities(){
+    const selected=$("hlTeamState").value;
+    const state=selected==="__none__"?"":selected;
+    $("hlTeamCity").replaceChildren(new Option("Select a city",""));
+    if(!selected)return;
+    teamLocations.forEach((place,index)=>{
+      if(place.country===$("hlTeamCountry").value&&place.state===state){
+        $("hlTeamCity").add(new Option(`${place.city} (${place.x}, ${place.y})`,String(index)));
+      }
+    });
+  }
+  $("hlTeamCountry").addEventListener("change",updateTeamStates);
+  $("hlTeamState").addEventListener("change",updateTeamCities);
+  $("hlTeamShortName").addEventListener("input",event=>{event.target.value=event.target.value.toUpperCase();});
 
   function render(){
     const list=order();
@@ -2943,7 +2984,7 @@ html{background-color:#06143a!important;}
     });
     if(window.hlPlayWipe)window.hlPlayWipe();
     $("wizardProgress").hidden=n<0;
-    const fictional=$("mode").value==="fictional";
+    const fictional=$("mode").value==="fictional" && !window.hlFictionalTeam;
     document.querySelector(".wizard-spec-step").hidden=!fictional;
     document.querySelector(".wizard-country-step").hidden=!fictional;
     $("wizardProgress").style.gridTemplateColumns=`repeat(${fictional?5:3},1fr)`;
@@ -2960,7 +3001,7 @@ html{background-color:#06143a!important;}
   const baseShowPage=showPage;
   window.hlShowPage=function(n,back){
     const title=$("hlScreenTitle");
-    if(title)title.textContent=n===-1?"HOOP LAND PREMIUM GENERATOR":n===-2?"IMPORT PLAYER DATA":n===-3?"TEAM ROSTER GENERATOR":
+    if(title)title.textContent=n===-1?"HOOP LAND PREMIUM GENERATOR":n===-2?"IMPORT PLAYER DATA":(n===-3||n===-4)?"TEAM ROSTER GENERATOR":
       (window.hlFictionalTeam?["CREATE FICTIONAL TEAM","TEAM SETUP","ATTRIBUTE CONTROL","SPEC LIMITS","COUNTRY SELECTION","TEAM PREVIEW"]:
         ["CREATE NEW CLASS","CLASS SETUP","ATTRIBUTE CONTROL","SPEC LIMITS","COUNTRY SELECTION","CLASS PREVIEW"])[n];
     return baseShowPage(n,back);
@@ -2977,6 +3018,9 @@ html{background-color:#06143a!important;}
       savedClassSettings=null;
     }
     $("hlFictionalExport").hidden=true;
+    $("hlTeamDetails").hidden=true;
+    delete window.hlFictionalTeamDetails;
+    delete window.hlFictionalCoach;
     $("hlFictionalConfirm").checked=false;
     $("hlReviewHeading").textContent="CLASS PREVIEW";
     $("hlDownload").textContent="DOWNLOAD CLASS";
@@ -2984,13 +3028,26 @@ html{background-color:#06143a!important;}
     nameSlot.querySelector("label").textContent="Class Name";
   }
   $("hlFictionalStart").addEventListener("click",()=>{
-    savedClassSettings=Object.fromEntries(["className","classSize","mode"].map(id=>[id,$(id).value]));
+    savedClassSettings=Object.fromEntries(["gender","classType","mode","classStrength","className","classSize"].map(id=>[id,$(id).value]));
     window.hlFictionalTeam=true;
     $("mode").value="fictional";
     fire($("mode"));
+    $("gender").value=$("hlRosterGender").value;
+    fire($("gender"));
+    $("classType").value=$("hlRosterLevel").value==="pro"?"draft":"freshman";
+    fire($("classType"));
     $("className").value="Custom Team";
     $("classSize").value="14";
-    nameSlot.querySelector("label").textContent="Team Name (Preview Only)";
+    nameSlot.querySelector("label").textContent="Team Name";
+    $("hlTeamDetails").hidden=false;
+    $("hlTeamDetailsError").textContent="";
+    $("hlTeamShortName").value="";
+    $("hlTeamIdentity").value="balanced";
+    teamLocations=(window.__HOOPLAND_LOCATION_RECORDS||[]).filter(place=>place.city && place.country &&
+      Number.isInteger(place.x) && Number.isInteger(place.y));
+    $("hlTeamCountry").replaceChildren(new Option("Select a country",""));
+    [...new Set(teamLocations.map(place=>place.country))].sort().forEach(country=>$("hlTeamCountry").add(new Option(country,country)));
+    updateTeamStates();
     $("hlFictionalExport").hidden=false;
     $("hlFictionalConfirm").checked=false;
     $("hlFictionalTemplate").value="";
@@ -3001,18 +3058,38 @@ html{background-color:#06143a!important;}
     render();
     window.hlShowPage(0,false);
   });
-  $("hlToPage2").addEventListener("click",()=>{revealed=1;render();window.hlShowPage(1,false);});
+  $("hlToPage2").addEventListener("click",()=>{
+    if(window.hlFictionalTeam){
+      const name=$("className").value.trim(), shortName=$("hlTeamShortName").value.trim();
+      const city=$("hlTeamCity").value;
+      if(!name||!/^[A-Z]{3,5}$/.test(shortName)||city===""||!teamLocations[Number(city)]){
+        $("hlTeamDetailsError").textContent=teamLocations.length?"Enter a team name, 3–5 uppercase letters and select a city.":
+          "The location catalog is unavailable. Reload the app and try again.";
+        return;
+      }
+      const place=teamLocations[Number(city)];
+      window.hlFictionalTeamDetails={name,shortName,city:place.city,location:{x:place.x,y:place.y},
+        identity:$("hlTeamIdentity").value};
+      const strength=$("hlTeamStrength").value;
+      $("classStrength").value=strength==="random"?["Strong","Average","Weak"][Math.floor(Math.random()*3)]:strength;
+      $("hlTeamDetailsError").textContent="";
+      window.hlShowPage(2,false);
+      return;
+    }
+    revealed=1;render();window.hlShowPage(1,false);
+  });
   $("hlCreateClass").addEventListener("click",()=>{exitFictionalTeam();window.hlShowPage(0,false);});
   $("hlImportPage").addEventListener("click",()=>window.hlShowPage(-2,false));
-  $("hlRosterPage").addEventListener("click",()=>window.hlShowPage(-3,false));
+  $("hlRosterPage").addEventListener("click",()=>window.hlShowPage(-4,false));
+  $("hlRosterSetupBack").addEventListener("click",()=>window.hlShowPage(-1,true));
   $("hlNameBack").addEventListener("click",()=>{
     const fictional=window.hlFictionalTeam;
     exitFictionalTeam();
-    window.hlShowPage(fictional?-3:-1,true);
+    window.hlShowPage(fictional?-4:-1,true);
   });
   $("hlImportBack").addEventListener("click",()=>window.hlShowPage(-1,true));
-  $("hlRosterBack").addEventListener("click",()=>window.hlShowPage(-1,true));
-  $("hlFictionalBack").addEventListener("click",()=>window.hlShowPage(-1,true));
+  $("hlRosterBack").addEventListener("click",()=>window.hlShowPage(-4,true));
+  $("hlFictionalBack").addEventListener("click",()=>window.hlShowPage(-4,true));
   $("hlBack").addEventListener("click",()=>window.hlShowPage(0,true));
   next.addEventListener("click",()=>{
     if(revealed<order().length){revealed++;render();}
@@ -9153,6 +9230,9 @@ function calibratedTendencies(attributes, calibration) {
 }
 
 function positionPhysicalLimits(position) {
+  if (window.hlFictionalTeam) {
+    return recommendedFictionalPhysicalLimits(position,document.getElementById("gender").value,document.getElementById("classType").value);
+  }
   const name = POS[position][1];
   const fields = ["minHt","maxHt","minWt","maxWt"];
   const values = fields.map(field => {
@@ -9741,8 +9821,8 @@ const position =
       )
     : weightedChoice(
         selectedCountryWeights(
-          document.getElementById("mode").value === "fictional" ? window.ENABLED_COUNTRIES : null,
-          document.getElementById("mode").value === "fictional" ? window.COUNTRY_PERCENTAGES : null
+          window.hlFictionalTeam ? new Set(DEFAULT_COUNTRIES) : document.getElementById("mode").value === "fictional" ? window.ENABLED_COUNTRIES : null,
+          !window.hlFictionalTeam && document.getElementById("mode").value === "fictional" ? window.COUNTRY_PERCENTAGES : null
         )
       );
 
@@ -13421,7 +13501,7 @@ classSizePlus.addEventListener(
   };
 
   document.querySelectorAll("#setupWizard [data-back]").forEach(b=>
-    b.addEventListener("click",()=>window.hlShowPage(Number(b.dataset.back),true)));
+    b.addEventListener("click",()=>window.hlShowPage(window.hlFictionalTeam && b.dataset.back==="1"?0:Number(b.dataset.back),true)));
 
   const flag=code=>{
     const iso=code==="UK"?"GB":code;
@@ -13435,7 +13515,7 @@ classSizePlus.addEventListener(
   function updateCountryVisibility(){
     const fictional=$("mode").value==="fictional";
     $("hlCountryOptions").hidden=!fictional;
-    $("hlAttrContinue").textContent=fictional?"CONTINUE ▶":"SUBMIT CLASS";
+    $("hlAttrContinue").textContent=window.hlFictionalTeam?"GENERATE TEAM":fictional?"CONTINUE ▶":"SUBMIT CLASS";
   }
   $("mode").addEventListener("change",updateCountryVisibility);
   updateCountryVisibility();
@@ -13671,6 +13751,15 @@ classSizePlus.addEventListener(
     await withLoading(btn,generateClass);
     if(generated.length&&!$("status").classList.contains("error")){
       page=0;
+      if(window.hlFictionalTeam){
+        const names=$("gender").value==="1"?NAMES.US.female:NAMES.US.male;
+        const first=names[Math.floor(Math.random()*names.length)];
+        const last=NAMES.US.last[Math.floor(Math.random()*NAMES.US.last.length)];
+        window.hlFictionalCoach=window.HLTeamRosterExport.makeCoachProfile(window.hlFictionalTeamDetails.identity,first,last);
+        $("hlTeamCoachName").value=first+" "+last;
+        $("hlTeamCoachSummary").textContent="Head coach type: "+["Balanced","Inside","Midrange","Outside offense","Defense"][window.hlFictionalCoach.arc]+
+          "; age: "+window.hlFictionalCoach.age+". Ratings and age are estimates.";
+      }
       const resultTitle=$("hlResultTitle");
       resultTitle.textContent=($("className").value||"").toUpperCase();
       resultTitle.style.display=resultTitle.textContent?"":"none";
@@ -13701,8 +13790,8 @@ classSizePlus.addEventListener(
     return submitClass($("hlSubmit"));
   });
   $("hlAttrContinue").addEventListener("click",()=>{
-    if($("mode").value==="fictional")window.hlShowPage(3,false);
-    else submitClass($("hlAttrContinue"));
+    if(window.hlFictionalTeam || $("mode").value!=="fictional")return submitClass($("hlAttrContinue"));
+    window.hlShowPage(3,false);
   });
   $("hlSpecContinue").addEventListener("click",()=>{
     try {
@@ -13715,7 +13804,7 @@ classSizePlus.addEventListener(
     window.hlShowPage(4,false);
   });
   $("hlReviewBack").addEventListener("click",()=>
-    window.hlShowPage($("mode").value==="fictional"?4:2,true));
+    window.hlShowPage(!window.hlFictionalTeam && $("mode").value==="fictional"?4:2,true));
   $("hlDownload").addEventListener("click",async()=>{
     const button=$("hlDownload");
     button.disabled=true;
@@ -13726,10 +13815,14 @@ classSizePlus.addEventListener(
         if(!$("hlFictionalConfirm").checked)throw new Error("Confirm that the selected team's roster will be replaced.");
         if(file.size>16*1024*1024)throw new Error("The team file must be 16 MiB or smaller.");
         if(!generated.length)throw new Error("Generate a team before downloading.");
+        const coachName=$("hlTeamCoachName").value.trim().split(/\s+/);
+        if(coachName.length<2 || !coachName[0] || !coachName[1] || !window.hlFictionalCoach)
+          throw new Error("Enter the head coach's first and last name.");
         const level=$("classType").value==="draft"?0:1;
         const input=JSON.parse(await file.text());
         const players=generated.map((player,index)=>makeHoopLandPlayer(player,index,level));
-        const output=window.HLTeamRosterExport.makeTeamFile(input,players,level);
+        const coach={...window.hlFictionalCoach,fn:coachName[0],ln:coachName.slice(1).join(" ")};
+        const output=window.HLTeamRosterExport.makeTeamFile(input,players,level,{...window.hlFictionalTeamDetails,coach});
         const name=String(output.teams[0].name||"team").replace(/[\/\\:*?"<>|]/g,"-");
         const url=URL.createObjectURL(new Blob([JSON.stringify(output)],{type:"text/plain;charset=utf-8"}));
         const link=document.createElement("a");
