@@ -2978,11 +2978,14 @@ html{background-color:#06143a!important;}
     });
     if(window.hlPlayWipe)window.hlPlayWipe();
     $("wizardProgress").hidden=n<0;
-    const fictional=$("mode").value==="fictional" && !window.hlFictionalTeam && !window.hlRealTeam;
-    document.querySelector(".wizard-spec-step").hidden=!fictional;
-    document.querySelector(".wizard-country-step").hidden=!fictional;
-    $("wizardProgress").style.gridTemplateColumns=`repeat(${fictional?5:3},1fr)`;
-    $("hlReviewProgress").innerHTML=fictional?"5<br>Review":"3<br>Review";
+    const fictional=$("mode").value==="fictional" && !window.hlRealTeam;
+    const spec=fictional && !window.hlFictionalTeam;
+    document.querySelector(".wizard-spec-step").hidden=!spec;
+    const countryStep=document.querySelector(".wizard-country-step");
+    countryStep.hidden=!fictional;
+    countryStep.innerHTML=spec?"4<br>Countries":"3<br>Countries";
+    $("wizardProgress").style.gridTemplateColumns=`repeat(${spec?5:fictional?4:3},1fr)`;
+    $("hlReviewProgress").innerHTML=spec?"5<br>Review":fictional?"4<br>Review":"3<br>Review";
     const stage=n<=1?0:n-1;
     document.querySelectorAll("#wizardProgress .wizard-progress-item").forEach((item,i)=>{
       item.classList.toggle("active",i===stage);
@@ -9828,8 +9831,8 @@ const position =
       )
     : weightedChoice(
         selectedCountryWeights(
-          window.hlFictionalTeam ? new Set(DEFAULT_COUNTRIES) : document.getElementById("mode").value === "fictional" ? window.ENABLED_COUNTRIES : null,
-          !window.hlFictionalTeam && document.getElementById("mode").value === "fictional" ? window.COUNTRY_PERCENTAGES : null
+          document.getElementById("mode").value === "fictional" ? window.ENABLED_COUNTRIES : null,
+          document.getElementById("mode").value === "fictional" ? window.COUNTRY_PERCENTAGES : null
         )
       );
 
@@ -13508,7 +13511,8 @@ classSizePlus.addEventListener(
   };
 
   document.querySelectorAll("#setupWizard [data-back]").forEach(b=>
-    b.addEventListener("click",()=>window.hlShowPage(window.hlFictionalTeam && b.dataset.back==="1"?0:Number(b.dataset.back),true)));
+    b.addEventListener("click",()=>window.hlShowPage(window.hlFictionalTeam && b.dataset.back==="1"?0:
+      window.hlFictionalTeam && b.dataset.back==="3"?2:Number(b.dataset.back),true)));
 
   const flag=code=>{
     const iso=code==="UK"?"GB":code;
@@ -13522,7 +13526,7 @@ classSizePlus.addEventListener(
   function updateCountryVisibility(){
     const fictional=$("mode").value==="fictional";
     $("hlCountryOptions").hidden=!fictional;
-    $("hlAttrContinue").textContent=window.hlFictionalTeam?"GENERATE TEAM":fictional?"CONTINUE ▶":"SUBMIT CLASS";
+    $("hlAttrContinue").textContent=fictional?"CONTINUE ▶":"SUBMIT CLASS";
   }
   $("mode").addEventListener("change",updateCountryVisibility);
   updateCountryVisibility();
@@ -13817,7 +13821,8 @@ classSizePlus.addEventListener(
     return submitClass($("hlSubmit"));
   });
   $("hlAttrContinue").addEventListener("click",()=>{
-    if(window.hlFictionalTeam || $("mode").value!=="fictional")return submitClass($("hlAttrContinue"));
+    if(window.hlFictionalTeam){window.hlShowPage(4,false);return;}
+    if($("mode").value!=="fictional")return submitClass($("hlAttrContinue"));
     window.hlShowPage(3,false);
   });
   $("hlSpecContinue").addEventListener("click",()=>{
@@ -13831,7 +13836,7 @@ classSizePlus.addEventListener(
     window.hlShowPage(4,false);
   });
   $("hlReviewBack").addEventListener("click",()=>
-    window.hlShowPage(window.hlRealTeam?-3:!window.hlFictionalTeam && $("mode").value==="fictional"?4:2,true));
+    window.hlShowPage(window.hlRealTeam?-3:$("mode").value==="fictional"?4:2,true));
   $("hlDownload").addEventListener("click",async()=>{
     const button=$("hlDownload");
     button.disabled=true;
@@ -13854,7 +13859,7 @@ classSizePlus.addEventListener(
         const players=generated.map((player,index)=>makeHoopLandPlayer(player,index,level));
         const coach=window.hlFictionalCoach;
         const output=window.HLTeamRosterExport.makeTeamFile(input,players,level,{...window.hlFictionalTeamDetails,coach});
-        const name=String(output.teams[0].name||"team").replace(/[\/\\:*?"<>|]/g,"-");
+        const name=String(output.name||"team").replace(/[\/\\:*?"<>|]/g,"-");
         const url=URL.createObjectURL(new Blob([JSON.stringify(output)],{type:"text/plain;charset=utf-8"}));
         const link=document.createElement("a");
         link.href=url;link.download=name+"-roster.txt";

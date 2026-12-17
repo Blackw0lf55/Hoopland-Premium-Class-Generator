@@ -21,6 +21,7 @@ function harness() {
   elements.gender.value="0";elements.classType.value="draft";
   elements.mode.value="fictional";
   const context = vm.createContext({
+    window:{},
     POS:positions, POS_PROFILE:Object.fromEntries(positions.map(([i])=>[i,[60,70,100,150,15,10]])),
     rosterCalibration:(gender,type)=>gender==="0"&&type==="freshman"?null:
       {height:gender==="0"?[72,78]:[66,72],weight:gender==="0"?[166,223]:[120,168]},

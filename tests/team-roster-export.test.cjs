@@ -19,16 +19,16 @@ const player=()=>({id:1,tid:0,league:1,fn:"Example",ln:"Player",appearance:{hair
 test("team export replaces players without mutating its template or reusing IDs",()=>{
   const input=sample(), inputPlayer=player();
   const result=make(input,[inputPlayer,player()],1);
-  assert.deepEqual(result.teams[0].roster.map(p=>[p.id,p.tid,p.league]),[[91,12,1],[92,12,1]]);
-  assert.equal(result.teams[0].frontOffice.staff[0].league,1);
-  assert.equal(result.teams[0].startingLineup.length,0);
-  assert.equal(result.teams[0].scoringOptions.length,0);
-  assert.equal(result.teams[0].logoURL,"");
-  assert.equal(result.teams[0].court.overlayURL,"");
+  assert.deepEqual(result.roster.map(p=>[p.id,p.tid,p.league]),[[91,12,1],[92,12,1]]);
+  assert.equal(result.frontOffice.staff[0].league,1);
+  assert.equal(result.startingLineup.length,0);
+  assert.equal(result.scoringOptions.length,0);
+  assert.equal(result.logoURL,"");
+  assert.equal(result.court.overlayURL,"");
   assert.equal(input.teams[0].roster[0].id,90);
   assert.equal(input.teams[0].logoURL,"https://example.test/logo");
   assert.equal(inputPlayer.id,1);
-  assert.equal(make(sample(),[player()],0).teams[0].roster[0].league,0);
+  assert.equal(make(sample(),[player()],0).roster[0].league,0);
 });
 
 test("team export rejects unsupported templates and incomplete players",()=>{
@@ -43,7 +43,9 @@ test("the built-in template exports a complete team without an uploaded file",()
   const template=JSON.parse(fs.readFileSync(path.join(__dirname,"..","data","team-template.json"),"utf8"));
   const coach=window.HLTeamRosterExport.makeCoachProfile("defense","Example","Coach",()=>0.5);
   const details={name:"Example Team",shortName:"EXM",city:"City",location:{x:1,y:2},coach};
-  const team=make(template,Array.from({length:13},player),1,details).teams[0];
+  const team=make(template,Array.from({length:13},player),1,details);
+  assert.equal(Object.hasOwn(team,"teams"),false);
+  assert.equal(Object.hasOwn(team,"quickDefense"),false);
   assert.equal(team.roster.length,13);
   assert.equal(team.frontOffice.staff.find(person=>person.pos===1).fn,"Example");
   assert.ok(team.roster.every(person=>person.league===1 && person.tid===team.id));
@@ -51,10 +53,18 @@ test("the built-in template exports a complete team without an uploaded file",()
   assert.equal(template.teams[0].roster.length,0);
 });
 
+test("team export omits the class-only tendency trend without changing the player",()=>{
+  const input=player();
+  input.tendencyTrend=[];
+  const output=make(sample(),[input],0);
+  assert.equal(Object.hasOwn(output.roster[0],"tendencyTrend"),false);
+  assert.deepEqual(input.tendencyTrend,[]);
+});
+
 test("fictional team export applies name, short name and selected coordinates",()=>{
   const input=sample();
   const details={name:" Rockets ",shortName:"ROC",city:"Houston",location:{x:2976,y:-9537}};
-  const team=make(input,[player()],0,details).teams[0];
+  const team=make(input,[player()],0,details);
   assert.equal(team.name,"Rockets");
   assert.equal(team.shortName,"ROC");
   assert.equal(team.city,"Houston");
@@ -82,14 +92,14 @@ test("fictional coach profile follows the selected identity and valid tendencies
       career:{season:{W:100},teamHistory:[{tid:99}]},retiring:true,yearRetired:2026});
     const details={name:"Team",shortName:"ABC",city:"City",location:{x:1,y:2},coach};
     const result=make(input,[player()],0,details);
-    assert.equal(result.teams[0].frontOffice.staff[0].arc,arc);
-    assert.equal(result.teams[0].frontOffice.staff[0].fn,"Alex");
-    assert.equal(result.teams[0].frontOffice.staff[0].yrs,0);
-    assert.equal(result.teams[0].frontOffice.staff[0].career.season.W,0);
-    assert.equal(result.teams[0].frontOffice.staff[0].career.teamHistory.length,0);
-    assert.equal(result.teams[0].frontOffice.staff[0].awards.length,0);
-    assert.equal(result.teams[0].frontOffice.staff[0].retiring,false);
-    assert.equal(result.teams[0].frontOffice.staff[0].yearRetired,0);
+    assert.equal(result.frontOffice.staff[0].arc,arc);
+    assert.equal(result.frontOffice.staff[0].fn,"Alex");
+    assert.equal(result.frontOffice.staff[0].yrs,0);
+    assert.equal(result.frontOffice.staff[0].career.season.W,0);
+    assert.equal(result.frontOffice.staff[0].career.teamHistory.length,0);
+    assert.equal(result.frontOffice.staff[0].awards.length,0);
+    assert.equal(result.frontOffice.staff[0].retiring,false);
+    assert.equal(result.frontOffice.staff[0].yearRetired,0);
     assert.equal(input.teams[0].frontOffice.staff[0].career.season.W,100);
     assert.equal(input.teams[0].frontOffice.staff[0].fn,undefined);
   }
@@ -105,11 +115,11 @@ test("real coach name replaces only the template head coach name",()=>{
   input.teams[0].frontOffice.staff[0].arc=3;
   input.teams[0].frontOffice.staff.push({id:81,pos:2,age:72});
   const output=make(input,[player()],0,undefined,"Alex Coach Jr.",40);
-  assert.equal(output.teams[0].frontOffice.staff[0].fn,"Alex");
-  assert.equal(output.teams[0].frontOffice.staff[0].ln,"Coach Jr.");
-  assert.equal(output.teams[0].frontOffice.staff[0].arc,3);
-  assert.equal(output.teams[0].frontOffice.staff[0].age,40);
-  assert.ok(output.teams[0].frontOffice.staff[1].age>=35 && output.teams[0].frontOffice.staff[1].age<=60);
+  assert.equal(output.frontOffice.staff[0].fn,"Alex");
+  assert.equal(output.frontOffice.staff[0].ln,"Coach Jr.");
+  assert.equal(output.frontOffice.staff[0].arc,3);
+  assert.equal(output.frontOffice.staff[0].age,40);
+  assert.ok(output.frontOffice.staff[1].age>=35 && output.frontOffice.staff[1].age<=60);
   assert.equal(input.teams[0].frontOffice.staff[1].age,72);
   assert.throws(()=>make(input,[player()],0,undefined,"Alex Coach",61),/head coach/);
   assert.throws(()=>make(sample(),[player()],0,undefined,"Alex Coach"),/head coach/);

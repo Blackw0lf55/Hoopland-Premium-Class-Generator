@@ -370,6 +370,7 @@ test("wizard titles and progress reflect country selection and real-class skippi
   window.hlShowPage(4,false);
   assert.equal(elements.hlScreenTitle.textContent,"COUNTRY SELECTION");
   assert.equal(country.hidden,false);
+  assert.equal(country.innerHTML,"4<br>Countries");
   assert.equal(items[3].classList.active,true);
   window.hlShowPage(5,false);
   assert.equal(elements.hlScreenTitle.textContent,"CLASS PREVIEW");
@@ -381,11 +382,17 @@ test("wizard titles and progress reflect country selection and real-class skippi
   assert.equal(elements.hlReviewProgress.innerHTML,"3<br>Review");
   assert.equal(elements.wizardProgress.style.gridTemplateColumns,"repeat(3,1fr)");
   window.hlFictionalTeam=true;
+  elements.mode.value="fictional";
+  window.hlShowPage(4,false);
+  assert.equal(elements.hlScreenTitle.textContent,"COUNTRY SELECTION");
+  assert.equal(items[3].classList.active,true);
   window.hlShowPage(5,false);
   assert.equal(elements.hlScreenTitle.textContent,"TEAM PREVIEW");
-  assert.equal(country.hidden,true);
+  assert.equal(country.hidden,false);
+  assert.equal(country.innerHTML,"3<br>Countries");
   assert.equal(spec.hidden,true);
-  assert.equal(elements.wizardProgress.style.gridTemplateColumns,"repeat(3,1fr)");
+  assert.equal(elements.wizardProgress.style.gridTemplateColumns,"repeat(4,1fr)");
+  assert.equal(elements.hlReviewProgress.innerHTML,"4<br>Review");
 });
 
 test("spec validation, submission errors and review back follow the selected mode", async () => {
@@ -455,10 +462,15 @@ test("spec validation, submission errors and review back follow the selected mod
   elements.mode.value="fictional";
   validCountries=false;
   await elements.hlAttrContinue.click();
+  assert.equal(page,4);
+  await elements.hlSubmit.click();
+  assert.match(elements.status.textContent,/total exactly 100%/);
+  validCountries=true;
+  await elements.hlSubmit.click();
   assert.equal(page,5);
   assert.match(elements.hlTeamCoachSummary.textContent,/Alex Smith/);
   elements.hlReviewBack.click();
-  assert.equal(page,2);
+  assert.equal(page,4);
 });
 
 test("fictional fill players in real classes ignore hidden country selections", () => {
@@ -475,7 +487,7 @@ test("fictional fill players in real classes ignore hidden country selections", 
   const choose = vm.runInContext(`${countriesCode}\n(sourcePlayer)=>{${countryCode}\nreturn country}`,context);
   assert.equal(choose(null),"CA");
   context.window.hlFictionalTeam=true;
-  assert.equal(choose(null),"US");
+  assert.equal(choose(null),"CA");
   context.window.hlFictionalTeam=false;
   mode.value="real";
   assert.equal(choose(null),"US");

@@ -186,9 +186,9 @@ identity verification, and players without recorded statistics may be absent.
 The check requires a uniquely matching team name and an available Bart Torvik
 response; it does not verify coaches or replace the source roster.
 
-Select **Fictional team**, choose gender and level, then enter team details
-and attribute limits to generate and review a roster. Recommended physical
-limits and the default country distribution are used. Pro and college players use draft and freshman generation
+Select **Fictional team**, choose gender and level, then enter team details,
+attribute limits and country percentages to generate and review a roster. Recommended physical
+limits are used. Pro and college players use draft and freshman generation
 respectively, so their ratings and ages are prospect-based rather than a
 simulation of a full veteran team. Enter a team name, short name and location
 from the coordinate catalog; these replace the corresponding template fields.
@@ -204,7 +204,7 @@ For real teams, an explicitly identified head coach from the roster response
 supplies the coach's name; otherwise a fictional coach is generated and the app
 warns that the coach could not be verified. Coach ratings are estimates.
 
-Download the team directly from the preview; no template upload is required.
+Download the team directly from the preview as a single team object; no template upload is required.
 Real teams without an unambiguous city in the location catalog use placeholder
 coordinates and show a warning. Generated team and player IDs may conflict with
 an existing league; game import

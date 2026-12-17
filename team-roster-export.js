@@ -95,7 +95,9 @@
           typeof player.ln !== "string" || !player.ln || !player.appearance || !player.attributes) {
         throw new Error("A generated player is incomplete. Generate the roster again.");
       }
-      return {...structuredClone(player),id:nextId++,tid:team.id,league};
+      const exported = {...structuredClone(player),id:nextId++,tid:team.id,league};
+      delete exported.tendencyTrend;
+      return exported;
     });
     for (const staff of team.frontOffice.staff) {
       if (!staff || typeof staff !== "object" || Array.isArray(staff)) throw new Error("The team file contains invalid staff data.");
@@ -114,7 +116,8 @@
       team.court.overlayURL = "";
       team.court.logoSize = 0;
     }
-    return output;
+    delete team.quickDefense;
+    return team;
   }
   root.HLTeamRosterExport = {makeTeamFile,makeCoachProfile};
 })(window);
