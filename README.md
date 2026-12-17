@@ -179,10 +179,14 @@ season end (June 30, or December 31 for the WNBA and NBL through 1998). Present-
 experience and college class standing are not used for historical seasons when
 season-specific data is unavailable; missing details remain estimates.
 When available, uniquely matched college player-season statistics from the
-selected team inform estimated attributes and tendencies.
-When ESPN cannot supply a college team list or roster, bundled player-season statistics
-provide an alternative for available years. Those lists include players with
-recorded participation only and may omit team members who did not play.
+selected team inform estimated attributes and tendencies. School-name variants
+are accepted only when they identify one statistics team, including through
+unambiguous player-name matches when multiple team names share a prefix.
+When ESPN cannot supply a women's college team list or roster, the bundled
+2021–2027 roster snapshot is used where available. Otherwise, bundled college
+player-season statistics provide an alternative for available years. Those
+lists include players with recorded participation only and may omit team
+members who did not play.
 Review players and edit appearances and attributes in the class-style preview.
 Rosters have at most 13 players. For larger real rosters, the generator ranks
 players by season minutes using NBA/WNBA or bundled college statistics. If

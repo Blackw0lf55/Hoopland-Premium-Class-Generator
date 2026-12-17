@@ -50,7 +50,7 @@ test("team browser loads seasons, schools and safe text roster rows",async()=>{
   elements.hlRosterSchool.value="Southern Cal";
   await elements.hlRosterSchool.handlers.change();
   assert.equal(elements.hlRosterPlayers.children[0].textContent,"<Example Player> — #00 · G · Senior");
-  assert.match(elements.hlRosterStatus.textContent,/1 listed player\. ESPN did not verify the roster's season/);
+  assert.match(elements.hlRosterStatus.textContent,/1 listed player\..*ESPN did not verify the roster's season/);
   assert.match(elements.hlRosterStatus.textContent,/Head coach not verified/);
   assert.match(urls[2],/year=2027&school=Southern\+Cal/);
 });
@@ -157,6 +157,51 @@ test("historical college team lists fall back to bundled season participants",as
     assert.equal(elements.hlRosterGenerate.disabled,false);
     assert.ok(calls.includes(`/data/college-${gender}.json`));
   }
+});
+
+test("women's college team and roster fall back to the bundled snapshot before participant statistics",async()=>{
+  const calls=[];
+  const elements=setup(async url=>{
+    calls.push(url);
+    if(url.startsWith("/api/womens-college-team-rosters?")) {
+      return {ok:true,json:async()=>url.includes("school=")
+        ? {players:[{name:"Nonparticipant Player",grade:"Senior"}]}
+        : {schools:["Example Team"]}};
+    }
+    if(url.startsWith("/api/bart-rosters?")) return {ok:true,json:async()=>({year:2024,team:"Example Team",players:[]})};
+    if(url.includes("year=")) return {ok:false,status:404,json:async()=>({error:"ESPN unavailable."})};
+    return {ok:true,json:async()=>({years:[2024]})};
+  });
+  elements.hlRosterLeague.value="womens-college-basketball";
+  await elements.hlRosterPage.handlers.click();
+  elements.hlRosterYear.value="2024";
+  await elements.hlRosterYear.handlers.change();
+  assert.equal(elements.hlRosterSchool.children[1].value,"Example Team");
+  assert.match(elements.hlRosterStatus.textContent,/bundled women's college roster snapshot/i);
+  elements.hlRosterSchool.value="Example Team";
+  await elements.hlRosterSchool.handlers.change();
+  assert.match(elements.hlRosterPlayers.children[0].textContent,/Nonparticipant Player/);
+  assert.match(elements.hlRosterStatus.textContent,/bundled women's roster snapshot/i);
+  assert.ok(!calls.includes("/data/college-women.json"));
+});
+
+test("women's ESPN teams use the matching bundled snapshot when the ESPN roster is missing",async()=>{
+  const elements=setup(async url=>{
+    if(url.startsWith("/api/womens-college-team-rosters?")) return {ok:true,json:async()=>url.includes("school=")
+      ? {players:[{name:"Snapshot Player"}]} : {schools:["Example Team"]}};
+    if(url.startsWith("/api/bart-rosters?")) return {ok:true,json:async()=>({year:2024,team:"Example Team",players:[]})};
+    if(url.includes("team=")) return {ok:false,status:404,json:async()=>({error:"Roster unavailable."})};
+    return {ok:true,json:async()=>url.includes("year=")
+      ? {teams:[{id:"12",name:"Example Team",aliases:["Example Team"]}]} : {years:[2024]}};
+  });
+  elements.hlRosterLeague.value="womens-college-basketball";
+  await elements.hlRosterPage.handlers.click();
+  elements.hlRosterYear.value="2024";
+  await elements.hlRosterYear.handlers.change();
+  elements.hlRosterSchool.value="12";
+  await elements.hlRosterSchool.handlers.change();
+  assert.equal(elements.hlRosterPlayers.children[0].textContent,"Snapshot Player");
+  assert.match(elements.hlRosterStatus.textContent,/bundled women's roster snapshot/i);
 });
 
 test("college roster lookup falls back only to a uniquely matching season team",async()=>{
@@ -386,4 +431,53 @@ test("roster selection uses season minutes and refuses insufficient or ambiguous
   await assert.rejects(select(players,"2026","nba",[],""),/abbreviation is unavailable/);
   await assert.rejects(select(players,"2026","nbl",[]),/statistics are unavailable/);
   assert.equal((await select(players.slice(0,10),"2026","nbl",[])).players.length,10);
+});
+
+test("college aliases require a unique team and use unique player matches to disambiguate prefixes",async()=>{
+  const script=fs.readFileSync(path.join(__dirname,"..","team-roster-browser.js"),"utf8");
+  const code=script.slice(script.indexOf("  async function resolveCollegeAliases("),script.indexOf("  async function selectRoster("));
+  let rows=[
+    {n:"Unique Player",t:"Alabama Crimson Tide"},
+    {n:"Other Player",t:"Alabama State Hornets"},
+    {n:"Unique Player",t:"Other School"}
+  ];
+  const context={console:{warn(){}},fetch:async()=>({ok:true,json:async()=>({"2024":rows})})};
+  const resolve=vm.runInNewContext(`${code}\nresolveCollegeAliases`,context);
+  const source=[{name:"Unique Player"}];
+  const ambiguous=await resolve(source,"2024","womens-college-basketball",["Alabama"]);
+  assert.match(ambiguous.note,/unambiguously/);
+  assert.deepEqual(Array.from(ambiguous.aliases),[]);
+  rows=rows.slice(0,2);
+  const result=await resolve(source,"2024","womens-college-basketball",["Alabama"]);
+  assert.deepEqual(Array.from(result.aliases),["Alabama Crimson Tide"]);
+  assert.equal(result.note,"");
+  rows.push({n:"Second Player",t:"Alabama State Hornets"});
+  assert.match((await resolve([...source,{name:"Second Player"}],"2024","womens-college-basketball",["Alabama"])).note,/unambiguously/);
+  const exact=await resolve(source,"2024","womens-college-basketball",["Alabama State Hornets","Alabama"]);
+  assert.deepEqual(Array.from(exact.aliases),["Alabama State Hornets"]);
+  const conflicting=await resolve(source,"2024","womens-college-basketball",["Alabama Crimson Tide","Alabama State Hornets"]);
+  assert.deepEqual(Array.from(conflicting.aliases),["Alabama Crimson Tide"]);
+  rows=[{n:"Player",t:"USC Trojans"}];
+  assert.deepEqual(Array.from((await resolve(source,"2024","bundled",["Southern Cal"])).aliases),["USC Trojans"]);
+  const missing=await resolve(source,"2020","bundled",["Southern Cal"]);
+  assert.deepEqual(Array.from(missing.aliases),[]);
+  assert.match(missing.note,/unavailable/);
+});
+
+test("bundled women's rosters use real season aliases without inventing missing minutes",async()=>{
+  const script=fs.readFileSync(path.join(__dirname,"..","team-roster-browser.js"),"utf8");
+  const code=script.slice(script.indexOf("  async function resolveCollegeAliases("),script.indexOf("  async function generatePlayers("));
+  const stats=require("../data/college-women.json");
+  const snapshots=require("../data/women-rosters.json");
+  const context={console,fetch:async()=>({ok:true,json:async()=>stats})};
+  const {resolve,select}=vm.runInNewContext(`${code}\n({resolve:resolveCollegeAliases,select:selectRoster})`,context);
+  const roster=(year,school)=>snapshots[year].filter(row=>row[1]===school).map(row=>({name:row[0]}));
+  const usc=roster("2027","Southern Cal");
+  const uscMatch=await resolve(usc,"2027","bundled",["Southern Cal"]);
+  assert.deepEqual(Array.from(uscMatch.aliases),["USC Trojans"]);
+  assert.equal((await select(usc,"2027","bundled",uscMatch.aliases)).players.length,usc.length);
+  const iowa=roster("2024","Iowa");
+  const iowaMatch=await resolve(iowa,"2024","bundled",["Iowa"]);
+  assert.deepEqual(Array.from(iowaMatch.aliases),["Iowa Hawkeyes"]);
+  await assert.rejects(select(iowa,"2024","bundled",iowaMatch.aliases),/13 are required/);
 });
