@@ -2266,6 +2266,8 @@ html:has(.hl-page[data-page="5"].on),body:has(.hl-page[data-page="5"].on){overfl
 .hl-page[data-page="5"] .hl-entry{min-height:0;}
 .hl-page[data-page="5"] .hl-row{border:2px solid #fff;padding:0 5px;font-size:clamp(.62rem,1.8dvh,.8rem);gap:4px;}
 .hl-page[data-page="5"] .hl-row.hl-goat-row{border-color:#ffcb35;}
+.hl-page[data-page="5"] .hl-row.hl-fictional-fill{border-color:#000;}
+.hl-page[data-page="5"] .hl-row:focus-visible{outline:2px solid #6aff9a;outline-offset:1px;}
 .hl-page[data-page="5"] .hl-row .archetype{font-size:.9em;}
 html body .hl-page[data-page="5"] .hl-recycle-toggle{min-height:0;}
 .hl-page[data-page="5"] .hl-pagebar{flex:none;margin:5px 0 7px;gap:16px;}
@@ -2560,11 +2562,10 @@ html{background-color:#06143a!important;}
     <div id="hlRealRoster">
     <div class="hl-name"><label for="hlRosterYear">Season ending</label><select id="hlRosterYear" disabled><option>Loading seasons...</option></select></div>
     <div class="hl-name"><label for="hlRosterSchool">Team</label><select id="hlRosterSchool" disabled><option>Select a season</option></select></div>
-    <p class="hl-hint">The available ESPN option is its reported current season; historical seasons may not be provided. Team lists and rosters may be incomplete or out of date.</p>
+    <p class="hl-hint">Historical team lists and rosters may be unavailable or incomplete. Seasons without verified data cannot be generated.</p>
     <p id="hlRosterStatus" role="status" aria-live="polite"></p>
     <ul id="hlRosterPlayers"></ul>
-    <button type="button" class="secondary" id="hlRosterVerify" disabled>CHECK WITH BART TORVIK</button>
-    <p class="hl-hint">Available for men's college seasons from 2010. Name matches are not proof of identity or a complete roster.</p>
+    <p class="hl-hint">College player names are checked in the background where supported. Name matches are not proof of identity or a complete roster.</p>
     <p id="hlRosterVerification" role="status" aria-live="polite"></p>
     <button type="button" class="primary" id="hlRosterGenerate" disabled>GENERATE PLAYERS</button>
     <p class="hl-hint">Ratings, missing biographical details, locations and unknown appearances are estimates based on the class generator, not verified season ratings or likenesses. Review appearances before export.</p>
@@ -10044,6 +10045,9 @@ else {
     id:
       id,
 
+    isReal:
+      Boolean(sourcePlayer),
+
     draftOverallCap:
       ratingResult.overallCap ?? (hasCustomAttributeLimits() ? Math.max(draftCap,currentBudget) : draftCap),
 
@@ -13655,6 +13659,9 @@ classSizePlus.addEventListener(
       const row=document.createElement("div");
       row.className="hl-row";
       row.classList.toggle("hl-goat-row",player.arc==="GOAT");
+      const fictionalFill=$("mode").value==="real" && !player.isReal;
+      row.classList.toggle("hl-fictional-fill",fictionalFill);
+      if(fictionalFill) row.setAttribute("aria-label",`${player.fn} ${player.ln}, fictional replacement`);
       const stars="<i>★</i>".repeat(5);
       row.innerHTML='<span></span><span class="nm"></span><span></span><span class="archetype"></span><span class="hl-stars" role="img"><span aria-hidden="true">'+stars+'</span><span aria-hidden="true">'+stars+'</span></span>';
       const cells=row.children;

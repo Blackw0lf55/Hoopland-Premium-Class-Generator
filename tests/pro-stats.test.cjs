@@ -38,7 +38,10 @@ test("traded players use the total row or combine distinct stints before applyin
   const traded=rows.find(row=>row.id==="21");
   assert.equal(traded.minutes,500);
   assert.ok(Math.abs(traded.impact-.16)<1e-10);
-  assert.equal(rows.find(row=>row.id==="22").impact,.3);
+  assert.deepEqual(traded.stints,[{team:"AAA",minutes:200},{team:"BBB",minutes:300}]);
+  const total=rows.find(row=>row.id==="22");
+  assert.equal(total.impact,.3);
+  assert.deepEqual(total.stints,[{team:"AAA",minutes:300},{team:"BBB",minutes:300}]);
 });
 
 test("professional season ages are retained only when valid and consistent", async () => {

@@ -318,9 +318,11 @@ test("class preview paginates ten players and highlights GOAT rows", () => {
       get classList(){return {toggle:(name,on)=>on?this.classes.add(name):this.classes.delete(name)};}
     };
   }
-  for(const id of ["hlList","hlPageNum","hlPrev","hlNextPg","hlClassNotes","hlRecycleHint","hlRecyclePlayers"]) elements[id]=element();
+  for(const id of ["hlList","hlPageNum","hlPrev","hlNextPg","hlClassNotes","hlRecycleHint","hlRecyclePlayers","mode"]) elements[id]=element();
+  elements.mode.value="real";
   const head=element(), window={addEventListener(type,fn){this[type]=fn;}};
   const generated=Array.from({length:25},(_,i)=>({fn:"Player",ln:String(i+1),pos:0,jersey:i,isReal:true,arc:i===0?"GOAT":"Floor General",potentialStars:5,currentPoints:80}));
+  generated[1].isReal=false;
   const context={window,generated,recycleState:null,POS:[["0","PG"]],overallFillPercent:()=>56,
     document:{createElement:element,querySelector:()=>head},$:id=>elements[id]};
   vm.runInNewContext(html.slice(start,end),context);
@@ -332,6 +334,12 @@ test("class preview paginates ten players and highlights GOAT rows", () => {
   assert.ok(rows()[0].children[1].classes.has("hl-goat-name"));
   assert.equal(rows()[0].children[3].textContent,"GOAT");
   assert.ok(!rows()[1].classes.has("hl-goat-row"));
+  assert.ok(rows()[1].classes.has("hl-fictional-fill"));
+  assert.match(rows()[1].attributes["aria-label"],/fictional replacement/);
+  elements.mode.value="fictional";
+  window.hlRefreshPreviewList();
+  assert.ok(!rows()[1].classes.has("hl-fictional-fill"));
+  elements.mode.value="real";
   elements.hlNextPg.handlers.click();
   assert.equal(rows().length,10);
   assert.equal(rows()[0].children[1].textContent,"Player 11");

@@ -49,7 +49,7 @@ export function professionalSeasonRows(data, gender, year = 2020) {
     const age = rawAge !== null && rawAge !== "" && Number.isInteger(Number(rawAge)) &&
       Number(rawAge) >= 18 && Number(rawAge) <= 50 ? Number(rawAge) : undefined;
     if (!byId.has(id)) byId.set(id, []);
-    byId.get(id).push({ id, name, minutes, impact, team, total, age });
+    byId.get(id).push({ id, name, minutes, impact, team, abbreviation, total, age });
   }
   const rows = [];
   for (const entries of byId.values()) {
@@ -65,7 +65,11 @@ export function professionalSeasonRows(data, gender, year = 2020) {
         age:entries.every(row => row.age === entries[0].age) ? entries[0].age : undefined,
         impact:entries.reduce((sum, row) => sum + row.impact * row.minutes, 0) / minutes };
     }
-    if (player) rows.push(player);
+    if (player) {
+      const stints = entries.filter(row=>!row.total && /^[A-Z]{2,5}$/.test(row.abbreviation))
+        .map(row=>({team:row.abbreviation,minutes:row.minutes}));
+      rows.push({...player,stints});
+    }
   }
   const reference = rows.filter(row => row.minutes >= minimumMinutes).sort((a, b) => a.impact - b.impact);
   if (reference.length < 10) throw new Error("Insufficient NBA season data");
@@ -76,6 +80,7 @@ export function professionalSeasonRows(data, gender, year = 2020) {
     const confidence = Math.min(1, row.minutes / minimumMinutes);
     return { id:row.id, name:row.name, minutes:row.minutes, impact:row.impact,
       ...(row.age !== undefined ? {age:row.age} : {}),
+      ...(row.stints.length ? {stints:row.stints} : {}),
       percentile: raw * confidence + .1 * (1 - confidence) };
   });
 }

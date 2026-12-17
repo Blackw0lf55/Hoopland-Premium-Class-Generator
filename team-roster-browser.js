@@ -4,7 +4,6 @@
   const school = document.getElementById("hlRosterSchool");
   const status = document.getElementById("hlRosterStatus");
   const players = document.getElementById("hlRosterPlayers");
-  const verify = document.getElementById("hlRosterVerify");
   const verification = document.getElementById("hlRosterVerification");
   const generate = document.getElementById("hlRosterGenerate");
   const realRoster = document.getElementById("hlRealRoster");
@@ -16,18 +15,21 @@
   let sourcePlayers = [];
   let sourceCoach = "";
   let seasonUnverified = false;
+  let statsRoster = false;
   let teamAliases = new Map();
   let teamDetails = new Map();
   const proLeagues = new Set(["nba","wnba","nba-development","nbl"]);
   const mensLeagues = new Set(["nba","nba-development","nbl","mens-college-basketball"]);
+  const firstSeason = {nba:1947,wnba:1997,"nba-development":2002,nbl:1979,
+    "mens-college-basketball":1893,"womens-college-basketball":1893,bundled:1893};
 
   function clearGenerated() {
     selectionId++;
     sourcePlayers = [];
     sourceCoach = "";
     seasonUnverified = false;
+    statsRoster = false;
     generate.disabled = true;
-    verify.disabled = true;
     verification.textContent = "";
   }
 
@@ -40,27 +42,64 @@
     const path = league.value === "bundled" ? "/api/womens-college-team-rosters" : "/api/espn-team-rosters";
     if (league.value !== "bundled") params.set("league",league.value);
     const response = await fetch(path + "?" + params);
-    const data = await response.json();
+    let data;
+    try {
+      data = await response.json();
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) throw error;
+      throw new Error("The roster service returned an invalid response. Please try again.");
+    }
     if (!response.ok) throw new Error(data.error || `Roster request failed (HTTP ${response.status}).`);
     return data;
+  }
+
+  async function collegeStatsTeams(season,leagueName) {
+    const gender=leagueName === "mens-college-basketball" ? "men" : "women";
+    const response=await fetch(`/data/college-${gender}.json`);
+    if (!response.ok) throw new Error("Bundled college statistics are unavailable.");
+    const data=await response.json();
+    const rows=data[season];
+    if (!Array.isArray(rows) || !rows.length) throw new Error("No bundled college statistics exist for this season.");
+    const teams=new Map();
+    for (const row of rows) {
+      if (!row || typeof row.t !== "string" || !row.t.trim() ||
+          typeof row.n !== "string" || !row.n.trim() ||
+          !Number.isFinite(row.g) || row.g<=0) continue;
+      if (!teams.has(row.t)) teams.set(row.t,[]);
+      teams.get(row.t).push({name:row.n,position:typeof row.p === "string" ? row.p : ""});
+    }
+    if (!teams.size) throw new Error("No recognizable college player statistics exist for this season.");
+    return [...teams].sort(([a],[b])=>a.localeCompare(b))
+      .map(([name,players])=>({id:name,name,aliases:[name],statsPlayers:players}));
   }
 
   async function loadSeasons() {
     if (loaded) return;
     const id = ++requestId;
     if (league.value === "fictional") return;
+    const showYears = years=>{
+      reset(year,"Select a season");
+      const now = new Date();
+      const expected = now.getUTCFullYear() + (league.value !== "wnba" && now.getUTCMonth() >= 6 ? 1 : 0);
+      const last = Math.max(expected,...years.map(Number).filter(Number.isInteger));
+      for (let value=last;value >= (firstSeason[league.value] || last);value--) {
+        year.add(new Option(String(value),String(value)));
+      }
+      year.disabled = false;
+    };
     status.textContent = "Loading seasons...";
     try {
       const data = await getData(new URLSearchParams());
       if (id !== requestId) return;
       if (!Array.isArray(data.years) || !data.years.length) throw new Error("No roster seasons are available.");
-      reset(year,"Select a season");
-      data.years.forEach(value=>year.add(new Option(String(value),String(value))));
-      year.disabled = false;
+      showYears(data.years);
       loaded = true;
       status.textContent = "";
     } catch (error) {
-      if (id === requestId) status.textContent = error.message;
+      if (id === requestId) {
+        showYears([]);
+        status.textContent = error.message;
+      }
     }
   }
   document.getElementById("hlRosterPage").addEventListener("click",loadSeasons);
@@ -125,7 +164,23 @@
       school.disabled = false;
       status.textContent = "";
     } catch (error) {
-      if (id === requestId) status.textContent = error.message;
+      if (id !== requestId) return;
+      if (["mens-college-basketball","womens-college-basketball"].includes(league.value)) {
+        try {
+          const options=await collegeStatsTeams(year.value,league.value);
+          if (id !== requestId) return;
+          teamAliases=new Map(options.map(team=>[team.id,team.aliases]));
+          teamDetails=new Map(options.map(team=>[team.id,team]));
+          options.forEach(team=>school.add(new Option(team.name,team.id)));
+          school.disabled=false;
+          status.textContent="ESPN team list unavailable. Using bundled player-season statistics; nonparticipants may be missing.";
+          return;
+        } catch (fallbackError) {
+          if (id === requestId) status.textContent=`${error.message} ${fallbackError.message}`;
+          return;
+        }
+      }
+      status.textContent = error.message;
     }
   });
 
@@ -139,15 +194,40 @@
     }
     status.textContent = "Loading roster...";
     try {
-      const data = await getData(new URLSearchParams({
-        year:year.value,
-        [league.value === "bundled" ? "school" : "team"]:school.value
-      }));
+      const info=teamDetails.get(school.value);
+      let data;
+      if (info?.statsPlayers) {
+        data={players:info.statsPlayers,statsRoster:true};
+      } else {
+        try {
+          data=await getData(new URLSearchParams({
+            year:year.value,
+            [league.value === "bundled" ? "school" : "team"]:school.value
+          }));
+        } catch (error) {
+          if (id !== requestId) return;
+          if (!["mens-college-basketball","womens-college-basketball"].includes(league.value)) throw error;
+          let options;
+          try {
+            options=await collegeStatsTeams(year.value,league.value);
+          } catch (fallbackError) {
+            throw new Error(`${error.message} ${fallbackError.message}`);
+          }
+          if (id !== requestId) return;
+          const normalize=value=>String(value || "").normalize("NFKD").replace(/[\u0300-\u036f]/g,"")
+            .toLowerCase().replace(/[^a-z0-9]+/g," ").trim().replace(/\s+/g," ");
+          const aliases=new Set((teamAliases.get(school.value) || []).map(normalize));
+          const matches=options.filter(team=>aliases.has(normalize(team.name)));
+          if (matches.length !== 1) throw new Error(`${error.message} No unambiguous bundled college team match was found.`);
+          data={players:matches[0].statsPlayers,statsRoster:true};
+        }
+      }
       if (id !== requestId) return;
       if (!Array.isArray(data.players) || !data.players.length) throw new Error("No players were returned for this team.");
       sourcePlayers = data.players;
       sourceCoach = typeof data.headCoach === "string" ? data.headCoach : "";
       seasonUnverified = data.seasonUnverified === true;
+      statsRoster = data.statsRoster === true;
       for (const player of data.players) {
         const row = document.createElement("li");
         const details = [player.jersey ? `#${player.jersey}` : "", player.position, player.grade].filter(Boolean).join(" · ");
@@ -155,21 +235,23 @@
         players.appendChild(row);
       }
       status.textContent = `${data.players.length} listed ${data.players.length === 1 ? "player" : "players"}. ` +
+        (statsRoster ? "Bundled season statistics list participants only, not a complete roster. " : "") +
         (seasonUnverified ? "ESPN did not verify the roster's season; it may be out of date. " : "") +
         (sourceCoach ? `Head coach: ${sourceCoach}.` : "Head coach not verified; a fictional coach will be generated.");
       generate.disabled = false;
-      verify.disabled = league.value !== "mens-college-basketball" || Number(year.value) < 2010;
+      if (["mens-college-basketball","womens-college-basketball","bundled"].includes(league.value) && Number(year.value) >= 2010) {
+        void verifyCollegeRoster(selectionId);
+      }
     } catch (error) {
       if (id === requestId) status.textContent = error.message;
     }
   });
 
-  verify.addEventListener("click",async()=>{
-    const id = selectionId;
-    verify.disabled = true;
+  async function verifyCollegeRoster(id) {
     verification.textContent = "Checking Bart Torvik player-season data...";
     try {
-      const params = new URLSearchParams({year:year.value});
+      const params = new URLSearchParams({year:year.value,
+        gender:league.value === "mens-college-basketball" ? "men" : "women"});
       for (const name of teamAliases.get(school.value) || []) params.append("team",name);
       const response = await fetch("/api/bart-rosters?" + params);
       const data = await response.json();
@@ -193,13 +275,13 @@
         "or a complete roster; nonparticipants may be absent." +
         (unmatched.length ? ` Unconfirmed: ${unmatched.map(player=>player.name).join(", ")}.` : "");
     } catch (error) {
-      if (id === selectionId) verification.textContent = error.message || "Bart Torvik verification failed.";
-    } finally {
-      if (id === selectionId) verify.disabled = false;
+      if (id === selectionId) verification.textContent = error instanceof SyntaxError
+        ? "Bart Torvik returned an invalid response."
+        : error.message || "Bart Torvik verification failed.";
     }
-  });
+  }
 
-  async function selectRoster(source,season,leagueName,aliases) {
+  async function selectRoster(source,season,leagueName,aliases,shortName) {
     if (source.length<=13) return {players:source,unranked:[]};
     const normalize=value=>String(value || "").normalize("NFKD").replace(/[\u0300-\u036f]/g,"")
       .toLowerCase().replace(/[^a-z0-9]+/g," ").trim().replace(/\s+/g," ");
@@ -211,7 +293,13 @@
       const data=await response.json();
       if (!data.ok || data.year!==Number(season) || data.gender!==gender || !Array.isArray(data.rows))
         throw new Error("Season minutes could not be verified; the best 13 players cannot be selected.");
-      rows=data.rows.map(row=>({name:row.name,minutes:row.minutes}));
+      const team=String(shortName || "").trim().toUpperCase();
+      if (!/^[A-Z]{2,5}$/.test(team))
+        throw new Error("The selected team's statistics abbreviation is unavailable; the best 13 players cannot be selected.");
+      rows=data.rows.flatMap(row=>{
+        const stints=Array.isArray(row.stints) ? row.stints.filter(stint=>stint.team===team) : [];
+        return stints.length===1 ? [{name:row.name,minutes:stints[0].minutes}] : [];
+      });
     } else if (leagueName==="mens-college-basketball" || leagueName==="womens-college-basketball" || leagueName==="bundled") {
       const gender=leagueName==="mens-college-basketball"?"men":"women";
       const response=await fetch(`/data/college-${gender}.json`);
@@ -247,7 +335,7 @@
     return {players:ranked.slice(0,13).map(item=>item.player),unranked:source.filter(player=>!matched.has(player))};
   }
 
-  async function generatePlayers(source, season, leagueName) {
+  async function generatePlayers(source, season, leagueName, aliases) {
     const frame = document.createElement("iframe");
     frame.hidden = true;
     frame.src = "/";
@@ -284,6 +372,10 @@
         return {...item,fn:parts[0],ln:parts.slice(1).join(" "),
           ...(Number.isInteger(item.age) ? {importedAge:item.age} : {})};
       });
+      if (typeof app.__HOOPLAND_PREPARE_REAL_PLAYERS !== "function") {
+        throw new Error("Imported player data is unavailable. Reload the app and try again.");
+      }
+      await app.__HOOPLAND_PREPARE_REAL_PLAYERS(records,gender,{roster:true,teamAliases:aliases});
       app.attachRosterAppearances(records,gender,level === 0 ? "draft" : "freshman",Number(season));
       const surnames = new Map(), firstNames = new Map();
       const countryFallbackFlags = records.map(record=>
@@ -310,10 +402,11 @@
     generate.disabled = true;
     status.textContent = "Generating estimated players...";
     try {
-      const selection = await selectRoster(sourcePlayers,year.value,league.value,teamAliases.get(school.value) || []);
+      const selection = await selectRoster(sourcePlayers,year.value,league.value,
+        teamAliases.get(school.value) || [],teamDetails.get(school.value)?.shortName);
       if (id !== requestId) return;
       const selected = selection.players;
-      const result = await generatePlayers(selected,year.value,league.value);
+      const result = await generatePlayers(selected,year.value,league.value,teamAliases.get(school.value) || []);
       if (id !== requestId) return;
       const info=teamDetails.get(school.value) || {name:school.value};
       const city=info.city || "Unknown";
@@ -324,6 +417,13 @@
       const details={name:info.name,shortName,city,season:year.value,location:place?{x:place.x,y:place.y}:{x:0,y:0}};
       const countryFallbacks=selected.filter((_,index)=>result.countryFallbackFlags[index]).map(player=>player.name);
       const notes=["Player ratings and unreferenced appearances are estimates; game import is not verified.",
+        selected.some(player=>player.ageReference==="season-end estimate") ?
+          "Ages derived from dates of birth use June 30, or December 31 for WNBA and NBL through 1998, as an approximate season end." : "",
+        proLeagues.has(league.value) && selected.some(player=>!Number.isInteger(player.experienceYears)) ?
+          "Player experience was unavailable for this season and may be estimated." : "",
+        !proLeagues.has(league.value) && selected.some(player=>!player.grade) ?
+          "Class standing was unavailable for some players and may be estimated." : "",
+        statsRoster ? "Bundled season statistics list participants only and may omit roster members." : "",
         seasonUnverified ? "ESPN did not verify the roster season." : "",
         selection.unranked.length ? `Season minutes were unavailable or ambiguous for: ${selection.unranked.map(player=>player.name).join(", ")}; those players were not ranked.` : "",
         !place ? "Team location unavailable or ambiguous; coordinates are set to 0,0." : "",

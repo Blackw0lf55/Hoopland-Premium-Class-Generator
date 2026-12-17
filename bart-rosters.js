@@ -10,6 +10,15 @@ function key(value) {
 
 function parseRows(text, year) {
   if (text.startsWith("\uFEFF")) text = text.slice(1);
+  if (text.trimStart().startsWith("[")) {
+    const rows = JSON.parse(text);
+    if (!Array.isArray(rows) || !rows.length || rows.some(item=>!Array.isArray(item) || item.length < 67 ||
+        typeof item[0] !== "string" || !item[0].trim() || typeof item[1] !== "string" ||
+        !item[1].trim() || String(item[31]).trim() !== year)) {
+      throw new Error("Unrecognized Bart Torvik player data.");
+    }
+    return rows.map(item=>({name:item[0].trim(),team:item[1].trim()}));
+  }
   const rows = [];
   let row = [], field = "", quoted = false, closedQuote = false;
   for (let i=0;i<text.length;i++) {
@@ -45,20 +54,24 @@ export async function handleBartRosters(request) {
   if (request.method !== "GET") return Response.json({error:"Only GET requests are supported."},{status:405,headers:{allow:"GET"}});
   const params = new URL(request.url).searchParams;
   const year = params.get("year");
+  const gender = params.get("gender") || "men";
   const names = params.getAll("team");
   if (!/^\d{4}$/.test(year || "") || Number(year)<2010 || Number(year)>new Date().getUTCFullYear()+1 ||
+      !["men","women"].includes(gender) ||
       !names.length || names.length>4 || names.some(name=>!name.trim() || name.length>100)) {
-    return Response.json({error:"Choose a supported men's college season and team."},{status:400});
+    return Response.json({error:"Choose a supported college season, gender and team."},{status:400});
   }
   try {
-    let entry = cache.get(year);
+    const cacheKey = `${gender}:${year}`;
+    let entry = cache.get(cacheKey);
     if (!entry || entry.expires <= Date.now()) {
       const {response,data} = await fetchClassSource(
-        `https://barttorvik.com/getadvstats.php?year=${year}&csv=1`,{accept:"text/csv"},"text");
+        `https://barttorvik.com/${gender === "women" ? "ncaaw/" : ""}getadvstats.php?year=${year}&csv=1`,
+        {accept:"text/csv"},"text");
       if (!response.ok) throw new Error(`Bart Torvik returned HTTP ${response.status}`);
       entry = {rows:parseRows(data,year),expires:Date.now()+cacheMs};
       if (cache.size>=5) cache.delete(cache.keys().next().value);
-      cache.set(year,entry);
+      cache.set(cacheKey,entry);
     }
     const wanted = new Set(names.map(key));
     const teams = new Set(entry.rows.filter(row=>wanted.has(key(row.team))).map(row=>row.team));

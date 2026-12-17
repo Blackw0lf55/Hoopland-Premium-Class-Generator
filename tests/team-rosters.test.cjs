@@ -28,8 +28,51 @@ test("ESPN team rosters use allowlisted leagues and reject mismatched team or se
     assert.equal((await get("league=nba&year=2025&team=12")).status,404);
     assert.equal((await get("league=nba&year=2026&team=13")).status,404);
     assert.deepEqual((await (await get("league=mens-college-basketball&year=2026")).json()).teams,[{id:"12",name:"Example",city:"",shortName:"",aliases:["Example"]}]);
+    assert.equal((await get("league=nba&year=1995")).status,404);
     assert.ok(calls.every(url=>url.startsWith("https://site.api.espn.com/apis/site/v2/sports/basketball/")));
     assert.equal((await worker.fetch(new Request("https://example.test/api/espn-team-rosters",{method:"POST"}),{})).status,405);
+  } finally {global.fetch=previous;}
+});
+
+test("historical ESPN team lists require season verification",async()=>{
+  const {handleEspnTeamRosters}=await import("../team-rosters.js");
+  const previous=global.fetch;
+  global.fetch=async url=>Response.json(String(url).includes("/scoreboard")
+    ? {season:{year:2026}}
+    : {sports:[{leagues:[{teams:[{team:{id:"12",displayName:"Example"}}]}]}]});
+  try {
+    const get=year=>handleEspnTeamRosters(new Request(`https://example.test/?league=nba&year=${year}`));
+    assert.equal((await get(2025)).status,404);
+    assert.equal((await get(2026)).status,200);
+  } finally {global.fetch=previous;}
+});
+
+test("historical rosters use season-end age and exclude present-day experience",async()=>{
+  const {handleEspnTeamRosters}=await import("../team-rosters.js");
+  const previous=global.fetch;
+  global.fetch=async()=>Response.json({season:{year:2018},athletes:[
+    {id:"123",displayName:"Example Player",dateOfBirth:"1990-12-30T00:00Z",age:36,experience:{years:12,displayValue:"Senior"}},
+    {id:"bad",displayName:"Missing Birthdate",age:36,experience:{years:12}},
+    {displayName:"Invalid Birthdate",dateOfBirth:"1990-02-31",age:36}
+  ]});
+  const get=async league=>(await (await handleEspnTeamRosters(
+    new Request(`https://example.test/?league=${league}&year=2018&team=12`))).json()).players;
+  try {
+    const nba=await get("nba"), wnba=await get("wnba");
+    assert.equal(nba[0].espnId,"123");
+    assert.equal(nba[0].age,27);
+    assert.equal(nba[0].ageReference,"season-end estimate");
+    assert.equal(wnba[0].age,28);
+    assert.equal(nba[0].experienceYears,undefined);
+    assert.equal(nba[0].grade,"");
+    assert.equal(nba[1].age,undefined);
+    assert.equal(nba[1].espnId,undefined);
+    assert.equal(nba[2].age,undefined);
+    global.fetch=async()=>Response.json({season:{year:1998},athletes:[
+      {displayName:"NBL Player",dateOfBirth:"1970-09-01"}
+    ]});
+    const historical=await handleEspnTeamRosters(new Request("https://example.test/?league=nbl&year=1998&team=12"));
+    assert.equal((await historical.json()).players[0].age,28);
   } finally {global.fetch=previous;}
 });
 

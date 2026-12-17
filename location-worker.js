@@ -772,7 +772,7 @@ window.__HOOPLAND_REAL_HOMETOWN=function(sourcePlayer){
   if(known&&known.home)return known.home;
   return String(sourcePlayer&&(sourcePlayer.hometown||sourcePlayer.home)||"").trim();
 };
-window.__HOOPLAND_PREPARE_REAL_PLAYERS=async function(players,gender){
+window.__HOOPLAND_PREPARE_REAL_PLAYERS=async function(players,gender,options={}){
   const type=document.getElementById("classType").value;
   const year=Number(document.getElementById("draftYear").value);
   let statsDone=0,proDone=0,playersDone=0;
@@ -781,23 +781,39 @@ window.__HOOPLAND_PREPARE_REAL_PLAYERS=async function(players,gender){
       window.__HOOPLAND_PROGRESS(0.1+0.7*(statsDone+4*proDone+playersDone)/(players.length+5));
   };
   const statsPromise=(async()=>{try{
-    if(type==="draft"&&year>=2008){
+    if(year>=2008&&((!options.roster&&type==="draft")||(options.roster&&type==="freshman"))){
       const names=players.map(p=>[p.fn,p.ln].filter(Boolean).join(" "));
       const res=await fetch("/api/stats?gender="+(gender==="1"?"women":"men")+"&year="+year+"&asOfDraft=1&names="+encodeURIComponent(names.join("|")));
       const d=res.ok?await res.json():null;
       if(d&&d.ok){
+        const aliases=new Set((options.teamAliases||[]).map(window.__HOOPLAND_NORMALIZE_LOCATION_NAME));
+        const nameCounts=new Map();
+        if(options.roster)for(const name of names){
+          const key=window.__HOOPLAND_NORMALIZE_LOCATION_NAME(name);
+          nameCounts.set(key,(nameCounts.get(key)||0)+1);
+        }
         players.forEach((p,i)=>{
-          if(d.players[names[i]])p.bart=d.players[names[i]];
-          if(d.ambiguousNames?.includes(names[i]))p.statsMatchWarning="College stats were skipped because the name matched multiple records.";
+          const stats=d.players[names[i]];
+          if(d.ambiguousNames?.includes(names[i])||(options.roster&&nameCounts.get(window.__HOOPLAND_NORMALIZE_LOCATION_NAME(names[i]))!==1))
+            p.statsMatchWarning="College stats were skipped because the name matched multiple records.";
+          else if(stats&&(!options.roster||aliases.has(window.__HOOPLAND_NORMALIZE_LOCATION_NAME(stats.team))))p.bart=stats;
+          else if(stats&&options.roster)p.statsMatchWarning="College stats were skipped because the team did not match.";
+          else if(!stats&&options.roster)p.statsMatchWarning="Season statistics were unavailable for this player.";
         });
-      }else console.warn("College stats unavailable",d&&d.error);
+      }else {
+        console.warn("College stats unavailable",d&&d.error);
+        if(options.roster)players.forEach(p=>{p.statsMatchWarning="College season statistics were unavailable.";});
+      }
     }
-  }catch(e){console.warn("College stats lookup failed",e);}
+  }catch(e){
+    console.warn("College stats lookup failed",e);
+    if(options.roster)players.forEach(p=>{p.statsMatchWarning="College season statistics could not be loaded.";});
+  }
   finally{statsDone=1;report();}})();
   const proPromise=(async()=>{try{
-    if(type==="draft"&&Number.isInteger(year))
+    if(!options.roster&&type==="draft"&&Number.isInteger(year))
       await prepareProfessionalPotential(players,gender,year,new Date(),false,value=>{proDone=value;report();});
-    else if(type==="freshman"&&Number.isInteger(year)&&year<lastCompletedProSeason(gender))
+    else if(!options.roster&&type==="freshman"&&Number.isInteger(year)&&year<lastCompletedProSeason(gender))
       await prepareProfessionalPotential(players,gender,year,new Date(),true,value=>{proDone=value;report();});
   }catch(e){console.warn("Professional potential lookup failed",e);}
   finally{proDone=1;report();}})();

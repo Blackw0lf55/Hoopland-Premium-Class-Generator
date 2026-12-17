@@ -247,6 +247,43 @@ test("real-player preparation loads only the matching roster year and level", as
   assert.equal(p.importedTendencies.pass,2);
 });
 
+test("college team generation applies season statistics only for the selected team",async()=>{
+  const {default:worker}=await import("../location-worker.js");
+  const csv=fs.readFileSync(path.join(__dirname,"..","data/location-catalog.csv"),"utf8");
+  const env={ASSETS:{fetch:async r=>new URL(r.url).pathname.endsWith(".csv")?new Response(csv):new Response(html)}};
+  const page=await (await worker.fetch(new Request("https://example.test/"),env)).text();
+  const script=page.match(/<script>\nwindow\.__HOOPLAND_LOCATION_RECORDS[\s\S]*?<\/script>/)[0].slice(8,-9);
+  const c=vm.createContext({
+    window:{},URL,URLSearchParams,console:{warn(){}},
+    document:{getElementById:id=>({value:id==="classType"?"freshman":"2020"})},
+    fetch:async url=>{
+      if(String(url).startsWith("/api/stats"))return Response.json({ok:true,players:{
+        "First Player":{team:"Example Team",g:20,attrs:{LAY:12}},
+        "Second Player":{team:"Different Team",g:20,attrs:{LAY:18}},
+        "Same Player":{team:"Example Team",g:20,attrs:{LAY:14}},
+        "same player":{team:"Example Team",g:20,attrs:{LAY:14}},
+        "Ambiguous Player":{team:"Example Team",g:20,attrs:{LAY:16}}
+      },ambiguousNames:["Ambiguous Player"]});
+      if(String(url).startsWith("/api/imported-roster"))return Response.json({ok:true,player:null});
+      if(String(url).startsWith("/api/shared-attributes"))return Response.json({ok:true,ratings:[]});
+      if(String(url).startsWith("/api/shared-appearance"))return Response.json({ok:true,appearances:[]});
+      if(String(url).startsWith("/api/hometown"))return Response.json({});
+      throw new Error("Unexpected request "+url);
+    }
+  });
+  vm.runInContext(script,c);
+  const players=[{fn:"First",ln:"Player"},{fn:"Second",ln:"Player"},
+    {fn:"Same",ln:"Player"},{fn:"same",ln:"player"},{fn:"Ambiguous",ln:"Player"}];
+  await c.window.__HOOPLAND_PREPARE_REAL_PLAYERS(players,"0",{roster:true,teamAliases:["Example Team"]});
+  assert.equal(players[0].bart.attrs.LAY,12);
+  assert.equal(players[1].bart,undefined);
+  assert.match(players[1].appearanceWarnings.join(" "),/team did not match/);
+  for(const player of players.slice(2)){
+    assert.equal(player.bart,undefined);
+    assert.match(player.appearanceWarnings.join(" "),/name matched multiple records/);
+  }
+});
+
 test("independent player-data lookups run concurrently before hometown enrichment", async () => {
   const {default:worker}=await import("../location-worker.js");
   const csv=fs.readFileSync(path.join(__dirname,"..","data/location-catalog.csv"),"utf8");

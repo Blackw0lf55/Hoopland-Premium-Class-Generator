@@ -161,30 +161,47 @@ files you have permission to share.
 
 **Team Roster Generator** uses the bundled women's college school-roster
 snapshot and available NBA, WNBA, NBA G League, Australian NBL and men's and
-women's college rosters from ESPN by team and season ending year. The ESPN
-season selector offers the source's reported current season, not historical
-years which that roster endpoint may ignore. ESPN team lists can include teams not
+women's college rosters from ESPN by team and season ending year. The season
+selector includes historical years, but selecting a year does not mean that
+roster data is available. ESPN team lists can include teams not
 active that season. ESPN roster responses may omit team identity and may return
 only the current roster for an earlier season request. Responses with a different
 reported team or season are rejected. If season metadata is missing, the current
 roster is accepted only for the scoreboard's confirmed current season and marked
-unverified; the metadata does not independently verify
+unverified; historical team lists without season metadata are rejected. The metadata does not independently verify
 every roster member. Sources may be incomplete or outdated. The generator estimates
 player ratings and missing biographical details using the existing draft or
 freshman generator; those are not verified season ratings. Unreferenced
 appearances are placeholders, editable before download. Missing or unsupported
 countries default to the US and are identified in the generation message.
+When ESPN supplies a birth date, roster ages are calculated at an approximate
+season end (June 30, or December 31 for the WNBA and NBL through 1998). Present-day ages and
+experience and college class standing are not used for historical seasons when
+season-specific data is unavailable; missing details remain estimates.
+When available, uniquely matched college player-season statistics from the
+selected team inform estimated attributes and tendencies.
+When ESPN cannot supply a college team list or roster, bundled player-season statistics
+provide an alternative for available years. Those lists include players with
+recorded participation only and may omit team members who did not play.
 Review players and edit appearances and attributes in the class-style preview.
 Rosters have at most 13 players. For larger real rosters, the generator ranks
 players by season minutes using NBA/WNBA or bundled college statistics. If
 fewer than 13 players can be matched unambiguously, or the league's statistics
 are unavailable, generation reports the limitation instead of selecting
 arbitrarily. Unmatched players are noted and excluded from the ranking.
-For men's college teams from 2010 onward, **Check with Bart Torvik** compares
+NBA/WNBA rankings use minutes with the selected team, not a traded player's
+combined league-wide total; if team abbreviations or stints cannot be matched,
+the affected players are not ranked.
+For college teams from 2010 onward, an automatic Bart Torvik check compares
 unique player names against that team's season statistics. A name match is not
 identity verification, and players without recorded statistics may be absent.
 The check requires a uniquely matching team name and an available Bart Torvik
 response; it does not verify coaches or replace the source roster.
+
+Real team generation also attempts to apply matching imported player data and
+appearance references. Name-based matches require review. In real previews,
+fictional replacement players have black borders; real players whose appearance
+is unknown remain real players and are not given that border.
 
 Select **Fictional team**, choose gender and level, then enter team details,
 attribute limits and country percentages to generate and review a roster. Recommended physical
